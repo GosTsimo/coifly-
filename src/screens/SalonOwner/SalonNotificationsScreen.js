@@ -1,0 +1,1006 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  RefreshControl,
+  Animated as RNAnimated,
+  Dimensions,
+  StatusBar,
+  Platform,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import * as Animatable from 'react-native-animatable';
+import { Swipeable } from 'react-native-gesture-handler';
+import * as Haptics from 'expo-haptics';
+import { useSalonNotifications } from '../../hooks/useSalonNotifications';
+import * as salonNotificationsService from '../../services/salonNotificationsService';
+
+const { width } = Dimensions.get('window');
+
+// ─── COULEURS ────────────────────────────────────────────────
+const COLORS = {
+  background: '#F8F8FA',
+  white: '#FFFFFF',
+  grisFonce: '#1A1A2E',
+  grisMoyen: '#8E8E9A',
+  grisLight: '#E8E8EE',
+  grisUltraLight: '#F3F3F7',
+  roseAccent: '#E06E6E',
+  roseFonce: '#B33A3A',
+  roseLight: '#FFF0F0',
+  green: '#2ECC71',
+  greenLight: '#E8F8F0',
+  orange: '#F39C12',
+  orangeLight: '#FEF5E7',
+  red: '#E74C3C',
+  redLight: '#FDEDEC',
+  blue: '#3498DB',
+  blueLight: '#EBF5FB',
+  yellow: '#F4C150',
+  yellowLight: '#FEF9E7',
+};
+
+// ─── DONNÉES TEST ────────────────────────────────────────────
+const MOCK_NOTIFICATIONS = [
+  {
+    id: 1,
+    type: 'new_booking',
+    title: 'Nouveau rendez-vous',
+    message: 'Salma a réservé une coupe à 15:00',
+    time: 'il y a 2 min',
+    read: false,
+  },
+  {
+    id: 2,
+    type: 'cancelled',
+    title: 'Annulation',
+    message: 'Lina a annulé son RDV de 16:30',
+    time: 'il y a 10 min',
+    read: false,
+  },
+  {
+    id: 3,
+    type: 'new_booking',
+    title: 'Nouveau rendez-vous',
+    message: 'Nadia a réservé un brushing à 11:00',
+    time: 'il y a 25 min',
+    read: false,
+  },
+  {
+    id: 4,
+    type: 'reminder',
+    title: 'RDV bientôt',
+    message: 'RDV dans 30 minutes avec Sara',
+    time: 'il y a 30 min',
+    read: false,
+  },
+  {
+    id: 5,
+    type: 'review',
+    title: 'Nouvel avis',
+    message: 'Vous avez reçu un avis 5 étoiles ⭐',
+    time: 'il y a 1h',
+    read: true,
+  },
+  {
+    id: 6,
+    type: 'new_booking',
+    title: 'Nouveau rendez-vous',
+    message: 'Yasmine a réservé coloration + coupe à 14:00',
+    time: 'il y a 2h',
+    read: true,
+  },
+  {
+    id: 7,
+    type: 'cancelled',
+    title: 'Annulation',
+    message: 'Fatima a annulé son RDV de demain 10:00',
+    time: 'il y a 3h',
+    read: true,
+  },
+  {
+    id: 8,
+    type: 'review',
+    title: 'Nouvel avis',
+    message: 'Vous avez reçu un avis 4 étoiles',
+    time: 'il y a 5h',
+    read: true,
+  },
+  {
+    id: 9,
+    type: 'reminder',
+    title: 'Rappel journée',
+    message: '6 rendez-vous prévus demain',
+    time: 'Hier',
+    read: true,
+  },
+  {
+    id: 10,
+    type: 'new_booking',
+    title: 'Nouveau rendez-vous',
+    message: 'Amira a réservé soin kératine à 09:30',
+    time: 'Hier',
+    read: true,
+  },
+];
+
+// ─── CONFIG TYPES ────────────────────────────────────────────
+const TYPE_CONFIG = {
+  new_booking: {
+    icon: 'calendar',
+    color: COLORS.green,
+    bgColor: COLORS.greenLight,
+    label: 'Réservation',
+  },
+  cancelled: {
+    icon: 'x-circle',
+    color: COLORS.red,
+    bgColor: COLORS.redLight,
+    label: 'Annulation',
+  },
+  review: {
+    icon: 'star',
+    color: COLORS.yellow,
+    bgColor: COLORS.yellowLight,
+    label: 'Avis',
+  },
+  reminder: {
+    icon: 'clock',
+    color: COLORS.orange,
+    bgColor: COLORS.orangeLight,
+    label: 'Rappel',
+  },
+};
+
+// ─── FILTRES ─────────────────────────────────────────────────
+const FILTER_TABS = [
+  { id: 'all', label: 'Toutes' },
+  { id: 'unread', label: 'Non lues' },
+  { id: 'bookings', label: 'Réservations' },
+  { id: 'reviews', label: 'Avis' },
+];
+
+// ─── SKELETON ────────────────────────────────────────────────
+const SkeletonBox = ({ width: w, height: h, borderRadius = 8, style }) => {
+  const animValue = useRef(new RNAnimated.Value(0.3)).current;
+
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(animValue, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        RNAnimated.timing(animValue, {
+          toValue: 0.3,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+
+  return (
+    <RNAnimated.View
+      style={[
+        {
+          width: w,
+          height: h,
+          borderRadius,
+          backgroundColor: COLORS.grisLight,
+          opacity: animValue,
+        },
+        style,
+      ]}
+    />
+  );
+};
+
+const SkeletonNotification = () => (
+  <View style={styles.skeletonCard}>
+    <SkeletonBox width={44} height={44} borderRadius={22} />
+    <View style={styles.skeletonContent}>
+      <SkeletonBox width={140} height={14} borderRadius={4} />
+      <SkeletonBox
+        width={220}
+        height={12}
+        borderRadius={4}
+        style={{ marginTop: 8 }}
+      />
+      <SkeletonBox
+        width={80}
+        height={10}
+        borderRadius={4}
+        style={{ marginTop: 8 }}
+      />
+    </View>
+  </View>
+);
+
+// ─── TOAST ───────────────────────────────────────────────────
+const Toast = ({ visible, message, type = 'success' }) => {
+  if (!visible) return null;
+
+  const bgColor =
+    type === 'success'
+      ? COLORS.green
+      : type === 'error'
+      ? COLORS.red
+      : COLORS.orange;
+
+  const icon =
+    type === 'success'
+      ? 'check-circle'
+      : type === 'error'
+      ? 'alert-circle'
+      : 'info';
+
+  return (
+    <Animatable.View
+      animation="fadeInDown"
+      duration={300}
+      style={[styles.toast, { backgroundColor: bgColor }]}
+    >
+      <Feather name={icon} size={18} color={COLORS.white} />
+      <Text style={styles.toastText}>{message}</Text>
+    </Animatable.View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// COMPOSANT PRINCIPAL
+// ═══════════════════════════════════════════════════════════════
+export default function SalonNotificationsScreen({ navigation, route }) {
+  // Extract salonId from route params
+  const salonId = route?.params?.salonId;
+
+  // Initialize hook
+  const notificationsHook = useSalonNotifications(salonId);
+
+  // Destructure hook state
+  const {
+    notifications,
+    filteredNotifications,
+    unreadCount,
+    activeFilter,
+    loading,
+    refreshing,
+    error,
+    setActiveFilter,
+    markAsRead: hookMarkAsRead,
+    markAllAsRead: hookMarkAllAsRead,
+    deleteNotification: hookDeleteNotification,
+    refreshNotifications,
+  } = notificationsHook;
+
+  const swipeableRefs = useRef({});
+  const [toast, setToast] = useState({ visible: false, message: '', type: 'success' });
+
+  // ─── Log initialization ─────────────────────────────────
+  useEffect(() => {
+    if (salonId) {
+      console.log(`\n🎬 [SalonNotificationsScreen] MOUNT - Salon: ${salonId}`);
+    }
+  }, [salonId]);
+
+  // ─── Refresh ─────────────────────────────────────────────
+  const onRefresh = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    refreshNotifications().then(() => {
+      showToast('Notifications actualisées');
+    }).catch(() => {
+      showToast('Erreur lors de la mise à jour', 'error');
+    });
+  }, [refreshNotifications]);
+
+  // ─── Toast ───────────────────────────────────────────────
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ visible: true, message, type });
+    setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 2500);
+  }, []);
+
+  // ─── Marquer comme lu ────────────────────────────────────
+  const handleMarkAsRead = useCallback((notificationId) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    hookMarkAsRead(notificationId).then(() => {
+      // Fermer le swipeable
+      if (swipeableRefs.current[notificationId]) {
+        swipeableRefs.current[notificationId].close();
+      }
+    }).catch(() => {
+      showToast('Erreur', 'error');
+    });
+  }, [hookMarkAsRead, showToast]);
+
+  // ─── Supprimer notification ────────────────────────────────
+  const handleDeleteNotification = useCallback((notificationId) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    hookDeleteNotification(notificationId).then(() => {
+      showToast('Notification supprimée');
+    }).catch(() => {
+      showToast('Erreur', 'error');
+    });
+  }, [hookDeleteNotification, showToast]);
+
+  // ─── Tout marquer comme lu ───────────────────────────────
+  const markAllAsRead = useCallback(() => {
+    if (unreadCount === 0) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    hookMarkAllAsRead().then(() => {
+      showToast(`${unreadCount} notification${unreadCount > 1 ? 's' : ''} marquée${unreadCount > 1 ? 's' : ''} comme lue${unreadCount > 1 ? 's' : ''}`);
+    }).catch(() => {
+      showToast('Erreur', 'error');
+    });
+  }, [unreadCount, showToast, hookMarkAllAsRead]);
+
+  // ─── Tap notification ────────────────────────────────────
+  const handleNotificationTap = useCallback(
+    (notification) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      // Marquer comme lu automatiquement
+      if (!notification.read) {
+        hookMarkAsRead(notification.id).catch(() => {
+          showToast('Erreur', 'error');
+        });
+      }
+
+      // Navigation selon type
+      switch (notification.type) {
+        case 'new_booking':
+        case 'cancelled':
+        case 'reminder':
+          navigation.navigate('SalonBookings', { salonId });
+          break;
+        case 'review':
+          navigation.navigate('SalonReviews', { salonId });
+          break;
+        default:
+          break;
+      }
+    },
+    [navigation, salonId, hookMarkAsRead, showToast]
+  );
+
+  // ─── Swipe action: marquer lu ────────────────────────────
+  const renderRightActions = useCallback(
+    (progress, dragX, notification) => {
+      if (notification.read) return null;
+
+      const translateX = dragX.interpolate({
+        inputRange: [-80, 0],
+        outputRange: [0, 80],
+        extrapolate: 'clamp',
+      });
+
+      return (
+        <RNAnimated.View
+          style={[styles.swipeAction, { transform: [{ translateX }] }]}
+        >
+          <TouchableOpacity
+            style={styles.swipeActionBtn}
+            onPress={() => handleMarkAsRead(notification.id)}
+            activeOpacity={0.7}
+          >
+            <Feather name="check" size={20} color={COLORS.white} />
+            <Text style={styles.swipeActionText}>Lu</Text>
+          </TouchableOpacity>
+        </RNAnimated.View>
+      );
+    },
+    [handleMarkAsRead]
+  );
+
+  // ═════════════════════════════════════════════════════════
+  // RENDER NOTIFICATION CARD
+  // ═════════════════════════════════════════════════════════
+  const renderNotificationCard = useCallback(
+    ({ item, index }) => {
+      const config = TYPE_CONFIG[item.type] || TYPE_CONFIG.new_booking;
+
+      const card = (
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => handleNotificationTap(item)}
+          style={[
+            styles.notificationCard,
+            !item.read && styles.notificationCardUnread,
+          ]}
+        >
+          {/* Indicateur non lu */}
+          {!item.read && <View style={styles.unreadDot} />}
+
+          {/* Icône type */}
+          <View style={[styles.iconContainer, { backgroundColor: config.bgColor }]}>
+            <Feather name={config.icon} size={20} color={config.color} />
+          </View>
+
+          {/* Contenu */}
+          <View style={styles.notificationContent}>
+            <View style={styles.notificationHeader}>
+              <Text
+                style={[
+                  styles.notificationTitle,
+                  !item.read && styles.notificationTitleUnread,
+                ]}
+                numberOfLines={1}
+              >
+                {item.title}
+              </Text>
+              <Text style={styles.notificationTime}>{item.time}</Text>
+            </View>
+
+            <Text style={styles.notificationMessage} numberOfLines={2}>
+              {item.message}
+            </Text>
+
+            {/* Badge type */}
+            <View style={[styles.typeBadge, { backgroundColor: config.bgColor }]}>
+              <Text style={[styles.typeBadgeText, { color: config.color }]}>
+                {config.label}
+              </Text>
+            </View>
+          </View>
+
+          {/* Chevron */}
+          <Feather
+            name="chevron-right"
+            size={16}
+            color={COLORS.grisLight}
+            style={styles.chevron}
+          />
+        </TouchableOpacity>
+      );
+
+      // Wrap non‑lues avec Swipeable
+      if (!item.read) {
+        return (
+          <Animatable.View
+            animation="fadeInUp"
+            duration={400}
+            delay={index * 60}
+            useNativeDriver
+          >
+            <Swipeable
+              ref={(ref) => {
+                swipeableRefs.current[item.id] = ref;
+              }}
+              renderRightActions={(progress, dragX) =>
+                renderRightActions(progress, dragX, item)
+              }
+              overshootRight={false}
+              friction={2}
+            >
+              {card}
+            </Swipeable>
+          </Animatable.View>
+        );
+      }
+
+      return (
+        <Animatable.View
+          animation="fadeInUp"
+          duration={400}
+          delay={index * 60}
+          useNativeDriver
+        >
+          {card}
+        </Animatable.View>
+      );
+    },
+    [handleNotificationTap, renderRightActions]
+  );
+
+  // ═════════════════════════════════════════════════════════
+  // EMPTY STATE
+  // ═════════════════════════════════════════════════════════
+  const renderEmptyState = () => (
+    <Animatable.View animation="fadeIn" duration={500} style={styles.emptyContainer}>
+      <View style={styles.emptyIconContainer}>
+        <Feather name="bell-off" size={48} color={COLORS.grisLight} />
+      </View>
+      <Text style={styles.emptyTitle}>Aucune activité récente</Text>
+      <Text style={styles.emptySubtitle}>
+        Les notifications de votre salon apparaîtront ici
+      </Text>
+    </Animatable.View>
+  );
+
+  // ═════════════════════════════════════════════════════════
+  // RENDER PRINCIPAL
+  // ═════════════════════════════════════════════════════════
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+
+      {/* Toast */}
+      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+
+      {/* ── HEADER ──────────────────────────────────────── */}
+      <Animatable.View animation="fadeInDown" duration={500} style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          activeOpacity={0.7}
+        >
+          <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+        </TouchableOpacity>
+
+        <View style={styles.headerCenter}>
+          <View style={styles.headerTitleRow}>
+            <Feather name="bell" size={20} color={COLORS.grisFonce} />
+            <Text style={styles.headerTitle}>Notifications</Text>
+            {unreadCount > 0 && (
+              <View style={styles.headerBadge}>
+                <Text style={styles.headerBadgeText}>{unreadCount}</Text>
+              </View>
+            )}
+          </View>
+          <Text style={styles.headerSubtitle}>Activité de votre salon</Text>
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.markAllButton,
+            unreadCount === 0 && styles.markAllButtonDisabled,
+          ]}
+          onPress={markAllAsRead}
+          activeOpacity={0.7}
+          disabled={unreadCount === 0}
+        >
+          <Feather
+            name="check-circle"
+            size={18}
+            color={unreadCount > 0 ? COLORS.roseAccent : COLORS.grisLight}
+          />
+        </TouchableOpacity>
+      </Animatable.View>
+
+      {/* ── SUMMARY BAR ─────────────────────────────────── */}
+      {!loading && unreadCount > 0 && (
+        <Animatable.View animation="fadeIn" duration={400} delay={200} style={styles.summaryBar}>
+          <View style={styles.summaryDot} />
+          <Text style={styles.summaryText}>
+            {unreadCount} notification{unreadCount > 1 ? 's' : ''} non lue{unreadCount > 1 ? 's' : ''}
+          </Text>
+          <TouchableOpacity onPress={markAllAsRead} activeOpacity={0.7}>
+            <Text style={styles.summaryAction}>Tout marquer lu</Text>
+          </TouchableOpacity>
+        </Animatable.View>
+      )}
+
+      {/* ── FILTER TABS ─────────────────────────────────── */}
+      <Animatable.View animation="fadeIn" duration={400} delay={300} style={styles.filterContainer}>
+        <FlatList
+          horizontal
+          data={FILTER_TABS}
+          keyExtractor={(item) => item.id}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterList}
+          renderItem={({ item }) => {
+            const isActive = activeFilter === item.id;
+            // Compteur pour chaque filtre
+            let count = 0;
+            if (item.id === 'all') count = notifications.length;
+            else if (item.id === 'unread') count = notifications.filter((n) => !n.read).length;
+            else if (item.id === 'bookings')
+              count = notifications.filter(
+                (n) => n.type === 'new_booking' || n.type === 'cancelled' || n.type === 'reminder'
+              ).length;
+            else if (item.id === 'reviews')
+              count = notifications.filter((n) => n.type === 'review').length;
+
+            return (
+              <TouchableOpacity
+                style={[styles.filterTab, isActive && styles.filterTabActive]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setActiveFilter(item.id);
+                }}
+                activeOpacity={0.7}
+              >
+                <Text
+                  style={[styles.filterTabText, isActive && styles.filterTabTextActive]}
+                >
+                  {item.label}
+                </Text>
+                {count > 0 && (
+                  <View
+                    style={[
+                      styles.filterBadge,
+                      isActive && styles.filterBadgeActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterBadgeText,
+                        isActive && styles.filterBadgeTextActive,
+                      ]}
+                    >
+                      {count}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          }}
+        />
+      </Animatable.View>
+
+      {/* ── LISTE NOTIFICATIONS ─────────────────────────── */}
+      {loading ? (
+        <View style={styles.skeletonContainer}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Animatable.View key={i} animation="fadeIn" delay={i * 100}>
+              <SkeletonNotification />
+            </Animatable.View>
+          ))}
+        </View>
+      ) : (
+      <FlatList
+          data={Array.isArray(filteredNotifications) ? filteredNotifications : []}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderNotificationCard}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={renderEmptyState}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[COLORS.roseAccent]}
+              tintColor={COLORS.roseAccent}
+            />
+          }
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+        />
+      )}
+    </View>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STYLES
+// ═══════════════════════════════════════════════════════════════
+const styles = StyleSheet.create({
+  // ── Container ─────────────────────────────────────────
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
+  // ── Header ────────────────────────────────────────────
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 60 : 48,
+    paddingBottom: 16,
+    paddingHorizontal: 20,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.grisUltraLight,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.grisUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerCenter: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+    letterSpacing: -0.3,
+  },
+  headerBadge: {
+    backgroundColor: COLORS.roseAccent,
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: COLORS.grisMoyen,
+    marginTop: 2,
+  },
+  markAllButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.roseLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  markAllButtonDisabled: {
+    backgroundColor: COLORS.grisUltraLight,
+  },
+
+  // ── Summary Bar ───────────────────────────────────────
+  summaryBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.roseLight,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  summaryDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.roseAccent,
+    marginRight: 10,
+  },
+  summaryText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.roseFonce,
+  },
+  summaryAction: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.roseAccent,
+  },
+
+  // ── Filter Tabs ───────────────────────────────────────
+  filterContainer: {
+    backgroundColor: COLORS.white,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.grisUltraLight,
+  },
+  filterList: {
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  filterTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: COLORS.grisUltraLight,
+    gap: 6,
+  },
+  filterTabActive: {
+    backgroundColor: COLORS.grisFonce,
+  },
+  filterTabText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.grisMoyen,
+  },
+  filterTabTextActive: {
+    color: COLORS.white,
+  },
+  filterBadge: {
+    backgroundColor: COLORS.grisLight,
+    borderRadius: 8,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  filterBadgeActive: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+  },
+  filterBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.grisMoyen,
+  },
+  filterBadgeTextActive: {
+    color: COLORS.white,
+  },
+
+  // ── Notification List ─────────────────────────────────
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 100,
+  },
+  separator: {
+    height: 8,
+  },
+
+  // ── Notification Card ─────────────────────────────────
+  notificationCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  notificationCardUnread: {
+    backgroundColor: COLORS.grisUltraLight,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.roseAccent,
+  },
+  unreadDot: {
+    position: 'absolute',
+    top: 16,
+    left: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.roseAccent,
+  },
+  iconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  notificationContent: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  notificationHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  notificationTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.grisFonce,
+    flex: 1,
+  },
+  notificationTitleUnread: {
+    fontWeight: '700',
+  },
+  notificationTime: {
+    fontSize: 11,
+    color: COLORS.grisMoyen,
+    marginLeft: 8,
+  },
+  notificationMessage: {
+    fontSize: 13,
+    color: COLORS.grisMoyen,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  typeBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  typeBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  chevron: {
+    marginLeft: 8,
+  },
+
+  // ── Swipe Actions ─────────────────────────────────────
+  swipeAction: {
+    width: 80,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.green,
+    borderRadius: 16,
+    marginLeft: 8,
+  },
+  swipeActionBtn: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    flex: 1,
+    width: '100%',
+  },
+  swipeActionText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.white,
+    marginTop: 4,
+  },
+
+  // ── Skeleton ──────────────────────────────────────────
+  skeletonContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  skeletonCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 8,
+  },
+  skeletonContent: {
+    flex: 1,
+    marginLeft: 14,
+  },
+
+  // ── Empty State ───────────────────────────────────────
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 80,
+    paddingHorizontal: 40,
+  },
+  emptyIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: COLORS.grisUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.grisMoyen,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+
+  // ── Toast ─────────────────────────────────────────────
+  toast: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 60 : 40,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    zIndex: 9999,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  toastText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.white,
+    flex: 1,
+  },
+});

@@ -1,0 +1,1254 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  RefreshControl,
+  Image,
+  Modal,
+  Alert,
+  Animated,
+  Dimensions,
+  ActivityIndicator,
+  StatusBar,
+  Platform,
+  Switch,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import * as Animatable from 'react-native-animatable';
+import * as Haptics from 'expo-haptics';
+import {
+  getSalonStaff,
+  getStaffDetail,
+  acceptStaffMember,
+  refuseStaffMember,
+  toggleStaffStatus,
+  removeStaffMember,
+} from '../../services/salonStaffService';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+// ═══════════════════════════════════════════════════════════════
+// ── THEME ───────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const COLORS = {
+  primary: '#E06E6E',
+  primaryDark: '#B33A3A',
+  primaryLight: '#FFF0F0',
+  accent: '#FF8A80',
+  white: '#FFFFFF',
+  background: '#F8F9FA',
+  card: '#FFFFFF',
+  text: '#1A1A2E',
+  textSecondary: '#6B7280',
+  textLight: '#9CA3AF',
+  border: '#F0F0F0',
+  borderMedium: '#E5E7EB',
+  green: '#27AE60',
+  greenLight: '#E8F8EF',
+  orange: '#F39C12',
+  orangeLight: '#FEF3E2',
+  red: '#E74C3C',
+  redLight: '#FDE8E8',
+  blue: '#3498DB',
+  blueLight: '#EBF5FB',
+  shadow: 'rgba(0,0,0,0.08)',
+};
+
+const TABS = [
+  { key: 'active', label: 'Actifs', icon: 'check-circle' },
+  { key: 'pending', label: 'En attente', icon: 'clock' },
+  { key: 'disabled', label: 'Désactivés', icon: 'user-x' },
+];
+
+// ═══════════════════════════════════════════════════════════════
+// ── SKELETON LOADER ─────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const SkeletonPulse = ({ style }) => {
+  const pulseAnim = useRef(new Animated.Value(0.3)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0.3, duration: 800, useNativeDriver: true }),
+      ])
+    );
+    animation.start();
+    return () => animation.stop();
+  }, []);
+
+  return <Animated.View style={[styles.skeleton, style, { opacity: pulseAnim }]} />;
+};
+
+const StaffCardSkeleton = () => (
+  <View style={styles.staffCard}>
+    <View style={styles.cardRow}>
+      <SkeletonPulse style={styles.skeletonAvatar} />
+      <View style={{ flex: 1, marginLeft: 12 }}>
+        <SkeletonPulse style={{ width: 120, height: 16, borderRadius: 4, marginBottom: 6 }} />
+        <SkeletonPulse style={{ width: 80, height: 12, borderRadius: 4, marginBottom: 6 }} />
+        <SkeletonPulse style={{ width: 60, height: 10, borderRadius: 4 }} />
+      </View>
+      <SkeletonPulse style={{ width: 50, height: 28, borderRadius: 14 }} />
+    </View>
+  </View>
+);
+
+const SkeletonList = () => (
+  <View style={{ padding: 16 }}>
+    {[1, 2, 3].map((i) => (
+      <StaffCardSkeleton key={i} />
+    ))}
+  </View>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// ── AVATAR ──────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const StaffAvatar = ({ name, avatar, size = 48, style }) => {
+  const initials = (name || 'S')
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase())
+    .slice(0, 2)
+    .join('');
+
+  if (avatar) {
+    return (
+      <Image
+        source={{ uri: avatar }}
+        style={[{ width: size, height: size, borderRadius: size / 2 }, style]}
+      />
+    );
+  }
+
+  return (
+    <View
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: COLORS.primaryLight,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        style,
+      ]}
+    >
+      <Text style={{ fontSize: size * 0.38, fontWeight: '700', color: COLORS.primary }}>
+        {initials}
+      </Text>
+    </View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── STATUS BADGE ────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const StatusBadge = ({ status }) => {
+  const config = {
+    active: { label: 'Actif', color: COLORS.green, bg: COLORS.greenLight, icon: 'check-circle' },
+    pending: { label: 'En attente', color: COLORS.orange, bg: COLORS.orangeLight, icon: 'clock' },
+    inactive: { label: 'Désactivé', color: COLORS.red, bg: COLORS.redLight, icon: 'x-circle' },
+  };
+  const c = config[status] || config.active;
+
+  return (
+    <View style={[styles.badge, { backgroundColor: c.bg }]}>
+      <Feather name={c.icon} size={10} color={c.color} />
+      <Text style={[styles.badgeText, { color: c.color }]}>{c.label}</Text>
+    </View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── ACTIVE STAFF CARD ───────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const ActiveStaffCard = ({ member, onToggle, onPress, index }) => {
+  const isActive = member.status === 'active';
+
+  return (
+    <Animatable.View animation="fadeInUp" delay={index * 80} duration={400} useNativeDriver>
+      <TouchableOpacity
+        style={styles.staffCard}
+        onPress={() => onPress(member)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.cardRow}>
+          <StaffAvatar name={member.name} avatar={member.avatar} size={48} />
+          <View style={styles.cardInfo}>
+            <View style={styles.cardNameRow}>
+              <Text style={styles.cardName} numberOfLines={1}>{member.name}</Text>
+              <StatusBadge status={member.status} />
+            </View>
+            <Text style={styles.cardRole} numberOfLines={1}>{member.role || 'Coiffeur'}</Text>
+            <View style={styles.cardStatsRow}>
+              <Feather name="calendar" size={12} color={COLORS.textLight} />
+              <Text style={styles.cardStatText}>
+                {member.todayBookings} RDV aujourd'hui
+              </Text>
+              {member.rating > 0 && (
+                <>
+                  <Feather name="star" size={12} color={COLORS.orange} style={{ marginLeft: 10 }} />
+                  <Text style={[styles.cardStatText, { color: COLORS.orange }]}>
+                    {member.rating.toFixed(1)}
+                  </Text>
+                </>
+              )}
+            </View>
+          </View>
+          <Switch
+            value={isActive}
+            onValueChange={() => onToggle(member)}
+            trackColor={{ false: COLORS.borderMedium, true: COLORS.primaryLight }}
+            thumbColor={isActive ? COLORS.primary : COLORS.textLight}
+            ios_backgroundColor={COLORS.borderMedium}
+          />
+        </View>
+      </TouchableOpacity>
+    </Animatable.View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── PENDING STAFF CARD ──────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const PendingStaffCard = ({ member, onAccept, onRefuse, onPress, index, loading }) => (
+  <Animatable.View animation="fadeInUp" delay={index * 80} duration={400} useNativeDriver>
+    <TouchableOpacity
+      style={[styles.staffCard, styles.pendingCard]}
+      onPress={() => onPress(member)}
+      activeOpacity={0.7}
+    >
+      <View style={styles.cardRow}>
+        <StaffAvatar name={member.name} avatar={member.avatar} size={48} />
+        <View style={styles.cardInfo}>
+          <View style={styles.cardNameRow}>
+            <Text style={styles.cardName} numberOfLines={1}>{member.name}</Text>
+            <StatusBadge status="pending" />
+          </View>
+          <Text style={styles.cardRole} numberOfLines={1}>{member.role || 'Coiffeur'}</Text>
+          {member.email ? (
+            <View style={styles.cardStatsRow}>
+              <Feather name="mail" size={12} color={COLORS.textLight} />
+              <Text style={styles.cardStatText} numberOfLines={1}>{member.email}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.pendingActions}>
+        <TouchableOpacity
+          style={[styles.actionBtn, styles.refuseBtn]}
+          onPress={() => onRefuse(member)}
+          disabled={loading}
+        >
+          <Feather name="x" size={16} color={COLORS.red} />
+          <Text style={[styles.actionBtnText, { color: COLORS.red }]}>Refuser</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.actionBtn, styles.acceptBtn]}
+          onPress={() => onAccept(member)}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator size="small" color={COLORS.white} />
+          ) : (
+            <>
+              <Feather name="check" size={16} color={COLORS.white} />
+              <Text style={[styles.actionBtnText, { color: COLORS.white }]}>Accepter</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  </Animatable.View>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// ── DISABLED STAFF CARD ─────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const DisabledStaffCard = ({ member, onReactivate, onRemove, onPress, index }) => (
+  <Animatable.View animation="fadeInUp" delay={index * 80} duration={400} useNativeDriver>
+    <TouchableOpacity
+      style={[styles.staffCard, styles.disabledCard]}
+      onPress={() => onPress(member)}
+      activeOpacity={0.7}
+    >
+      <View style={styles.cardRow}>
+        <View style={{ opacity: 0.5 }}>
+          <StaffAvatar name={member.name} avatar={member.avatar} size={48} />
+        </View>
+        <View style={styles.cardInfo}>
+          <View style={styles.cardNameRow}>
+            <Text style={[styles.cardName, { color: COLORS.textSecondary }]} numberOfLines={1}>
+              {member.name}
+            </Text>
+            <StatusBadge status="inactive" />
+          </View>
+          <Text style={styles.cardRole} numberOfLines={1}>{member.role || 'Coiffeur'}</Text>
+        </View>
+      </View>
+      <View style={styles.pendingActions}>
+        <TouchableOpacity
+          style={[styles.actionBtn, styles.removeBtn]}
+          onPress={() => onRemove(member)}
+        >
+          <Feather name="trash-2" size={14} color={COLORS.red} />
+          <Text style={[styles.actionBtnText, { color: COLORS.red }]}>Retirer</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.actionBtn, styles.reactivateBtn]}
+          onPress={() => onReactivate(member)}
+        >
+          <Feather name="refresh-cw" size={14} color={COLORS.green} />
+          <Text style={[styles.actionBtnText, { color: COLORS.green }]}>Réactiver</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  </Animatable.View>
+);
+
+// ═══════════════════════════════════════════════════════════════
+// ── PROFILE MODAL ───────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const ProfileModal = ({ visible, member, onClose, onToggle, onRemove, loading }) => {
+  if (!member) return null;
+  const isActive = member.status === 'active';
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent statusBarTranslucent>
+      <View style={styles.modalOverlay}>
+        <Animatable.View animation="slideInUp" duration={350} style={styles.modalContent}>
+          {/* Handle bar */}
+          <View style={styles.modalHandle} />
+
+          {/* Header */}
+          <TouchableOpacity style={styles.modalCloseBtn} onPress={onClose}>
+            <Feather name="x" size={22} color={COLORS.textSecondary} />
+          </TouchableOpacity>
+
+          {/* Avatar + Name */}
+          <View style={styles.modalHeader}>
+            <StaffAvatar name={member.name} avatar={member.avatar} size={72} />
+            <Text style={styles.modalName}>{member.name}</Text>
+            <Text style={styles.modalRole}>{member.role || 'Coiffeur'}</Text>
+            <StatusBadge status={member.status} />
+          </View>
+
+          {/* Stats */}
+          <View style={styles.modalStats}>
+            <View style={styles.modalStatItem}>
+              <Text style={styles.modalStatValue}>{member.todayBookings || 0}</Text>
+              <Text style={styles.modalStatLabel}>Aujourd'hui</Text>
+            </View>
+            <View style={styles.modalStatDivider} />
+            <View style={styles.modalStatItem}>
+              <Text style={styles.modalStatValue}>{member.totalBookings || 0}</Text>
+              <Text style={styles.modalStatLabel}>Total RDV</Text>
+            </View>
+            <View style={styles.modalStatDivider} />
+            <View style={styles.modalStatItem}>
+              <Text style={styles.modalStatValue}>
+                {member.rating > 0 ? member.rating.toFixed(1) : '—'}
+              </Text>
+              <Text style={styles.modalStatLabel}>Note</Text>
+            </View>
+          </View>
+
+          {/* Info rows */}
+          <View style={styles.modalInfoSection}>
+            {member.email ? (
+              <View style={styles.modalInfoRow}>
+                <Feather name="mail" size={16} color={COLORS.textSecondary} />
+                <Text style={styles.modalInfoText}>{member.email}</Text>
+              </View>
+            ) : null}
+            {member.phone ? (
+              <View style={styles.modalInfoRow}>
+                <Feather name="phone" size={16} color={COLORS.textSecondary} />
+                <Text style={styles.modalInfoText}>{member.phone}</Text>
+              </View>
+            ) : null}
+            {member.speciality ? (
+              <View style={styles.modalInfoRow}>
+                <Feather name="scissors" size={16} color={COLORS.textSecondary} />
+                <Text style={styles.modalInfoText}>{member.speciality}</Text>
+              </View>
+            ) : null}
+            {member.joinedAt ? (
+              <View style={styles.modalInfoRow}>
+                <Feather name="calendar" size={16} color={COLORS.textSecondary} />
+                <Text style={styles.modalInfoText}>
+                  Rejoint le {new Date(member.joinedAt).toLocaleDateString('fr-FR')}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          {/* Actions */}
+          <View style={styles.modalActions}>
+            {member.status !== 'pending' && (
+              <TouchableOpacity
+                style={[
+                  styles.modalActionBtn,
+                  { backgroundColor: isActive ? COLORS.orangeLight : COLORS.greenLight },
+                ]}
+                onPress={() => onToggle(member)}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator size="small" color={isActive ? COLORS.orange : COLORS.green} />
+                ) : (
+                  <>
+                    <Feather
+                      name={isActive ? 'pause-circle' : 'play-circle'}
+                      size={18}
+                      color={isActive ? COLORS.orange : COLORS.green}
+                    />
+                    <Text
+                      style={[
+                        styles.modalActionText,
+                        { color: isActive ? COLORS.orange : COLORS.green },
+                      ]}
+                    >
+                      {isActive ? 'Désactiver' : 'Réactiver'}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={[styles.modalActionBtn, { backgroundColor: COLORS.redLight }]}
+              onPress={() => onRemove(member)}
+              disabled={loading}
+            >
+              <Feather name="trash-2" size={18} color={COLORS.red} />
+              <Text style={[styles.modalActionText, { color: COLORS.red }]}>
+                Retirer du salon
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </Animatable.View>
+      </View>
+    </Modal>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── EMPTY STATE ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const EmptyState = ({ tab }) => {
+  const config = {
+    active: {
+      icon: 'users',
+      title: 'Aucun staff actif',
+      subtitle: 'Vos membres actifs apparaîtront ici',
+    },
+    pending: {
+      icon: 'clock',
+      title: 'Aucune demande en attente',
+      subtitle: 'Les demandes de rejoindre votre salon apparaîtront ici',
+    },
+    disabled: {
+      icon: 'user-x',
+      title: 'Aucun membre désactivé',
+      subtitle: 'Les membres désactivés apparaîtront ici',
+    },
+  };
+  const c = config[tab] || config.active;
+
+  return (
+    <Animatable.View animation="fadeIn" duration={500} style={styles.emptyContainer}>
+      <View style={styles.emptyIconCircle}>
+        <Feather name={c.icon} size={32} color={COLORS.textLight} />
+      </View>
+      <Text style={styles.emptyTitle}>{c.title}</Text>
+      <Text style={styles.emptySubtitle}>{c.subtitle}</Text>
+    </Animatable.View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── MAIN SCREEN ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const SalonOwnerStaffScreen = ({ navigation, route }) => {
+  const { salonId } = route?.params || {};
+
+  // State
+  const [activeTab, setActiveTab] = useState('active');
+  const [staffData, setStaffData] = useState({ active: [], pending: [], disabled: [] });
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [actionLoading, setActionLoading] = useState(null); // barberId being processed
+  const [selectedMember, setSelectedMember] = useState(null);
+  const [modalVisible, setModalVisible] = useState(false);
+
+  // Animated values
+  const tabIndicatorAnim = useRef(new Animated.Value(0)).current;
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+
+  // ── Load Staff ───────────────────────────────────────────
+  const loadStaff = useCallback(async (showRefresh = false) => {
+    if (!salonId) return;
+
+    if (showRefresh) setRefreshing(true);
+    else setLoading(true);
+
+    try {
+      const result = await getSalonStaff(salonId);
+
+      if (result.success) {
+        setStaffData({
+          active: result.data.active || [],
+          pending: result.data.pending || [],
+          disabled: result.data.disabled || [],
+        });
+      } else {
+        console.warn('⚠️ Staff load failed:', result.error);
+      }
+    } catch (error) {
+      console.error('❌ Error loading staff:', error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [salonId]);
+
+  useEffect(() => {
+    loadStaff();
+    Animated.timing(headerOpacity, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start();
+  }, [loadStaff]);
+
+  // ── Tab Switch ───────────────────────────────────────────
+  const switchTab = (tab) => {
+    const index = TABS.findIndex((t) => t.key === tab);
+    Animated.spring(tabIndicatorAnim, {
+      toValue: index,
+      useNativeDriver: true,
+      friction: 8,
+      tension: 100,
+    }).start();
+    setActiveTab(tab);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  // ── Actions ──────────────────────────────────────────────
+  const handleToggleStatus = async (member) => {
+    const newStatus = member.status === 'active' ? 'inactive' : 'active';
+    const actionLabel = newStatus === 'active' ? 'réactiver' : 'désactiver';
+
+    Alert.alert(
+      `${newStatus === 'active' ? 'Réactiver' : 'Désactiver'} ${member.name} ?`,
+      `Voulez-vous ${actionLabel} ce membre du staff ?`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Confirmer',
+          style: newStatus === 'inactive' ? 'destructive' : 'default',
+          onPress: async () => {
+            setActionLoading(member.id);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+            const result = await toggleStaffStatus(salonId, member.id, newStatus);
+            setActionLoading(null);
+
+            if (result.success) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await loadStaff();
+              if (modalVisible) setModalVisible(false);
+            } else {
+              Alert.alert('Erreur', result.error || 'Impossible de modifier le statut');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleAccept = async (member) => {
+    setActionLoading(member.id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    const result = await acceptStaffMember(salonId, member.id);
+    setActionLoading(null);
+
+    if (result.success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await loadStaff();
+    } else {
+      Alert.alert('Erreur', result.error || "Impossible d'accepter ce membre");
+    }
+  };
+
+  const handleRefuse = (member) => {
+    Alert.alert(
+      `Refuser ${member.name} ?`,
+      'Cette personne ne pourra plus rejoindre votre salon.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Refuser',
+          style: 'destructive',
+          onPress: async () => {
+            setActionLoading(member.id);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+            const result = await refuseStaffMember(salonId, member.id);
+            setActionLoading(null);
+
+            if (result.success) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              await loadStaff();
+            } else {
+              Alert.alert('Erreur', result.error || 'Impossible de refuser ce membre');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleRemove = (member) => {
+    Alert.alert(
+      `Retirer ${member.name} ?`,
+      'Ce membre sera définitivement retiré de votre salon.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Retirer',
+          style: 'destructive',
+          onPress: async () => {
+            setActionLoading(member.id);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+            const result = await removeStaffMember(salonId, member.id);
+            setActionLoading(null);
+
+            if (result.success) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              if (modalVisible) setModalVisible(false);
+              await loadStaff();
+            } else {
+              Alert.alert('Erreur', result.error || 'Impossible de retirer ce membre');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleReactivate = async (member) => {
+    setActionLoading(member.id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+    const result = await toggleStaffStatus(salonId, member.id, 'active');
+    setActionLoading(null);
+
+    if (result.success) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await loadStaff();
+    } else {
+      Alert.alert('Erreur', result.error || 'Impossible de réactiver ce membre');
+    }
+  };
+
+  const handleOpenProfile = (member) => {
+    setSelectedMember(member);
+    setModalVisible(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  // ── Counts ───────────────────────────────────────────────
+  const totalActive = staffData.active.length;
+  const totalPending = staffData.pending.length;
+  const totalDisabled = staffData.disabled.length;
+  const totalStaff = totalActive + totalPending + totalDisabled;
+  const currentList = staffData[activeTab] || [];
+
+  // ── Tab indicator position ───────────────────────────────
+  const tabWidth = (SCREEN_WIDTH - 32) / TABS.length;
+  const indicatorTranslateX = tabIndicatorAnim.interpolate({
+    inputRange: [0, 1, 2],
+    outputRange: [0, tabWidth, tabWidth * 2],
+  });
+
+  // ── Render ───────────────────────────────────────────────
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+
+      {/* ── HEADER ─────────────────────────────────────────── */}
+      <Animated.View style={[styles.header, { opacity: headerOpacity }]}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Feather name="arrow-left" size={22} color={COLORS.text} />
+        </TouchableOpacity>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Staff</Text>
+          <Text style={styles.headerSubtitle}>
+            {totalStaff} membre{totalStaff > 1 ? 's' : ''}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.refreshBtn}
+          onPress={() => loadStaff(true)}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Feather name="refresh-cw" size={20} color={COLORS.textSecondary} />
+        </TouchableOpacity>
+      </Animated.View>
+
+      {/* ── STATS ROW ──────────────────────────────────────── */}
+      {!loading && (
+        <Animatable.View animation="fadeInDown" delay={200} style={styles.statsRow}>
+          <View style={[styles.statChip, { backgroundColor: COLORS.greenLight }]}>
+            <Feather name="check-circle" size={14} color={COLORS.green} />
+            <Text style={[styles.statChipText, { color: COLORS.green }]}>
+              {totalActive} actif{totalActive > 1 ? 's' : ''}
+            </Text>
+          </View>
+          {totalPending > 0 && (
+            <View style={[styles.statChip, { backgroundColor: COLORS.orangeLight }]}>
+              <Feather name="clock" size={14} color={COLORS.orange} />
+              <Text style={[styles.statChipText, { color: COLORS.orange }]}>
+                {totalPending} en attente
+              </Text>
+            </View>
+          )}
+          {totalDisabled > 0 && (
+            <View style={[styles.statChip, { backgroundColor: COLORS.redLight }]}>
+              <Feather name="user-x" size={14} color={COLORS.red} />
+              <Text style={[styles.statChipText, { color: COLORS.red }]}>
+                {totalDisabled} désactivé{totalDisabled > 1 ? 's' : ''}
+              </Text>
+            </View>
+          )}
+        </Animatable.View>
+      )}
+
+      {/* ── TABS ───────────────────────────────────────────── */}
+      <View style={styles.tabsContainer}>
+        <View style={styles.tabsRow}>
+          {TABS.map((tab) => {
+            const isSelected = activeTab === tab.key;
+            const count = staffData[tab.key]?.length || 0;
+
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={styles.tabItem}
+                onPress={() => switchTab(tab.key)}
+                activeOpacity={0.7}
+              >
+                <Feather
+                  name={tab.icon}
+                  size={16}
+                  color={isSelected ? COLORS.primary : COLORS.textLight}
+                />
+                <Text
+                  style={[
+                    styles.tabLabel,
+                    isSelected && styles.tabLabelActive,
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+                {count > 0 && (
+                  <View
+                    style={[
+                      styles.tabBadge,
+                      { backgroundColor: isSelected ? COLORS.primary : COLORS.textLight },
+                    ]}
+                  >
+                    <Text style={styles.tabBadgeText}>{count}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {/* Animated indicator */}
+        <Animated.View
+          style={[
+            styles.tabIndicator,
+            {
+              width: tabWidth - 16,
+              transform: [{ translateX: Animated.add(indicatorTranslateX, 8) }],
+            },
+          ]}
+        />
+      </View>
+
+      {/* ── CONTENT ────────────────────────────────────────── */}
+      {loading ? (
+        <SkeletonList />
+      ) : (
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={styles.contentInner}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadStaff(true)}
+              tintColor={COLORS.primary}
+              colors={[COLORS.primary]}
+            />
+          }
+        >
+          {currentList.length === 0 ? (
+            <EmptyState tab={activeTab} />
+          ) : (
+            currentList.map((member, index) => {
+              if (activeTab === 'active') {
+                return (
+                  <ActiveStaffCard
+                    key={member.id}
+                    member={member}
+                    index={index}
+                    onToggle={handleToggleStatus}
+                    onPress={handleOpenProfile}
+                  />
+                );
+              }
+              if (activeTab === 'pending') {
+                return (
+                  <PendingStaffCard
+                    key={member.id}
+                    member={member}
+                    index={index}
+                    onAccept={handleAccept}
+                    onRefuse={handleRefuse}
+                    onPress={handleOpenProfile}
+                    loading={actionLoading === member.id}
+                  />
+                );
+              }
+              // disabled
+              return (
+                <DisabledStaffCard
+                  key={member.id}
+                  member={member}
+                  index={index}
+                  onReactivate={handleReactivate}
+                  onRemove={handleRemove}
+                  onPress={handleOpenProfile}
+                />
+              );
+            })
+          )}
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      )}
+
+      {/* ── PROFILE MODAL ──────────────────────────────────── */}
+      <ProfileModal
+        visible={modalVisible}
+        member={selectedMember}
+        onClose={() => setModalVisible(false)}
+        onToggle={handleToggleStatus}
+        onRemove={handleRemove}
+        loading={actionLoading === selectedMember?.id}
+      />
+    </View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── STYLES ──────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
+  // ── Header ─────────────────────────────
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 56 : 44,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  refreshBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // ── Stats Row ──────────────────────────
+  statsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: COLORS.white,
+    gap: 8,
+  },
+  statChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    gap: 5,
+  },
+  statChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  // ── Tabs ───────────────────────────────
+  tabsContainer: {
+    backgroundColor: COLORS.white,
+    paddingTop: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  tabsRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+  },
+  tabItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    gap: 6,
+  },
+  tabLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: COLORS.textLight,
+  },
+  tabLabelActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  tabBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+  },
+  tabBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
+  tabIndicator: {
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: COLORS.primary,
+    marginBottom: -1,
+  },
+
+  // ── Content ────────────────────────────
+  content: {
+    flex: 1,
+  },
+  contentInner: {
+    padding: 16,
+  },
+
+  // ── Staff Card ─────────────────────────
+  staffCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  pendingCard: {
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.orange,
+  },
+  disabledCard: {
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.red,
+    opacity: 0.85,
+  },
+  cardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cardInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  cardNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 2,
+  },
+  cardName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
+    flexShrink: 1,
+  },
+  cardRole: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginBottom: 4,
+  },
+  cardStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  cardStatText: {
+    fontSize: 11,
+    color: COLORS.textLight,
+  },
+
+  // ── Badge ──────────────────────────────
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    gap: 4,
+  },
+  badgeText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+
+  // ── Pending/Disabled Actions ───────────
+  pendingActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 12,
+    gap: 10,
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 6,
+  },
+  actionBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  acceptBtn: {
+    backgroundColor: COLORS.green,
+  },
+  refuseBtn: {
+    backgroundColor: COLORS.redLight,
+  },
+  reactivateBtn: {
+    backgroundColor: COLORS.greenLight,
+    borderWidth: 1,
+    borderColor: COLORS.green,
+  },
+  removeBtn: {
+    backgroundColor: COLORS.redLight,
+    borderWidth: 1,
+    borderColor: COLORS.red,
+  },
+
+  // ── Empty State ────────────────────────
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 60,
+    paddingHorizontal: 32,
+  },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 6,
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+
+  // ── Skeleton ───────────────────────────
+  skeleton: {
+    backgroundColor: '#E8E8E8',
+  },
+  skeletonAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+  },
+
+  // ── Modal ──────────────────────────────
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    maxHeight: '85%',
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.borderMedium,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  modalCloseBtn: {
+    position: 'absolute',
+    top: 14,
+    right: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  modalHeader: {
+    alignItems: 'center',
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
+  modalName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginTop: 12,
+  },
+  modalRole: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+    marginBottom: 8,
+  },
+  modalStats: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
+    marginHorizontal: 24,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modalStatItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  modalStatValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  modalStatLabel: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  modalStatDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: COLORS.border,
+  },
+  modalInfoSection: {
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    gap: 12,
+  },
+  modalInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  modalInfoText: {
+    fontSize: 14,
+    color: COLORS.text,
+    flex: 1,
+  },
+  modalActions: {
+    paddingHorizontal: 24,
+    gap: 10,
+  },
+  modalActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 12,
+    gap: 8,
+  },
+  modalActionText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+});
+
+export default SalonOwnerStaffScreen;

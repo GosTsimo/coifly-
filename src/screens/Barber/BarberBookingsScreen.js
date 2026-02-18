@@ -1,0 +1,1589 @@
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  FlatList,
+  Modal,
+  RefreshControl,
+  Animated as RNAnimated,
+  Dimensions,
+  StatusBar,
+  Platform,
+  Alert,
+  Linking,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import * as Animatable from 'react-native-animatable';
+import { Swipeable } from 'react-native-gesture-handler';
+import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import barberBookingsService from '../../services/barberBookingsService';
+import barberHomeService from '../../services/barberHomeService';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+// ─── COULEURS ────────────────────────────────────────────────
+const COLORS = {
+  background: '#F8F8FA',
+  white: '#FFFFFF',
+  grisFonce: '#1A1A2E',
+  grisMoyen: '#8E8E9A',
+  grisLight: '#E8E8EE',
+  grisUltraLight: '#F3F3F7',
+  roseAccent: '#E06E6E',
+  roseFonce: '#B33A3A',
+  roseLight: '#FFF0F0',
+  green: '#2ECC71',
+  greenLight: '#E8F8F0',
+  orange: '#F39C12',
+  orangeLight: '#FEF5E7',
+  red: '#E74C3C',
+  redLight: '#FDEDEC',
+  blue: '#3498DB',
+  blueLight: '#EBF5FB',
+};
+
+// ─── DONNÉES TEST ────────────────────────────────────────────
+const MOCK_BOOKINGS_TODAY = [
+  {
+    id: 1,
+    time: '10:00',
+    client: 'Yassine',
+    phone: '+212 6 12 34 56 78',
+    service: 'Dégradé',
+    duration: 30,
+    price: 120,
+    status: 'confirmed',
+    notes: 'Client régulier, préfère dégradé haut.',
+  },
+  {
+    id: 2,
+    time: '11:00',
+    client: 'Karim',
+    phone: '+212 6 98 76 54 32',
+    service: 'Barbe',
+    duration: 20,
+    price: 80,
+    status: 'pending',
+    notes: '',
+  },
+  {
+    id: 3,
+    time: '13:00',
+    client: 'Hamza',
+    phone: '+212 6 11 22 33 44',
+    service: 'Coupe',
+    duration: 40,
+    price: 100,
+    status: 'confirmed',
+    notes: 'Première visite.',
+  },
+  {
+    id: 4,
+    time: '15:00',
+    client: 'Mehdi',
+    phone: '+212 6 55 66 77 88',
+    service: 'Fade',
+    duration: 30,
+    price: 150,
+    status: 'pending',
+    notes: 'Veut un mid fade.',
+  },
+];
+
+const MOCK_BOOKINGS_TOMORROW = [
+  {
+    id: 5,
+    time: '09:30',
+    client: 'Omar',
+    phone: '+212 6 22 33 44 55',
+    service: 'Coupe + Barbe',
+    duration: 50,
+    price: 180,
+    status: 'confirmed',
+    notes: '',
+  },
+  {
+    id: 6,
+    time: '11:00',
+    client: 'Amine',
+    phone: '+212 6 33 44 55 66',
+    service: 'Dégradé',
+    duration: 30,
+    price: 120,
+    status: 'pending',
+    notes: '',
+  },
+  {
+    id: 7,
+    time: '14:00',
+    client: 'Rachid',
+    phone: '+212 6 44 55 66 77',
+    service: 'Fade + Barbe',
+    duration: 45,
+    price: 200,
+    status: 'confirmed',
+    notes: 'Client VIP.',
+  },
+];
+
+const MOCK_BOOKINGS_WEEK = [
+  ...MOCK_BOOKINGS_TODAY,
+  ...MOCK_BOOKINGS_TOMORROW,
+  {
+    id: 8,
+    time: '10:00',
+    client: 'Samir',
+    phone: '+212 6 55 66 77 00',
+    service: 'Coupe',
+    duration: 30,
+    price: 100,
+    status: 'confirmed',
+    notes: '',
+  },
+  {
+    id: 9,
+    time: '16:00',
+    client: 'Ali',
+    phone: '+212 6 77 88 99 00',
+    service: 'Barbe',
+    duration: 20,
+    price: 80,
+    status: 'cancelled',
+    notes: 'Annulé par le client.',
+  },
+];
+
+// ─── FILTRES ─────────────────────────────────────────────────
+const FILTER_TABS = [
+  { id: 'today', label: "Aujourd'hui" },
+  { id: 'tomorrow', label: 'Demain' },
+  { id: 'week', label: 'Semaine' },
+  { id: 'pending', label: 'En attente' },
+];
+
+// ─── STATUS CONFIG ───────────────────────────────────────────
+const STATUS_CONFIG = {
+  confirmed: { label: 'Confirmé', color: COLORS.green, bg: COLORS.greenLight, icon: 'check-circle' },
+  pending: { label: 'En attente', color: COLORS.orange, bg: COLORS.orangeLight, icon: 'clock' },
+  cancelled: { label: 'Annulé', color: COLORS.red, bg: COLORS.redLight, icon: 'x-circle' },
+};
+
+// ─── SKELETON ────────────────────────────────────────────────
+const SkeletonBox = ({ width: w, height: h, borderRadius = 8, style }) => {
+  const animValue = useRef(new RNAnimated.Value(0.3)).current;
+
+  useEffect(() => {
+    const loop = RNAnimated.loop(
+      RNAnimated.sequence([
+        RNAnimated.timing(animValue, { toValue: 0.7, duration: 800, useNativeDriver: true }),
+        RNAnimated.timing(animValue, { toValue: 0.3, duration: 800, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+
+  return (
+    <RNAnimated.View
+      style={[{ width: w, height: h, borderRadius, backgroundColor: COLORS.grisLight, opacity: animValue }, style]}
+    />
+  );
+};
+
+const SkeletonBooking = () => (
+  <View style={styles.skeletonCard}>
+    <SkeletonBox width={52} height={44} borderRadius={12} />
+    <View style={{ flex: 1, marginLeft: 14 }}>
+      <SkeletonBox width={120} height={14} borderRadius={4} />
+      <SkeletonBox width={180} height={12} borderRadius={4} style={{ marginTop: 8 }} />
+    </View>
+    <SkeletonBox width={70} height={28} borderRadius={8} />
+  </View>
+);
+
+// ─── TOAST ───────────────────────────────────────────────────
+const Toast = ({ visible, message, type = 'success' }) => {
+  if (!visible) return null;
+  const bgColor = type === 'success' ? COLORS.green : type === 'error' ? COLORS.red : COLORS.orange;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
+
+  return (
+    <Animatable.View animation="fadeInDown" duration={300} style={[styles.toast, { backgroundColor: bgColor }]}>
+      <Feather name={icon} size={18} color={COLORS.white} />
+      <Text style={styles.toastText}>{message}</Text>
+    </Animatable.View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// COMPOSANT PRINCIPAL
+// ═══════════════════════════════════════════════════════════════
+export default function BarberBookingsScreen({ navigation }) {
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [activeFilter, setActiveFilter] = useState('today');
+  const [bookings, setBookings] = useState([]);
+  const [detailModal, setDetailModal] = useState({ visible: false, booking: null });
+  const [toast, setToast] = useState({ visible: false, message: '', type: 'success' });
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'calendar'
+  const [barberId, setBarberId] = useState(null);
+  const [error, setError] = useState(null);
+  const [allBookings, setAllBookings] = useState([]); // Stocke tous les RDV pour filtrer
+
+  const swipeableRefs = useRef({});
+
+  // ─── Chargement ──────────────────────────────────────────
+  useEffect(() => {
+    loadBookings();
+  }, []);
+
+  const loadBookings = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      console.log('📋 [BarberBookingsScreen] Début du chargement des RDV');
+
+      // 1️⃣ Récupérer le barber ID
+      const bid = await barberHomeService.getBarberIdFromStorage();
+      if (!bid) {
+        console.error('❌ [BarberBookingsScreen] Impossible de récupérer barber_id');
+        setError('Impossible de récupérer votre ID');
+        setLoading(false);
+        return;
+      }
+      setBarberId(bid);
+      console.log('✅ [BarberBookingsScreen] Barber ID récupéré:', bid);
+
+      // 2️⃣ Charger les RDV d'aujourd'hui
+      const todayRes = await barberBookingsService.getBarberBookingsByDate(bid);
+      if (todayRes.success && todayRes.data.bookings) {
+        const formattedBookings = todayRes.data.bookings.map(b => ({
+          id: b.id,
+          time: b.time,
+          client: b.client_name,
+          phone: b.client_phone || '',
+          service: b.service_name,
+          duration: b.duration || 30,
+          price: b.price,
+          status: b.status,
+          notes: b.notes || '',
+        }));
+        setAllBookings(formattedBookings);
+        setBookings(formattedBookings);
+        console.log('✅ [BarberBookingsScreen] RDV chargés:', formattedBookings.length, 'RDV');
+      } else {
+        console.error('❌ [BarberBookingsScreen] Erreur bookings:', todayRes.error);
+        setBookings([]);
+      }
+
+      setLoading(false);
+    } catch (err) {
+      console.error('❌ [BarberBookingsScreen] Erreur globale:', err);
+      setError(err.message);
+      setLoading(false);
+    }
+  }, []);
+
+  // ─── Refresh ─────────────────────────────────────────────
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    loadBookings().then(() => {
+      setRefreshing(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      showToast('Rendez-vous actualisés');
+    });
+  }, [loadBookings]);
+
+  // ─── Toast ───────────────────────────────────────────────
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ visible: true, message, type });
+    setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 2200);
+  }, []);
+
+  // ─── Filtrage ────────────────────────────────────────────
+  const handleFilterChange = useCallback((filterId) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setActiveFilter(filterId);
+
+    let data = [];
+    switch (filterId) {
+      case 'today':
+        data = allBookings; // Affiche tous les RDV chargés (aujourd'hui)
+        break;
+      case 'tomorrow':
+        // Pour demain, il faudrait charger une autre date via l'API
+        // Pour maintenant, afficher un message ou charger les données
+        data = [];
+        console.log('⚠️ [BarberBookingsScreen] Filtre "Demain" non implémenté - charger les données pour demain');
+        break;
+      case 'week':
+        // Pour la semaine, charger via getBarberBookingsRange
+        data = allBookings; // Temporaire
+        break;
+      case 'pending':
+        data = allBookings.filter((b) => b.status === 'pending');
+        break;
+      default:
+        data = allBookings;
+    }
+    setBookings(data);
+  }, [allBookings]);
+
+  // ─── Compteur stats ──────────────────────────────────────
+  const totalCount = allBookings.length;
+  const pendingCount = allBookings.filter((b) => b.status === 'pending').length;
+  const confirmedCount = allBookings.filter((b) => b.status === 'confirmed').length;
+
+  // ─── Confirmer ───────────────────────────────────────────
+  const handleConfirm = useCallback(
+    (bookingId) => {
+      if (!barberId) {
+        Alert.alert('Erreur', 'ID coiffeur manquant');
+        return;
+      }
+
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Alert.alert(
+        'Confirmer le RDV',
+        'Confirmer ce rendez-vous ?',
+        [
+          { text: 'Annuler', style: 'cancel' },
+          {
+            text: 'Confirmer',
+            onPress: async () => {
+              try {
+                console.log('📤 [BarberBookingsScreen] Confirmation RDV:', { barberId, bookingId });
+
+                const res = await barberBookingsService.updateBooking(barberId, bookingId, {
+                  status: 'confirmed',
+                });
+
+                if (res.success) {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  setBookings((prev) =>
+                    prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' } : b))
+                  );
+                  setAllBookings((prev) =>
+                    prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' } : b))
+                  );
+                  if (swipeableRefs.current[bookingId]) {
+                    swipeableRefs.current[bookingId].close();
+                  }
+                  showToast('Rendez-vous confirmé');
+                  console.log('✅ [BarberBookingsScreen] RDV confirmé avec succès');
+                } else {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  console.error('❌ [BarberBookingsScreen] Erreur confirmation:', res.error);
+                  Alert.alert('Erreur', res.error || 'Impossible de confirmer');
+                }
+              } catch (err) {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                console.error('❌ [BarberBookingsScreen] Erreur exception:', err);
+                Alert.alert('Erreur', err.message);
+              }
+            },
+          },
+        ]
+      );
+    },
+    [barberId, showToast]
+  );
+
+  // ─── Annuler ─────────────────────────────────────────────
+  const handleCancel = useCallback(
+    (bookingId) => {
+      if (!barberId) {
+        Alert.alert('Erreur', 'ID coiffeur manquant');
+        return;
+      }
+
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      Alert.alert(
+        'Annuler le RDV',
+        'Voulez-vous vraiment annuler ce rendez-vous ?',
+        [
+          { text: 'Non', style: 'cancel' },
+          {
+            text: 'Oui, annuler',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                console.log('📤 [BarberBookingsScreen] Annulation RDV:', { barberId, bookingId });
+
+                const res = await barberBookingsService.updateBooking(barberId, bookingId, {
+                  status: 'cancelled',
+                });
+
+                if (res.success) {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  setBookings((prev) =>
+                    prev.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled' } : b))
+                  );
+                  setAllBookings((prev) =>
+                    prev.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled' } : b))
+                  );
+                  if (swipeableRefs.current[bookingId]) {
+                    swipeableRefs.current[bookingId].close();
+                  }
+                  showToast('Rendez-vous annulé', 'error');
+                  console.log('✅ [BarberBookingsScreen] RDV annulé avec succès');
+                } else {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  console.error('❌ [BarberBookingsScreen] Erreur annulation:', res.error);
+                  Alert.alert('Erreur', res.error || 'Impossible d\'annuler');
+                }
+              } catch (err) {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                console.error('❌ [BarberBookingsScreen] Erreur exception:', err);
+                Alert.alert('Erreur', err.message);
+              }
+            },
+          },
+        ]
+      );
+    },
+    [barberId, showToast]
+  );
+
+  // ─── Ouvrir détail ──────────────────────────────────────
+  const openDetail = useCallback((booking) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setDetailModal({ visible: true, booking });
+  }, []);
+
+  // ─── Actions contact ────────────────────────────────────
+  const handleCall = useCallback((phone) => {
+    Linking.openURL(`tel:${phone.replace(/\s/g, '')}`);
+  }, []);
+
+  const handleWhatsApp = useCallback((phone) => {
+    const cleaned = phone.replace(/\s/g, '').replace('+', '');
+    Linking.openURL(`https://wa.me/${cleaned}`);
+  }, []);
+
+  // ─── Swipe actions ──────────────────────────────────────
+  const renderLeftActions = useCallback(
+    (progress, dragX, booking) => {
+      if (booking.status !== 'pending') return null;
+
+      const translateX = dragX.interpolate({
+        inputRange: [0, 80],
+        outputRange: [-80, 0],
+        extrapolate: 'clamp',
+      });
+
+      return (
+        <RNAnimated.View style={[styles.swipeActionLeft, { transform: [{ translateX }] }]}>
+          <TouchableOpacity
+            style={styles.swipeConfirmBtn}
+            onPress={() => handleConfirm(booking.id)}
+            activeOpacity={0.7}
+          >
+            <Feather name="check" size={20} color={COLORS.white} />
+            <Text style={styles.swipeActionText}>Confirmer</Text>
+          </TouchableOpacity>
+        </RNAnimated.View>
+      );
+    },
+    [handleConfirm]
+  );
+
+  const renderRightActions = useCallback(
+    (progress, dragX, booking) => {
+      if (booking.status === 'cancelled') return null;
+
+      const translateX = dragX.interpolate({
+        inputRange: [-80, 0],
+        outputRange: [0, 80],
+        extrapolate: 'clamp',
+      });
+
+      return (
+        <RNAnimated.View style={[styles.swipeActionRight, { transform: [{ translateX }] }]}>
+          <TouchableOpacity
+            style={styles.swipeCancelBtn}
+            onPress={() => handleCancel(booking.id)}
+            activeOpacity={0.7}
+          >
+            <Feather name="x" size={20} color={COLORS.white} />
+            <Text style={styles.swipeActionText}>Annuler</Text>
+          </TouchableOpacity>
+        </RNAnimated.View>
+      );
+    },
+    [handleCancel]
+  );
+
+  // ═════════════════════════════════════════════════════════
+  // RENDER BOOKING CARD
+  // ═════════════════════════════════════════════════════════
+  const renderBookingCard = useCallback(
+    ({ item, index }) => {
+      const statusCfg = STATUS_CONFIG[item.status] || STATUS_CONFIG.pending;
+
+      const card = (
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => openDetail(item)}
+          style={styles.bookingCard}
+        >
+          {/* Time column */}
+          <View style={styles.timeColumn}>
+            <Text style={styles.timeText}>{item.time}</Text>
+            <Text style={styles.durationText}>{item.duration} min</Text>
+          </View>
+
+          {/* Separator line */}
+          <View style={[styles.timeLine, { backgroundColor: statusCfg.color }]} />
+
+          {/* Content */}
+          <View style={styles.bookingContent}>
+            <View style={styles.bookingTopRow}>
+              <Text style={styles.clientName}>{item.client}</Text>
+              <View style={[styles.statusBadge, { backgroundColor: statusCfg.bg }]}>
+                <View style={[styles.statusDot, { backgroundColor: statusCfg.color }]} />
+                <Text style={[styles.statusLabel, { color: statusCfg.color }]}>{statusCfg.label}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.serviceName}>{item.service}</Text>
+
+            <View style={styles.bookingBottomRow}>
+              <View style={styles.priceTag}>
+                <Text style={styles.priceText}>{item.price} MAD</Text>
+              </View>
+
+              {/* Action buttons for pending */}
+              {item.status === 'pending' && (
+                <View style={styles.inlineActions}>
+                  <TouchableOpacity
+                    style={styles.confirmMiniBtn}
+                    onPress={() => handleConfirm(item.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="check" size={14} color={COLORS.white} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.cancelMiniBtn}
+                    onPress={() => handleCancel(item.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="x" size={14} color={COLORS.white} />
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          </View>
+
+          {/* Chevron */}
+          <Feather name="chevron-right" size={16} color={COLORS.grisLight} style={{ alignSelf: 'center' }} />
+        </TouchableOpacity>
+      );
+
+      return (
+        <Animatable.View animation="fadeInUp" duration={400} delay={index * 70} useNativeDriver>
+          <Swipeable
+            ref={(ref) => {
+              swipeableRefs.current[item.id] = ref;
+            }}
+            renderLeftActions={(progress, dragX) => renderLeftActions(progress, dragX, item)}
+            renderRightActions={(progress, dragX) => renderRightActions(progress, dragX, item)}
+            overshootLeft={false}
+            overshootRight={false}
+            friction={2}
+          >
+            {card}
+          </Swipeable>
+        </Animatable.View>
+      );
+    },
+    [openDetail, handleConfirm, handleCancel, renderLeftActions, renderRightActions]
+  );
+
+  // ═════════════════════════════════════════════════════════
+  // CALENDAR VIEW (simple)
+  // ═════════════════════════════════════════════════════════
+  const renderCalendarView = () => {
+    const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+
+    return (
+      <FlatList
+        data={hours}
+        keyExtractor={(item) => item}
+        contentContainerStyle={styles.calendarContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.roseAccent]} tintColor={COLORS.roseAccent} />
+        }
+        renderItem={({ item: hour, index }) => {
+          const booking = bookings.find((b) => b.time === hour);
+          const statusCfg = booking ? STATUS_CONFIG[booking.status] || STATUS_CONFIG.pending : null;
+
+          return (
+            <Animatable.View animation="fadeIn" delay={index * 50} duration={300} useNativeDriver>
+              <View style={styles.calendarRow}>
+                <Text style={styles.calendarHour}>{hour}</Text>
+                <View style={styles.calendarLine} />
+                {booking ? (
+                  <TouchableOpacity
+                    style={[styles.calendarSlot, { borderLeftColor: statusCfg.color, backgroundColor: statusCfg.bg }]}
+                    onPress={() => openDetail(booking)}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.calendarSlotClient, { color: statusCfg.color }]}>{booking.client}</Text>
+                    <Text style={styles.calendarSlotService}>{booking.service} · {booking.duration} min</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.calendarEmpty}>
+                    <Text style={styles.calendarEmptyText}>Disponible</Text>
+                  </View>
+                )}
+              </View>
+            </Animatable.View>
+          );
+        }}
+      />
+    );
+  };
+
+  // ═════════════════════════════════════════════════════════
+  // EMPTY STATE
+  // ═════════════════════════════════════════════════════════
+  const renderEmptyState = () => (
+    <Animatable.View animation="fadeIn" duration={500} style={styles.emptyContainer}>
+      <View style={styles.emptyIconWrap}>
+        <Feather name="calendar" size={48} color={COLORS.grisLight} />
+      </View>
+      <Text style={styles.emptyTitle}>Aucun rendez-vous</Text>
+      <Text style={styles.emptySubtitle}>Pas de réservation pour cette période</Text>
+      <TouchableOpacity
+        style={styles.emptyButton}
+        onPress={() => Alert.alert('Disponibilités', 'Fonctionnalité à venir.')}
+        activeOpacity={0.7}
+      >
+        <Feather name="plus" size={16} color={COLORS.white} />
+        <Text style={styles.emptyBtnText}>Voir disponibilités</Text>
+      </TouchableOpacity>
+    </Animatable.View>
+  );
+
+  // ═════════════════════════════════════════════════════════
+  // RENDER PRINCIPAL
+  // ═════════════════════════════════════════════════════════
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+
+      {/* Toast */}
+      <Toast visible={toast.visible} message={toast.message} type={toast.type} />
+
+      {/* ── HEADER ──────────────────────────────────────── */}
+      <Animatable.View animation="fadeInDown" duration={500} style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          activeOpacity={0.7}
+        >
+          <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+        </TouchableOpacity>
+
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Mes rendez-vous</Text>
+          <Text style={styles.headerSubtitle}>Gérez votre planning</Text>
+        </View>
+
+        <View style={styles.headerRight}>
+          {/* View toggle */}
+          <TouchableOpacity
+            style={[styles.headerIconBtn, viewMode === 'calendar' && styles.headerIconBtnActive]}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setViewMode(viewMode === 'list' ? 'calendar' : 'list');
+            }}
+            activeOpacity={0.7}
+          >
+            <Feather
+              name={viewMode === 'list' ? 'calendar' : 'list'}
+              size={18}
+              color={viewMode === 'calendar' ? COLORS.roseAccent : COLORS.grisMoyen}
+            />
+          </TouchableOpacity>
+        </View>
+      </Animatable.View>
+
+      {/* ── STATS BAR ───────────────────────────────────── */}
+      {!loading && (
+        <Animatable.View animation="fadeIn" duration={400} delay={200} style={styles.statsBar}>
+          <View style={styles.statItem}>
+            <Text style={styles.statNumber}>{totalCount}</Text>
+            <Text style={styles.statLabel}>Total</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={[styles.statNumber, { color: COLORS.green }]}>{confirmedCount}</Text>
+            <Text style={styles.statLabel}>Confirmés</Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Text style={[styles.statNumber, { color: COLORS.orange }]}>{pendingCount}</Text>
+            <Text style={styles.statLabel}>En attente</Text>
+          </View>
+        </Animatable.View>
+      )}
+
+      {/* ── FILTER TABS ─────────────────────────────────── */}
+      <Animatable.View animation="fadeIn" duration={400} delay={300} style={styles.filterContainer}>
+        <FlatList
+          horizontal
+          data={FILTER_TABS}
+          keyExtractor={(item) => item.id}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterList}
+          renderItem={({ item }) => {
+            const isActive = activeFilter === item.id;
+            return (
+              <TouchableOpacity
+                style={[styles.filterTab, isActive && styles.filterTabActive]}
+                onPress={() => handleFilterChange(item.id)}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.filterTabText, isActive && styles.filterTabTextActive]}>
+                  {item.label}
+                </Text>
+                {item.id === 'pending' && pendingCount > 0 && (
+                  <View style={[styles.filterBadge, isActive && styles.filterBadgeActive]}>
+                    <Text style={[styles.filterBadgeText, isActive && styles.filterBadgeTextActive]}>
+                      {pendingCount}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          }}
+        />
+      </Animatable.View>
+
+      {/* ── LISTE / CALENDAR ────────────────────────────── */}
+      {loading ? (
+        <View style={styles.skeletonContainer}>
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Animatable.View key={i} animation="fadeIn" delay={i * 100}>
+              <SkeletonBooking />
+            </Animatable.View>
+          ))}
+        </View>
+      ) : viewMode === 'calendar' ? (
+        renderCalendarView()
+      ) : (
+        <FlatList
+          data={bookings}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderBookingCard}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={renderEmptyState}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[COLORS.roseAccent]}
+              tintColor={COLORS.roseAccent}
+            />
+          }
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+        />
+      )}
+
+      {/* ── MODAL DÉTAIL ────────────────────────────────── */}
+      <Modal
+        visible={detailModal.visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDetailModal({ visible: false, booking: null })}
+      >
+        <View style={styles.modalOverlay}>
+          <Animatable.View
+            animation="slideInUp"
+            duration={350}
+            useNativeDriver={false}
+            style={styles.detailModal}
+          >
+            {/* Handle */}
+            <View style={styles.modalHandle} />
+
+            {detailModal.booking && (
+              <>
+                {/* Header */}
+                <View style={styles.modalHeader}>
+                  <View style={styles.modalClientRow}>
+                    <View style={styles.modalAvatar}>
+                      <Text style={styles.modalAvatarText}>
+                        {detailModal.booking.client.charAt(0)}
+                      </Text>
+                    </View>
+                    <View style={styles.modalClientInfo}>
+                      <Text style={styles.modalClientName}>{detailModal.booking.client}</Text>
+                      <Text style={styles.modalClientPhone}>{detailModal.booking.phone}</Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => setDetailModal({ visible: false, booking: null })}
+                      style={styles.modalCloseBtn}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="x" size={20} color={COLORS.grisMoyen} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Info rows */}
+                <View style={styles.modalInfoList}>
+                  <View style={styles.modalInfoRow}>
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.roseLight }]}>
+                      <Feather name="clock" size={16} color={COLORS.roseAccent} />
+                    </View>
+                    <View style={styles.modalInfoContent}>
+                      <Text style={styles.modalInfoLabel}>Heure</Text>
+                      <Text style={styles.modalInfoValue}>{detailModal.booking.time}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.modalInfoRow}>
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.blueLight }]}>
+                      <Feather name="scissors" size={16} color={COLORS.blue} />
+                    </View>
+                    <View style={styles.modalInfoContent}>
+                      <Text style={styles.modalInfoLabel}>Service</Text>
+                      <Text style={styles.modalInfoValue}>{detailModal.booking.service}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.modalInfoRow}>
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.orangeLight }]}>
+                      <Feather name="watch" size={16} color={COLORS.orange} />
+                    </View>
+                    <View style={styles.modalInfoContent}>
+                      <Text style={styles.modalInfoLabel}>Durée</Text>
+                      <Text style={styles.modalInfoValue}>{detailModal.booking.duration} min</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.modalInfoRow}>
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.greenLight }]}>
+                      <Feather name="dollar-sign" size={16} color={COLORS.green} />
+                    </View>
+                    <View style={styles.modalInfoContent}>
+                      <Text style={styles.modalInfoLabel}>Prix</Text>
+                      <Text style={styles.modalInfoValue}>{detailModal.booking.price} MAD</Text>
+                    </View>
+                  </View>
+
+                  {detailModal.booking.notes ? (
+                    <View style={styles.modalInfoRow}>
+                      <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.grisUltraLight }]}>
+                        <Feather name="file-text" size={16} color={COLORS.grisMoyen} />
+                      </View>
+                      <View style={styles.modalInfoContent}>
+                        <Text style={styles.modalInfoLabel}>Notes</Text>
+                        <Text style={styles.modalInfoValue}>{detailModal.booking.notes}</Text>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* Status */}
+                  <View style={styles.modalInfoRow}>
+                    <View style={[styles.modalInfoIcon, { backgroundColor: STATUS_CONFIG[detailModal.booking.status]?.bg }]}>
+                      <Feather
+                        name={STATUS_CONFIG[detailModal.booking.status]?.icon || 'info'}
+                        size={16}
+                        color={STATUS_CONFIG[detailModal.booking.status]?.color}
+                      />
+                    </View>
+                    <View style={styles.modalInfoContent}>
+                      <Text style={styles.modalInfoLabel}>Statut</Text>
+                      <Text style={[styles.modalInfoValue, { color: STATUS_CONFIG[detailModal.booking.status]?.color }]}>
+                        {STATUS_CONFIG[detailModal.booking.status]?.label}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Contact buttons */}
+                <View style={styles.modalContactRow}>
+                  <TouchableOpacity
+                    style={styles.callBtn}
+                    onPress={() => handleCall(detailModal.booking.phone)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="phone" size={18} color={COLORS.blue} />
+                    <Text style={styles.callBtnText}>Appeler</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.whatsappBtn}
+                    onPress={() => handleWhatsApp(detailModal.booking.phone)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="message-circle" size={18} color={COLORS.green} />
+                    <Text style={styles.whatsappBtnText}>WhatsApp</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Action buttons */}
+                {detailModal.booking.status === 'pending' && (
+                  <View style={styles.modalActionRow}>
+                    <TouchableOpacity
+                      style={styles.modalCancelBtn}
+                      onPress={() => {
+                        const id = detailModal.booking.id;
+                        setDetailModal({ visible: false, booking: null });
+                        setTimeout(() => handleCancel(id), 300);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="x" size={16} color={COLORS.red} />
+                      <Text style={styles.modalCancelText}>Annuler</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.modalConfirmBtn}
+                      onPress={() => {
+                        const id = detailModal.booking.id;
+                        setDetailModal({ visible: false, booking: null });
+                        setTimeout(() => handleConfirm(id), 300);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="check" size={16} color={COLORS.white} />
+                      <Text style={styles.modalConfirmText}>Confirmer</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </>
+            )}
+          </Animatable.View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STYLES
+// ═══════════════════════════════════════════════════════════════
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
+  // ── Header ────────────────────────────────────────────
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 60 : 48,
+    paddingBottom: 16,
+    paddingHorizontal: 20,
+    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.grisUltraLight,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.grisUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerCenter: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+    letterSpacing: -0.3,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    color: COLORS.grisMoyen,
+    marginTop: 2,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.grisUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerIconBtnActive: {
+    backgroundColor: COLORS.roseLight,
+  },
+
+  // ── Stats Bar ─────────────────────────────────────────
+  statsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.grisUltraLight,
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: COLORS.grisFonce,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: COLORS.grisMoyen,
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  statDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: COLORS.grisUltraLight,
+  },
+
+  // ── Filter Tabs ───────────────────────────────────────
+  filterContainer: {
+    backgroundColor: COLORS.white,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.grisUltraLight,
+  },
+  filterList: {
+    paddingHorizontal: 20,
+    gap: 8,
+  },
+  filterTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: COLORS.grisUltraLight,
+    gap: 6,
+  },
+  filterTabActive: {
+    backgroundColor: COLORS.grisFonce,
+  },
+  filterTabText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.grisMoyen,
+  },
+  filterTabTextActive: {
+    color: COLORS.white,
+  },
+  filterBadge: {
+    backgroundColor: COLORS.orangeLight,
+    borderRadius: 8,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  filterBadgeActive: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+  },
+  filterBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.orange,
+  },
+  filterBadgeTextActive: {
+    color: COLORS.white,
+  },
+
+  // ── List ──────────────────────────────────────────────
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 100,
+  },
+  separator: {
+    height: 8,
+  },
+
+  // ── Booking Card ──────────────────────────────────────
+  bookingCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  timeColumn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 52,
+  },
+  timeText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.grisFonce,
+    letterSpacing: -0.3,
+  },
+  durationText: {
+    fontSize: 10,
+    color: COLORS.grisMoyen,
+    marginTop: 3,
+    fontWeight: '500',
+  },
+  timeLine: {
+    width: 3,
+    borderRadius: 2,
+    marginHorizontal: 12,
+    alignSelf: 'stretch',
+  },
+  bookingContent: {
+    flex: 1,
+  },
+  bookingTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  clientName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  serviceName: {
+    fontSize: 13,
+    color: COLORS.grisMoyen,
+    marginBottom: 8,
+  },
+  bookingBottomRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  priceTag: {
+    backgroundColor: COLORS.grisUltraLight,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  priceText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+  },
+  inlineActions: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  confirmMiniBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: COLORS.green,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cancelMiniBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: COLORS.red,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  // ── Swipe Actions ─────────────────────────────────────
+  swipeActionLeft: {
+    width: 90,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.green,
+    borderRadius: 16,
+    marginRight: 8,
+  },
+  swipeActionRight: {
+    width: 90,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.red,
+    borderRadius: 16,
+    marginLeft: 8,
+  },
+  swipeConfirmBtn: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    flex: 1,
+    width: '100%',
+  },
+  swipeCancelBtn: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    flex: 1,
+    width: '100%',
+  },
+  swipeActionText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.white,
+    marginTop: 4,
+  },
+
+  // ── Calendar View ─────────────────────────────────────
+  calendarContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 100,
+  },
+  calendarRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    minHeight: 56,
+  },
+  calendarHour: {
+    width: 48,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.grisMoyen,
+    textAlign: 'right',
+    marginRight: 12,
+  },
+  calendarLine: {
+    width: 1,
+    height: '100%',
+    backgroundColor: COLORS.grisLight,
+    marginRight: 12,
+  },
+  calendarSlot: {
+    flex: 1,
+    borderLeftWidth: 3,
+    borderRadius: 10,
+    padding: 12,
+  },
+  calendarSlotClient: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  calendarSlotService: {
+    fontSize: 12,
+    color: COLORS.grisMoyen,
+    marginTop: 2,
+  },
+  calendarEmpty: {
+    flex: 1,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: COLORS.grisUltraLight,
+    borderStyle: 'dashed',
+    borderWidth: 1,
+    borderColor: COLORS.grisLight,
+  },
+  calendarEmptyText: {
+    fontSize: 12,
+    color: COLORS.grisLight,
+    fontWeight: '500',
+  },
+
+  // ── Empty State ───────────────────────────────────────
+  emptyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 80,
+    paddingHorizontal: 40,
+  },
+  emptyIconWrap: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: COLORS.grisUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 14,
+    color: COLORS.grisMoyen,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  emptyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.roseAccent,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  emptyBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
+
+  // ── Skeleton ──────────────────────────────────────────
+  skeletonContainer: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  skeletonCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 8,
+  },
+
+  // ── Toast ─────────────────────────────────────────────
+  toast: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 60 : 40,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    zIndex: 9999,
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  toastText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.white,
+    flex: 1,
+  },
+
+  // ── Detail Modal ──────────────────────────────────────
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  detailModal: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+    maxHeight: '85%',
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.grisLight,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 20,
+  },
+
+  // Modal header
+  modalHeader: {
+    marginBottom: 20,
+  },
+  modalClientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  modalAvatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: COLORS.roseLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  modalAvatarText: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.roseAccent,
+  },
+  modalClientInfo: {
+    flex: 1,
+  },
+  modalClientName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.grisFonce,
+  },
+  modalClientPhone: {
+    fontSize: 13,
+    color: COLORS.grisMoyen,
+    marginTop: 2,
+  },
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.grisUltraLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  // Modal info rows
+  modalInfoList: {
+    gap: 12,
+    marginBottom: 20,
+  },
+  modalInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  modalInfoIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  modalInfoContent: {
+    flex: 1,
+  },
+  modalInfoLabel: {
+    fontSize: 11,
+    color: COLORS.grisMoyen,
+    fontWeight: '500',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  modalInfoValue: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.grisFonce,
+    marginTop: 2,
+  },
+
+  // Modal contact
+  modalContactRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 16,
+  },
+  callBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: COLORS.blueLight,
+  },
+  callBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.blue,
+  },
+  whatsappBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: COLORS.greenLight,
+  },
+  whatsappBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.green,
+  },
+
+  // Modal actions
+  modalActionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.redLight,
+  },
+  modalCancelText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.red,
+  },
+  modalConfirmBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.green,
+  },
+  modalConfirmText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+});
