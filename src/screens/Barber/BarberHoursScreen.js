@@ -24,23 +24,73 @@ import barberHoursService from '../../services/barberHoursService';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#27AE60',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 const DAYS_CONFIG = [
@@ -87,7 +137,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
     return () => anim.stop();
   }, []);
   return (
-    <Animated.View style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]} />
+    <Animated.View style={[{ width, height, borderRadius, backgroundColor: COLORS.border, opacity }, style]} />
   );
 };
 
@@ -95,7 +145,7 @@ const HoursSkeleton = () => (
   <View style={{ padding: 20 }}>
     <SkeletonBox width={SCREEN_WIDTH - 40} height={18} style={{ marginBottom: 24, alignSelf: 'center' }} />
     {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-      <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14, backgroundColor: COLORS.white, borderRadius: 16, padding: 18 }}>
+      <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 14, backgroundColor: COLORS.card, borderRadius: 16, padding: 18 }}>
         <SkeletonBox width={80} height={18} />
         <View style={{ flex: 1 }} />
         <SkeletonBox width={50} height={26} borderRadius={13} />
@@ -130,7 +180,7 @@ const TimePicker = React.memo(({ visible, value, options, onSelect, onClose, lab
         <View style={styles.pickerHeader}>
           <Text style={styles.pickerTitle}>{label}</Text>
           <TouchableOpacity onPress={onClose} style={styles.pickerCloseBtn}>
-            <Feather name="x" size={20} color={COLORS.grisFonce} />
+            <Feather name="x" size={20} color={COLORS.text} />
           </TouchableOpacity>
         </View>
         <ScrollView
@@ -152,7 +202,7 @@ const TimePicker = React.memo(({ visible, value, options, onSelect, onClose, lab
               <Text style={[styles.pickerOptionText, opt === value && styles.pickerOptionTextActive]}>
                 {opt}
               </Text>
-              {opt === value && <Feather name="check" size={16} color={COLORS.roseAccent} />}
+              {opt === value && <Feather name="check" size={16} color={COLORS.primary} />}
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -179,9 +229,9 @@ const DayCard = React.memo(({ dayConfig, dayData, onToggle, onTimePress, onAddPa
           <Switch
             value={isActive}
             onValueChange={(val) => onToggle(dayConfig.key, val)}
-            trackColor={{ false: COLORS.grisLight, true: COLORS.greenLight }}
-            thumbColor={isActive ? COLORS.green : COLORS.grisMoyen}
-            ios_backgroundColor={COLORS.grisLight}
+            trackColor={{ false: COLORS.border, true: COLORS.successLight }}
+            thumbColor={isActive ? COLORS.success : COLORS.textMuted}
+            ios_backgroundColor={COLORS.border}
             style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
           />
         </View>
@@ -191,53 +241,53 @@ const DayCard = React.memo(({ dayConfig, dayData, onToggle, onTimePress, onAddPa
           <Animatable.View animation="fadeIn" duration={250} useNativeDriver>
             {/* Work hours */}
             <View style={styles.hoursRow}>
-              <Feather name="sun" size={14} color={COLORS.orange} />
+              <Feather name="sun" size={14} color={COLORS.warning} />
               <TouchableOpacity
                 style={styles.timeChip}
                 onPress={() => onTimePress(dayConfig.key, 'start', dayData.start)}
                 activeOpacity={0.6}
               >
                 <Text style={styles.timeChipText}>{dayData.start}</Text>
-                <Feather name="chevron-down" size={12} color={COLORS.grisMoyen} />
+                <Feather name="chevron-down" size={12} color={COLORS.textMuted} />
               </TouchableOpacity>
-              <Feather name="arrow-right" size={14} color={COLORS.grisLight} />
+              <Feather name="arrow-right" size={14} color={COLORS.border} />
               <TouchableOpacity
                 style={styles.timeChip}
                 onPress={() => onTimePress(dayConfig.key, 'end', dayData.end)}
                 activeOpacity={0.6}
               >
                 <Text style={styles.timeChipText}>{dayData.end}</Text>
-                <Feather name="chevron-down" size={12} color={COLORS.grisMoyen} />
+                <Feather name="chevron-down" size={12} color={COLORS.textMuted} />
               </TouchableOpacity>
             </View>
 
             {/* Pause */}
             {dayData.pauseStart && dayData.pauseEnd ? (
               <View style={styles.pauseRow}>
-                <Feather name="coffee" size={13} color={COLORS.grisMoyen} />
+                <Feather name="coffee" size={13} color={COLORS.textMuted} />
                 <TouchableOpacity
                   style={[styles.timeChip, styles.timeChipPause]}
                   onPress={() => onTimePress(dayConfig.key, 'pauseStart', dayData.pauseStart)}
                   activeOpacity={0.6}
                 >
                   <Text style={[styles.timeChipText, styles.timeChipTextPause]}>{dayData.pauseStart}</Text>
-                  <Feather name="chevron-down" size={12} color={COLORS.grisMoyen} />
+                  <Feather name="chevron-down" size={12} color={COLORS.textMuted} />
                 </TouchableOpacity>
-                <Feather name="arrow-right" size={13} color={COLORS.grisLight} />
+                <Feather name="arrow-right" size={13} color={COLORS.border} />
                 <TouchableOpacity
                   style={[styles.timeChip, styles.timeChipPause]}
                   onPress={() => onTimePress(dayConfig.key, 'pauseEnd', dayData.pauseEnd)}
                   activeOpacity={0.6}
                 >
                   <Text style={[styles.timeChipText, styles.timeChipTextPause]}>{dayData.pauseEnd}</Text>
-                  <Feather name="chevron-down" size={12} color={COLORS.grisMoyen} />
+                  <Feather name="chevron-down" size={12} color={COLORS.textMuted} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.removePauseBtn}
                   onPress={() => onRemovePause(dayConfig.key)}
                   activeOpacity={0.6}
                 >
-                  <Feather name="x" size={14} color={COLORS.red} />
+                  <Feather name="x" size={14} color={COLORS.error} />
                 </TouchableOpacity>
               </View>
             ) : (
@@ -246,7 +296,7 @@ const DayCard = React.memo(({ dayConfig, dayData, onToggle, onTimePress, onAddPa
                 onPress={() => onAddPause(dayConfig.key)}
                 activeOpacity={0.6}
               >
-                <Feather name="plus" size={13} color={COLORS.roseAccent} />
+                <Feather name="plus" size={13} color={COLORS.primary} />
                 <Text style={styles.addPauseText}>Ajouter pause</Text>
               </TouchableOpacity>
             )}
@@ -256,7 +306,7 @@ const DayCard = React.memo(({ dayConfig, dayData, onToggle, onTimePress, onAddPa
         {/* Closed label */}
         {!isActive && (
           <View style={styles.closedRow}>
-            <Feather name="moon" size={13} color={COLORS.grisMoyen} />
+            <Feather name="moon" size={13} color={COLORS.textMuted} />
             <Text style={styles.closedText}>Fermé</Text>
           </View>
         )}
@@ -510,7 +560,7 @@ const BarberHoursScreen = ({ navigation }) => {
   // ═══════════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ───────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -533,7 +583,7 @@ const BarberHoursScreen = ({ navigation }) => {
             }}
             activeOpacity={0.7}
           >
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
@@ -546,7 +596,7 @@ const BarberHoursScreen = ({ navigation }) => {
             onPress={handleCopyMonday}
             activeOpacity={0.7}
           >
-            <Feather name="copy" size={18} color={COLORS.roseAccent} />
+            <Feather name="copy" size={18} color={COLORS.primary} />
           </TouchableOpacity>
         </View>
       </Animatable.View>
@@ -563,8 +613,8 @@ const BarberHoursScreen = ({ navigation }) => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={COLORS.roseAccent}
-              colors={[COLORS.roseAccent]}
+              tintColor={COLORS.primary}
+              colors={[COLORS.primary]}
             />
           }
         >
@@ -572,7 +622,7 @@ const BarberHoursScreen = ({ navigation }) => {
           {error && (
             <Animatable.View animation="fadeIn" duration={300} useNativeDriver>
               <View style={styles.errorBanner}>
-                <Feather name="alert-circle" size={15} color={COLORS.red} />
+                <Feather name="alert-circle" size={15} color={COLORS.error} />
                 <Text style={styles.errorBannerText}>{error}</Text>
               </View>
             </Animatable.View>
@@ -581,18 +631,18 @@ const BarberHoursScreen = ({ navigation }) => {
           {/* Stats row */}
           <Animatable.View animation="fadeIn" delay={50} duration={300} useNativeDriver>
             <View style={styles.statsRow}>
-              <View style={[styles.statChip, { backgroundColor: COLORS.greenLight }]}>  
-                <Feather name="check-circle" size={13} color={COLORS.green} />
-                <Text style={[styles.statChipText, { color: COLORS.green }]}>{stats.activeDays} ouvert{stats.activeDays > 1 ? 's' : ''}</Text>
+              <View style={[styles.statChip, { backgroundColor: COLORS.successLight }]}>  
+                <Feather name="check-circle" size={13} color={COLORS.success} />
+                <Text style={[styles.statChipText, { color: COLORS.success }]}>{stats.activeDays} ouvert{stats.activeDays > 1 ? 's' : ''}</Text>
               </View>
-              <View style={[styles.statChip, { backgroundColor: COLORS.grisUltraLight }]}>  
-                <Feather name="moon" size={13} color={COLORS.grisMoyen} />
-                <Text style={[styles.statChipText, { color: COLORS.grisMoyen }]}>{stats.closedDays} fermé{stats.closedDays > 1 ? 's' : ''}</Text>
+              <View style={[styles.statChip, { backgroundColor: COLORS.surfaceLight }]}>  
+                <Feather name="moon" size={13} color={COLORS.textMuted} />
+                <Text style={[styles.statChipText, { color: COLORS.textMuted }]}>{stats.closedDays} fermé{stats.closedDays > 1 ? 's' : ''}</Text>
               </View>
               {stats.pauseDays > 0 && (
-                <View style={[styles.statChip, { backgroundColor: COLORS.orangeLight }]}>  
-                  <Feather name="coffee" size={13} color={COLORS.orange} />
-                  <Text style={[styles.statChipText, { color: COLORS.orange }]}>{stats.pauseDays} pause{stats.pauseDays > 1 ? 's' : ''}</Text>
+                <View style={[styles.statChip, { backgroundColor: COLORS.warningLight }]}>  
+                  <Feather name="coffee" size={13} color={COLORS.warning} />
+                  <Text style={[styles.statChipText, { color: COLORS.warning }]}>{stats.pauseDays} pause{stats.pauseDays > 1 ? 's' : ''}</Text>
                 </View>
               )}
             </View>
@@ -602,7 +652,7 @@ const BarberHoursScreen = ({ navigation }) => {
           {salonName ? (
             <Animatable.View animation="fadeIn" delay={100} duration={300} useNativeDriver>
               <View style={styles.salonBanner}>
-                <Feather name="home" size={14} color={COLORS.roseAccent} />
+                <Feather name="home" size={14} color={COLORS.primary} />
                 <Text style={styles.salonBannerText}>{salonName}</Text>
               </View>
             </Animatable.View>
@@ -676,7 +726,7 @@ const BarberHoursScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
 
   // ── Header ──────────────────────────────
@@ -686,15 +736,15 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 56 : 44,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -705,19 +755,19 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   copyBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -736,7 +786,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -744,7 +794,7 @@ const styles = StyleSheet.create({
   },
   errorBannerText: {
     fontSize: 13,
-    color: COLORS.red,
+    color: COLORS.error,
     flex: 1,
   },
 
@@ -772,7 +822,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -780,13 +830,13 @@ const styles = StyleSheet.create({
   },
   salonBannerText: {
     fontSize: 13,
-    color: COLORS.roseFonce,
+    color: COLORS.primaryDark,
     fontWeight: '600',
   },
 
   // ── Day Card ────────────────────────────
   dayCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 18,
     marginBottom: 12,
@@ -815,18 +865,18 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   dayDotActive: {
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   dayDotClosed: {
-    backgroundColor: COLORS.grisMoyen,
+    backgroundColor: COLORS.textMuted,
   },
   dayName: {
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   dayNameClosed: {
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Hours row ───────────────────────────
@@ -840,7 +890,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -848,13 +898,13 @@ const styles = StyleSheet.create({
   timeChipText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   timeChipPause: {
-    backgroundColor: COLORS.orangeLight,
+    backgroundColor: COLORS.warningLight,
   },
   timeChipTextPause: {
-    color: COLORS.orange,
+    color: COLORS.warning,
   },
 
   // ── Pause ───────────────────────────────
@@ -873,14 +923,14 @@ const styles = StyleSheet.create({
   },
   addPauseText: {
     fontSize: 13,
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     fontWeight: '500',
   },
   removePauseBtn: {
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 4,
@@ -895,7 +945,7 @@ const styles = StyleSheet.create({
   },
   closedText: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
 
@@ -908,31 +958,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
     paddingTop: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopWidth: 1,
-    borderTopColor: COLORS.grisLight,
+    borderTopColor: COLORS.border,
   },
   saveButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
-    shadowColor: COLORS.roseAccent,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 4,
   },
   saveButtonDisabled: {
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     shadowOpacity: 0,
     elevation: 0,
   },
   saveButtonSaving: {
-    backgroundColor: COLORS.grisMoyen,
+    backgroundColor: COLORS.textMuted,
   },
   saveButtonText: {
     fontSize: 16,
@@ -958,7 +1008,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: SCREEN_WIDTH > 400 ? 420 : 360,
@@ -971,18 +1021,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   pickerTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   pickerCloseBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -997,15 +1047,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   pickerOptionActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   pickerOptionText: {
     fontSize: 17,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     fontWeight: '500',
   },
   pickerOptionTextActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     fontWeight: '700',
   },
 
@@ -1016,7 +1066,7 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 18,
     marginBottom: 12,

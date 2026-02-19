@@ -34,27 +34,73 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 // ── THEME ───────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
-  primary: '#E06E6E',
-  primaryDark: '#B33A3A',
-  primaryLight: '#FFF0F0',
-  accent: '#FF8A80',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  background: '#F8F9FA',
-  card: '#FFFFFF',
-  text: '#1A1A2E',
-  textSecondary: '#6B7280',
-  textLight: '#9CA3AF',
-  border: '#F0F0F0',
-  borderMedium: '#E5E7EB',
-  green: '#27AE60',
-  greenLight: '#E8F8EF',
-  orange: '#F39C12',
-  orangeLight: '#FEF3E2',
-  red: '#E74C3C',
-  redLight: '#FDE8E8',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
-  shadow: 'rgba(0,0,0,0.08)',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 const TABS = [
@@ -150,9 +196,9 @@ const StaffAvatar = ({ name, avatar, size = 48, style }) => {
 // ═══════════════════════════════════════════════════════════════
 const StatusBadge = ({ status }) => {
   const config = {
-    active: { label: 'Actif', color: COLORS.green, bg: COLORS.greenLight, icon: 'check-circle' },
-    pending: { label: 'En attente', color: COLORS.orange, bg: COLORS.orangeLight, icon: 'clock' },
-    inactive: { label: 'Désactivé', color: COLORS.red, bg: COLORS.redLight, icon: 'x-circle' },
+    active: { label: 'Actif', color: COLORS.success, bg: COLORS.successLight, icon: 'check-circle' },
+    pending: { label: 'En attente', color: COLORS.warning, bg: COLORS.warningLight, icon: 'clock' },
+    inactive: { label: 'Désactivé', color: COLORS.error, bg: COLORS.errorLight, icon: 'x-circle' },
   };
   const c = config[status] || config.active;
 
@@ -186,14 +232,14 @@ const ActiveStaffCard = ({ member, onToggle, onPress, index }) => {
             </View>
             <Text style={styles.cardRole} numberOfLines={1}>{member.role || 'Coiffeur'}</Text>
             <View style={styles.cardStatsRow}>
-              <Feather name="calendar" size={12} color={COLORS.textLight} />
+              <Feather name="calendar" size={12} color={COLORS.textMuted} />
               <Text style={styles.cardStatText}>
                 {member.todayBookings} RDV aujourd'hui
               </Text>
               {member.rating > 0 && (
                 <>
-                  <Feather name="star" size={12} color={COLORS.orange} style={{ marginLeft: 10 }} />
-                  <Text style={[styles.cardStatText, { color: COLORS.orange }]}>
+                  <Feather name="star" size={12} color={COLORS.warning} style={{ marginLeft: 10 }} />
+                  <Text style={[styles.cardStatText, { color: COLORS.warning }]}>
                     {member.rating.toFixed(1)}
                   </Text>
                 </>
@@ -203,9 +249,9 @@ const ActiveStaffCard = ({ member, onToggle, onPress, index }) => {
           <Switch
             value={isActive}
             onValueChange={() => onToggle(member)}
-            trackColor={{ false: COLORS.borderMedium, true: COLORS.primaryLight }}
-            thumbColor={isActive ? COLORS.primary : COLORS.textLight}
-            ios_backgroundColor={COLORS.borderMedium}
+            trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
+            thumbColor={isActive ? COLORS.primary : COLORS.textMuted}
+            ios_backgroundColor={COLORS.border}
           />
         </View>
       </TouchableOpacity>
@@ -233,7 +279,7 @@ const PendingStaffCard = ({ member, onAccept, onRefuse, onPress, index, loading 
           <Text style={styles.cardRole} numberOfLines={1}>{member.role || 'Coiffeur'}</Text>
           {member.email ? (
             <View style={styles.cardStatsRow}>
-              <Feather name="mail" size={12} color={COLORS.textLight} />
+              <Feather name="mail" size={12} color={COLORS.textMuted} />
               <Text style={styles.cardStatText} numberOfLines={1}>{member.email}</Text>
             </View>
           ) : null}
@@ -245,8 +291,8 @@ const PendingStaffCard = ({ member, onAccept, onRefuse, onPress, index, loading 
           onPress={() => onRefuse(member)}
           disabled={loading}
         >
-          <Feather name="x" size={16} color={COLORS.red} />
-          <Text style={[styles.actionBtnText, { color: COLORS.red }]}>Refuser</Text>
+          <Feather name="x" size={16} color={COLORS.error} />
+          <Text style={[styles.actionBtnText, { color: COLORS.error }]}>Refuser</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.actionBtn, styles.acceptBtn]}
@@ -296,15 +342,15 @@ const DisabledStaffCard = ({ member, onReactivate, onRemove, onPress, index }) =
           style={[styles.actionBtn, styles.removeBtn]}
           onPress={() => onRemove(member)}
         >
-          <Feather name="trash-2" size={14} color={COLORS.red} />
-          <Text style={[styles.actionBtnText, { color: COLORS.red }]}>Retirer</Text>
+          <Feather name="trash-2" size={14} color={COLORS.error} />
+          <Text style={[styles.actionBtnText, { color: COLORS.error }]}>Retirer</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.actionBtn, styles.reactivateBtn]}
           onPress={() => onReactivate(member)}
         >
-          <Feather name="refresh-cw" size={14} color={COLORS.green} />
-          <Text style={[styles.actionBtnText, { color: COLORS.green }]}>Réactiver</Text>
+          <Feather name="refresh-cw" size={14} color={COLORS.success} />
+          <Text style={[styles.actionBtnText, { color: COLORS.success }]}>Réactiver</Text>
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -394,24 +440,24 @@ const ProfileModal = ({ visible, member, onClose, onToggle, onRemove, loading })
               <TouchableOpacity
                 style={[
                   styles.modalActionBtn,
-                  { backgroundColor: isActive ? COLORS.orangeLight : COLORS.greenLight },
+                  { backgroundColor: isActive ? COLORS.warningLight : COLORS.successLight },
                 ]}
                 onPress={() => onToggle(member)}
                 disabled={loading}
               >
                 {loading ? (
-                  <ActivityIndicator size="small" color={isActive ? COLORS.orange : COLORS.green} />
+                  <ActivityIndicator size="small" color={isActive ? COLORS.warning : COLORS.success} />
                 ) : (
                   <>
                     <Feather
                       name={isActive ? 'pause-circle' : 'play-circle'}
                       size={18}
-                      color={isActive ? COLORS.orange : COLORS.green}
+                      color={isActive ? COLORS.warning : COLORS.success}
                     />
                     <Text
                       style={[
                         styles.modalActionText,
-                        { color: isActive ? COLORS.orange : COLORS.green },
+                        { color: isActive ? COLORS.warning : COLORS.success },
                       ]}
                     >
                       {isActive ? 'Désactiver' : 'Réactiver'}
@@ -422,12 +468,12 @@ const ProfileModal = ({ visible, member, onClose, onToggle, onRemove, loading })
             )}
 
             <TouchableOpacity
-              style={[styles.modalActionBtn, { backgroundColor: COLORS.redLight }]}
+              style={[styles.modalActionBtn, { backgroundColor: COLORS.errorLight }]}
               onPress={() => onRemove(member)}
               disabled={loading}
             >
-              <Feather name="trash-2" size={18} color={COLORS.red} />
-              <Text style={[styles.modalActionText, { color: COLORS.red }]}>
+              <Feather name="trash-2" size={18} color={COLORS.error} />
+              <Text style={[styles.modalActionText, { color: COLORS.error }]}>
                 Retirer du salon
               </Text>
             </TouchableOpacity>
@@ -464,7 +510,7 @@ const EmptyState = ({ tab }) => {
   return (
     <Animatable.View animation="fadeIn" duration={500} style={styles.emptyContainer}>
       <View style={styles.emptyIconCircle}>
-        <Feather name={c.icon} size={32} color={COLORS.textLight} />
+        <Feather name={c.icon} size={32} color={COLORS.textMuted} />
       </View>
       <Text style={styles.emptyTitle}>{c.title}</Text>
       <Text style={styles.emptySubtitle}>{c.subtitle}</Text>
@@ -683,7 +729,7 @@ const SalonOwnerStaffScreen = ({ navigation, route }) => {
   // ── Render ───────────────────────────────────────────────
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ─────────────────────────────────────────── */}
       <Animated.View style={[styles.header, { opacity: headerOpacity }]}>
@@ -712,24 +758,24 @@ const SalonOwnerStaffScreen = ({ navigation, route }) => {
       {/* ── STATS ROW ──────────────────────────────────────── */}
       {!loading && (
         <Animatable.View animation="fadeInDown" delay={200} style={styles.statsRow}>
-          <View style={[styles.statChip, { backgroundColor: COLORS.greenLight }]}>
-            <Feather name="check-circle" size={14} color={COLORS.green} />
-            <Text style={[styles.statChipText, { color: COLORS.green }]}>
+          <View style={[styles.statChip, { backgroundColor: COLORS.successLight }]}>
+            <Feather name="check-circle" size={14} color={COLORS.success} />
+            <Text style={[styles.statChipText, { color: COLORS.success }]}>
               {totalActive} actif{totalActive > 1 ? 's' : ''}
             </Text>
           </View>
           {totalPending > 0 && (
-            <View style={[styles.statChip, { backgroundColor: COLORS.orangeLight }]}>
-              <Feather name="clock" size={14} color={COLORS.orange} />
-              <Text style={[styles.statChipText, { color: COLORS.orange }]}>
+            <View style={[styles.statChip, { backgroundColor: COLORS.warningLight }]}>
+              <Feather name="clock" size={14} color={COLORS.warning} />
+              <Text style={[styles.statChipText, { color: COLORS.warning }]}>
                 {totalPending} en attente
               </Text>
             </View>
           )}
           {totalDisabled > 0 && (
-            <View style={[styles.statChip, { backgroundColor: COLORS.redLight }]}>
-              <Feather name="user-x" size={14} color={COLORS.red} />
-              <Text style={[styles.statChipText, { color: COLORS.red }]}>
+            <View style={[styles.statChip, { backgroundColor: COLORS.errorLight }]}>
+              <Feather name="user-x" size={14} color={COLORS.error} />
+              <Text style={[styles.statChipText, { color: COLORS.error }]}>
                 {totalDisabled} désactivé{totalDisabled > 1 ? 's' : ''}
               </Text>
             </View>
@@ -754,7 +800,7 @@ const SalonOwnerStaffScreen = ({ navigation, route }) => {
                 <Feather
                   name={tab.icon}
                   size={16}
-                  color={isSelected ? COLORS.primary : COLORS.textLight}
+                  color={isSelected ? COLORS.primary : COLORS.textMuted}
                 />
                 <Text
                   style={[
@@ -768,7 +814,7 @@ const SalonOwnerStaffScreen = ({ navigation, route }) => {
                   <View
                     style={[
                       styles.tabBadge,
-                      { backgroundColor: isSelected ? COLORS.primary : COLORS.textLight },
+                      { backgroundColor: isSelected ? COLORS.primary : COLORS.textMuted },
                     ]}
                   >
                     <Text style={styles.tabBadgeText}>{count}</Text>
@@ -881,7 +927,7 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 56 : 44,
     paddingBottom: 12,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
@@ -921,7 +967,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     gap: 8,
   },
   statChip: {
@@ -939,7 +985,7 @@ const styles = StyleSheet.create({
 
   // ── Tabs ───────────────────────────────
   tabsContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingTop: 4,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
@@ -959,7 +1005,7 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.textLight,
+    color: COLORS.textMuted,
   },
   tabLabelActive: {
     color: COLORS.primary,
@@ -1007,11 +1053,11 @@ const styles = StyleSheet.create({
   },
   pendingCard: {
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.orange,
+    borderLeftColor: COLORS.warning,
   },
   disabledCard: {
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.red,
+    borderLeftColor: COLORS.error,
     opacity: 0.85,
   },
   cardRow: {
@@ -1046,7 +1092,7 @@ const styles = StyleSheet.create({
   },
   cardStatText: {
     fontSize: 11,
-    color: COLORS.textLight,
+    color: COLORS.textMuted,
   },
 
   // ── Badge ──────────────────────────────
@@ -1083,20 +1129,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   acceptBtn: {
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   refuseBtn: {
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
   },
   reactivateBtn: {
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
     borderWidth: 1,
-    borderColor: COLORS.green,
+    borderColor: COLORS.success,
   },
   removeBtn: {
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     borderWidth: 1,
-    borderColor: COLORS.red,
+    borderColor: COLORS.error,
   },
 
   // ── Empty State ────────────────────────
@@ -1145,7 +1191,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
@@ -1155,7 +1201,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.borderMedium,
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 8,

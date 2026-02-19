@@ -19,23 +19,73 @@ import { useAuthStore } from '../../store/authStore';
 
 // ─── COULEURS ────────────────────────────────────────────────
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ─── SKELETON ────────────────────────────────────────────────
@@ -68,7 +118,7 @@ const SkeletonBox = ({ width: w, height: h, borderRadius = 8, style }) => {
           width: w,
           height: h,
           borderRadius,
-          backgroundColor: COLORS.grisLight,
+          backgroundColor: COLORS.border,
           opacity: animValue,
         },
         style,
@@ -98,7 +148,7 @@ const Toast = ({ visible, message, type = 'success' }) => {
   if (!visible) return null;
 
   const bgColor =
-    type === 'success' ? COLORS.green : type === 'error' ? COLORS.red : COLORS.orange;
+    type === 'success' ? COLORS.success : type === 'error' ? COLORS.error : COLORS.warning;
   const icon =
     type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
 
@@ -241,7 +291,7 @@ export default function SalonSettingsScreen({ navigation }) {
   // ── Section Header ───────────────────────────────────────
   const SectionHeader = ({ icon, title }) => (
     <View style={styles.sectionHeader}>
-      <Feather name={icon} size={14} color={COLORS.grisMoyen} />
+      <Feather name={icon} size={14} color={COLORS.textMuted} />
       <Text style={styles.sectionHeaderText}>{title}</Text>
     </View>
   );
@@ -260,7 +310,7 @@ export default function SalonSettingsScreen({ navigation }) {
         <Text style={styles.menuLabel}>{label}</Text>
         {subtitle && <Text style={styles.menuSubtitle}>{subtitle}</Text>}
       </View>
-      <Feather name="chevron-right" size={18} color={COLORS.grisLight} />
+      <Feather name="chevron-right" size={18} color={COLORS.border} />
     </TouchableOpacity>
   );
 
@@ -276,9 +326,9 @@ export default function SalonSettingsScreen({ navigation }) {
       <Switch
         value={value}
         onValueChange={() => handleToggle(toggleKey)}
-        trackColor={{ false: COLORS.grisLight, true: COLORS.roseAccent }}
+        trackColor={{ false: COLORS.border, true: COLORS.primary }}
         thumbColor={COLORS.white}
-        ios_backgroundColor={COLORS.grisLight}
+        ios_backgroundColor={COLORS.border}
         style={Platform.OS === 'ios' ? { transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] } : {}}
       />
     </View>
@@ -289,7 +339,7 @@ export default function SalonSettingsScreen({ navigation }) {
   // ═════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* Toast */}
       <Toast visible={toast.visible} message={toast.message} type={toast.type} />
@@ -301,12 +351,12 @@ export default function SalonSettingsScreen({ navigation }) {
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+          <Feather name="arrow-left" size={22} color={COLORS.text} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
           <View style={styles.headerTitleRow}>
-            <Feather name="settings" size={20} color={COLORS.grisFonce} />
+            <Feather name="settings" size={20} color={COLORS.text} />
             <Text style={styles.headerTitle}>Paramètres</Text>
           </View>
           <Text style={styles.headerSubtitle}>Configuration du salon</Text>
@@ -334,32 +384,32 @@ export default function SalonSettingsScreen({ navigation }) {
             <View style={styles.card}>
               <ToggleRow
                 icon="calendar"
-                iconColor={COLORS.green}
-                iconBg={COLORS.greenLight}
+                iconColor={COLORS.success}
+                iconBg={COLORS.successLight}
                 label="Nouveaux rendez-vous"
                 value={notifSettings.booking_notifications}
                 toggleKey="booking_notifications"
               />
               <ToggleRow
                 icon="x-circle"
-                iconColor={COLORS.red}
-                iconBg={COLORS.redLight}
+                iconColor={COLORS.error}
+                iconBg={COLORS.errorLight}
                 label="Annulations"
                 value={notifSettings.cancel_notifications}
                 toggleKey="cancel_notifications"
               />
               <ToggleRow
                 icon="star"
-                iconColor={COLORS.orange}
-                iconBg={COLORS.orangeLight}
+                iconColor={COLORS.warning}
+                iconBg={COLORS.warningLight}
                 label="Avis clients"
                 value={notifSettings.review_notifications}
                 toggleKey="review_notifications"
               />
               <ToggleRow
                 icon="mail"
-                iconColor={COLORS.blue}
-                iconBg={COLORS.blueLight}
+                iconColor={COLORS.info}
+                iconBg={COLORS.infoLight}
                 label="Notifications email"
                 value={notifSettings.email_notifications}
                 toggleKey="email_notifications"
@@ -374,24 +424,24 @@ export default function SalonSettingsScreen({ navigation }) {
             <View style={styles.card}>
               <MenuRow
                 icon="lock"
-                iconColor={COLORS.roseAccent}
-                iconBg={COLORS.roseLight}
+                iconColor={COLORS.primary}
+                iconBg={COLORS.primaryLight}
                 label="Changer mot de passe"
                 subtitle="Modifier votre mot de passe"
                 onPress={() => handleMenuTap('change_password')}
               />
               <MenuRow
                 icon="smartphone"
-                iconColor={COLORS.blue}
-                iconBg={COLORS.blueLight}
+                iconColor={COLORS.info}
+                iconBg={COLORS.infoLight}
                 label="Biométrie"
                 subtitle="Face ID / Empreinte"
                 onPress={() => handleMenuTap('biometric')}
               />
               <MenuRow
                 icon="monitor"
-                iconColor={COLORS.grisMoyen}
-                iconBg={COLORS.grisUltraLight}
+                iconColor={COLORS.textMuted}
+                iconBg={COLORS.surfaceLight}
                 label="Appareils connectés"
                 subtitle="1 appareil"
                 onPress={() => handleMenuTap('devices')}
@@ -406,24 +456,24 @@ export default function SalonSettingsScreen({ navigation }) {
             <View style={styles.card}>
               <MenuRow
                 icon="home"
-                iconColor={COLORS.roseAccent}
-                iconBg={COLORS.roseLight}
+                iconColor={COLORS.primary}
+                iconBg={COLORS.primaryLight}
                 label="Infos du salon"
                 subtitle="Nom, adresse, photos"
                 onPress={() => handleMenuTap('salon_details')}
               />
               <MenuRow
                 icon="scissors"
-                iconColor={COLORS.green}
-                iconBg={COLORS.greenLight}
+                iconColor={COLORS.success}
+                iconBg={COLORS.successLight}
                 label="Services"
                 subtitle="Gérer vos prestations"
                 onPress={() => handleMenuTap('salon_services')}
               />
               <MenuRow
                 icon="clock"
-                iconColor={COLORS.orange}
-                iconBg={COLORS.orangeLight}
+                iconColor={COLORS.warning}
+                iconBg={COLORS.warningLight}
                 label="Horaires"
                 subtitle="Heures d'ouverture"
                 onPress={() => handleMenuTap('salon_hours')}
@@ -438,16 +488,16 @@ export default function SalonSettingsScreen({ navigation }) {
             <View style={styles.card}>
               <MenuRow
                 icon="type"
-                iconColor={COLORS.blue}
-                iconBg={COLORS.blueLight}
+                iconColor={COLORS.info}
+                iconBg={COLORS.infoLight}
                 label="Langue"
                 subtitle="Français"
                 onPress={() => handleMenuTap('language')}
               />
               <MenuRow
                 icon="dollar-sign"
-                iconColor={COLORS.green}
-                iconBg={COLORS.greenLight}
+                iconColor={COLORS.success}
+                iconBg={COLORS.successLight}
                 label="Devise"
                 subtitle="MAD (Dirham)"
                 onPress={() => handleMenuTap('currency')}
@@ -462,22 +512,22 @@ export default function SalonSettingsScreen({ navigation }) {
             <View style={styles.card}>
               <MenuRow
                 icon="help-circle"
-                iconColor={COLORS.blue}
-                iconBg={COLORS.blueLight}
+                iconColor={COLORS.info}
+                iconBg={COLORS.infoLight}
                 label="Centre d'aide"
                 onPress={() => handleMenuTap('help_center')}
               />
               <MenuRow
                 icon="message-circle"
-                iconColor={COLORS.green}
-                iconBg={COLORS.greenLight}
+                iconColor={COLORS.success}
+                iconBg={COLORS.successLight}
                 label="Contacter le support"
                 onPress={() => handleMenuTap('contact_support')}
               />
               <MenuRow
                 icon="book-open"
-                iconColor={COLORS.orange}
-                iconBg={COLORS.orangeLight}
+                iconColor={COLORS.warning}
+                iconBg={COLORS.warningLight}
                 label="FAQ"
                 onPress={() => handleMenuTap('faq')}
                 isLast
@@ -491,15 +541,15 @@ export default function SalonSettingsScreen({ navigation }) {
             <View style={styles.card}>
               <MenuRow
                 icon="file"
-                iconColor={COLORS.grisMoyen}
-                iconBg={COLORS.grisUltraLight}
+                iconColor={COLORS.textMuted}
+                iconBg={COLORS.surfaceLight}
                 label="Conditions d'utilisation"
                 onPress={() => handleMenuTap('terms')}
               />
               <MenuRow
                 icon="eye"
-                iconColor={COLORS.grisMoyen}
-                iconBg={COLORS.grisUltraLight}
+                iconColor={COLORS.textMuted}
+                iconBg={COLORS.surfaceLight}
                 label="Politique de confidentialité"
                 onPress={() => handleMenuTap('privacy')}
                 isLast
@@ -525,7 +575,7 @@ export default function SalonSettingsScreen({ navigation }) {
             onPress={handleLogout}
             activeOpacity={0.7}
           >
-            <Feather name="log-out" size={18} color={COLORS.red} />
+            <Feather name="log-out" size={18} color={COLORS.error} />
             <Text style={styles.logoutText}>Se déconnecter</Text>
           </TouchableOpacity>
         </Animatable.View>
@@ -546,7 +596,7 @@ export default function SalonSettingsScreen({ navigation }) {
           >
             {/* Icon */}
             <View style={styles.logoutModalIcon}>
-              <Feather name="log-out" size={28} color={COLORS.red} />
+              <Feather name="log-out" size={28} color={COLORS.error} />
             </View>
 
             <Text style={styles.logoutModalTitle}>Se déconnecter ?</Text>
@@ -599,15 +649,15 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -623,12 +673,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
 
@@ -653,13 +703,13 @@ const styles = StyleSheet.create({
   sectionHeaderText: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     letterSpacing: 1,
   },
 
   // ── Card ──────────────────────────────────────────────
   card: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     marginBottom: 16,
     shadowColor: '#000',
@@ -679,7 +729,7 @@ const styles = StyleSheet.create({
   },
   menuRowBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   menuIcon: {
     width: 36,
@@ -695,11 +745,11 @@ const styles = StyleSheet.create({
   menuLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   menuSubtitle: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
 
@@ -707,7 +757,7 @@ const styles = StyleSheet.create({
   versionText: {
     textAlign: 'center',
     fontSize: 12,
-    color: COLORS.grisLight,
+    color: COLORS.border,
     marginTop: 8,
     marginBottom: 8,
   },
@@ -723,14 +773,14 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     backgroundColor: COLORS.background,
     borderTopWidth: 1,
-    borderTopColor: COLORS.grisUltraLight,
+    borderTopColor: COLORS.surfaceLight,
   },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     paddingVertical: 16,
     borderRadius: 14,
     borderWidth: 1,
@@ -739,7 +789,7 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.red,
+    color: COLORS.error,
   },
 
   // ── Logout Modal ──────────────────────────────────────
@@ -751,7 +801,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 30,
   },
   logoutModal: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 20,
     padding: 28,
     width: '100%',
@@ -761,7 +811,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
@@ -769,12 +819,12 @@ const styles = StyleSheet.create({
   logoutModalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
   },
   logoutModalMessage: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -788,21 +838,21 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   logoutModalCancelText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   logoutModalConfirm: {
     flex: 1,
     flexDirection: 'row',
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: COLORS.red,
+    backgroundColor: COLORS.error,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
@@ -822,7 +872,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   skeletonCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
   },

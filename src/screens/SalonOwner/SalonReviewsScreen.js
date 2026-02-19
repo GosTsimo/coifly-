@@ -24,23 +24,75 @@ import * as salonReviewsService from '../../services/salonReviewsService';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
+
+  // Star rating (legacy support)
   star: '#F4C150',
   starLight: '#FFF8E7',
 };
@@ -146,7 +198,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]}
+      style={[{ width, height, borderRadius, backgroundColor: COLORS.border, opacity }, style]}
     />
   );
 };
@@ -185,7 +237,7 @@ const Toast = ({ visible, message, type = 'success' }) => {
     }
   }, [visible]);
 
-  const bgColor = type === 'success' ? COLORS.green : type === 'error' ? COLORS.red : COLORS.orange;
+  const bgColor = type === 'success' ? COLORS.success : type === 'error' ? COLORS.error : COLORS.warning;
   const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-circle';
 
   return (
@@ -206,7 +258,7 @@ const Stars = ({ rating, size = 14, gap = 2 }) => (
         key={s}
         name="star"
         size={size}
-        color={s <= rating ? COLORS.star : COLORS.grisLight}
+        color={s <= rating ? COLORS.star : COLORS.border}
         style={s <= rating ? { fill: COLORS.star } : {}}
       />
     ))}
@@ -292,7 +344,7 @@ const ReviewCard = ({ review, onReply, index }) => {
         {hasReply ? (
           <View style={styles.replyBlock}>
             <View style={styles.replyHeader}>
-              <Feather name="corner-down-right" size={12} color={COLORS.roseAccent} />
+              <Feather name="corner-down-right" size={12} color={COLORS.primary} />
               <Text style={styles.replyLabel}>Votre réponse</Text>
             </View>
             <Text style={styles.replyText}>{review?.reply || ''}</Text>
@@ -306,7 +358,7 @@ const ReviewCard = ({ review, onReply, index }) => {
             }}
             activeOpacity={0.7}
           >
-            <Feather name="message-circle" size={14} color={COLORS.roseAccent} />
+            <Feather name="message-circle" size={14} color={COLORS.primary} />
             <Text style={styles.replyBtnText}>Répondre</Text>
           </TouchableOpacity>
         )}
@@ -378,7 +430,7 @@ const ReplyModal = ({ visible, review, onSend, onClose }) => {
               ref={inputRef}
               style={styles.replyInput}
               placeholder="Écrire une réponse..."
-              placeholderTextColor={COLORS.grisMoyen}
+              placeholderTextColor={COLORS.textMuted}
               value={replyText}
               onChangeText={setReplyText}
               multiline
@@ -458,7 +510,7 @@ const ScrollableQuickReplies = ({ onSelect }) => (
 const EmptyState = () => (
   <Animatable.View animation="fadeIn" duration={400} useNativeDriver style={styles.emptyContainer}>
     <View style={styles.emptyIconWrap}>
-      <Feather name="star" size={48} color={COLORS.grisLight} />
+      <Feather name="star" size={48} color={COLORS.border} />
     </View>
     <Text style={styles.emptyTitle}>Pas encore d'avis</Text>
     <Text style={styles.emptySubtitle}>Les avis de vos clients apparaîtront ici</Text>
@@ -556,7 +608,7 @@ const SalonReviewsScreen = ({ navigation, route }) => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <ReviewsSkeleton />
       </View>
     );
@@ -571,7 +623,7 @@ const SalonReviewsScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -582,7 +634,7 @@ const SalonReviewsScreen = ({ navigation, route }) => {
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
-              <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+              <Feather name="arrow-left" size={22} color={COLORS.text} />
             </TouchableOpacity>
             <View>
               <Text style={styles.headerTitle}>Avis clients</Text>
@@ -611,7 +663,7 @@ const SalonReviewsScreen = ({ navigation, route }) => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.roseAccent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
         }
         ListEmptyComponent={<EmptyState />}
         ListHeaderComponent={
@@ -720,9 +772,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 54,
     paddingBottom: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -733,20 +785,20 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   noReplyHeaderBadge: {
@@ -756,18 +808,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: COLORS.orangeLight,
+    backgroundColor: COLORS.warningLight,
   },
   noReplyHeaderDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.orange,
+    backgroundColor: COLORS.warning,
   },
   noReplyHeaderText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.orange,
+    color: COLORS.warning,
   },
 
   // ── List ───────────────────────────────────────────
@@ -779,7 +831,7 @@ const styles = StyleSheet.create({
   // ── Rating Card ────────────────────────────────────
   ratingCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 20,
     marginBottom: 14,
@@ -794,19 +846,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingRight: 20,
     borderRightWidth: 1,
-    borderRightColor: COLORS.grisLight,
+    borderRightColor: COLORS.border,
     minWidth: 90,
   },
   ratingBig: {
     fontSize: 36,
     fontWeight: '900',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     lineHeight: 40,
   },
   ratingTotal: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 4,
   },
   ratingRight: {
@@ -825,7 +877,7 @@ const styles = StyleSheet.create({
   ratingBarLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     width: 10,
     textAlign: 'center',
   },
@@ -833,7 +885,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     overflow: 'hidden',
   },
   ratingBarFill: {
@@ -844,7 +896,7 @@ const styles = StyleSheet.create({
   ratingBarCount: {
     fontSize: 11,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     width: 24,
     textAlign: 'right',
   },
@@ -868,38 +920,38 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   filterPillActive: {
-    backgroundColor: COLORS.roseLight,
-    borderColor: COLORS.roseAccent + '40',
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primary + '40',
   },
   filterPillText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   filterPillTextActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   filterBadge: {
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: COLORS.orangeLight,
+    backgroundColor: COLORS.warningLight,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
   filterBadgeActive: {
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
   },
   filterBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.orange,
+    color: COLORS.warning,
   },
   filterBadgeTextActive: {
     color: COLORS.white,
@@ -913,12 +965,12 @@ const styles = StyleSheet.create({
   resultsText: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Review Card ────────────────────────────────────
   reviewCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 18,
     marginBottom: 10,
@@ -957,7 +1009,7 @@ const styles = StyleSheet.create({
   reviewName: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   noReplyBadge: {
     flexDirection: 'row',
@@ -966,18 +1018,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: COLORS.orangeLight,
+    backgroundColor: COLORS.warningLight,
   },
   noReplyDot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: COLORS.orange,
+    backgroundColor: COLORS.warning,
   },
   noReplyText: {
     fontSize: 10,
     fontWeight: '600',
-    color: COLORS.orange,
+    color: COLORS.warning,
   },
   reviewRatingRow: {
     flexDirection: 'row',
@@ -987,23 +1039,23 @@ const styles = StyleSheet.create({
   reviewDate: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   reviewComment: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     lineHeight: 20,
     marginBottom: 12,
   },
 
   // ── Reply block ────────────────────────────────────
   replyBlock: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 12,
     padding: 12,
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.roseAccent,
+    borderLeftColor: COLORS.primary,
   },
   replyHeader: {
     flexDirection: 'row',
@@ -1014,12 +1066,12 @@ const styles = StyleSheet.create({
   replyLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   replyText: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     lineHeight: 18,
   },
   replyBtn: {
@@ -1029,13 +1081,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 10,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     alignSelf: 'flex-start',
   },
   replyBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Reply Modal ────────────────────────────────────
@@ -1052,13 +1104,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 18,
   },
   replyModalContent: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
@@ -1093,17 +1145,17 @@ const styles = StyleSheet.create({
   replyContextName: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   replyContextComment: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     lineHeight: 18,
   },
   replyDivider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginBottom: 16,
   },
   replyInputWrap: {
@@ -1111,22 +1163,22 @@ const styles = StyleSheet.create({
   },
   replyInput: {
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 14,
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.grisFonce,
-    backgroundColor: COLORS.grisUltraLight,
+    color: COLORS.text,
+    backgroundColor: COLORS.surfaceLight,
     minHeight: 90,
     textAlignVertical: 'top',
   },
   replyCharCount: {
     fontSize: 11,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'right',
     marginTop: 4,
   },
@@ -1138,7 +1190,7 @@ const styles = StyleSheet.create({
   quickRepliesLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginBottom: 8,
   },
   quickRepliesList: {
@@ -1148,15 +1200,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     maxWidth: 200,
   },
   quickReplyText: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
 
   // ── Send button ────────────────────────────────────
@@ -1165,7 +1217,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingVertical: 14,
     borderRadius: 14,
   },
@@ -1189,7 +1241,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -1197,14 +1249,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },

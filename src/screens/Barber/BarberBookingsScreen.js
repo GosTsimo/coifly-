@@ -26,23 +26,73 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ─── COULEURS ────────────────────────────────────────────────
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ─── DONNÉES TEST ────────────────────────────────────────────
@@ -166,9 +216,9 @@ const FILTER_TABS = [
 
 // ─── STATUS CONFIG ───────────────────────────────────────────
 const STATUS_CONFIG = {
-  confirmed: { label: 'Confirmé', color: COLORS.green, bg: COLORS.greenLight, icon: 'check-circle' },
-  pending: { label: 'En attente', color: COLORS.orange, bg: COLORS.orangeLight, icon: 'clock' },
-  cancelled: { label: 'Annulé', color: COLORS.red, bg: COLORS.redLight, icon: 'x-circle' },
+  confirmed: { label: 'Confirmé', color: COLORS.success, bg: COLORS.successLight, icon: 'check-circle' },
+  pending: { label: 'En attente', color: COLORS.warning, bg: COLORS.warningLight, icon: 'clock' },
+  cancelled: { label: 'Annulé', color: COLORS.error, bg: COLORS.errorLight, icon: 'x-circle' },
 };
 
 // ─── SKELETON ────────────────────────────────────────────────
@@ -188,7 +238,7 @@ const SkeletonBox = ({ width: w, height: h, borderRadius = 8, style }) => {
 
   return (
     <RNAnimated.View
-      style={[{ width: w, height: h, borderRadius, backgroundColor: COLORS.grisLight, opacity: animValue }, style]}
+      style={[{ width: w, height: h, borderRadius, backgroundColor: COLORS.border, opacity: animValue }, style]}
     />
   );
 };
@@ -207,7 +257,7 @@ const SkeletonBooking = () => (
 // ─── TOAST ───────────────────────────────────────────────────
 const Toast = ({ visible, message, type = 'success' }) => {
   if (!visible) return null;
-  const bgColor = type === 'success' ? COLORS.green : type === 'error' ? COLORS.red : COLORS.orange;
+  const bgColor = type === 'success' ? COLORS.success : type === 'error' ? COLORS.error : COLORS.warning;
   const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
 
   return (
@@ -581,7 +631,7 @@ export default function BarberBookingsScreen({ navigation }) {
           </View>
 
           {/* Chevron */}
-          <Feather name="chevron-right" size={16} color={COLORS.grisLight} style={{ alignSelf: 'center' }} />
+          <Feather name="chevron-right" size={16} color={COLORS.border} style={{ alignSelf: 'center' }} />
         </TouchableOpacity>
       );
 
@@ -618,7 +668,7 @@ export default function BarberBookingsScreen({ navigation }) {
         contentContainerStyle={styles.calendarContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.roseAccent]} tintColor={COLORS.roseAccent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} tintColor={COLORS.primary} />
         }
         renderItem={({ item: hour, index }) => {
           const booking = bookings.find((b) => b.time === hour);
@@ -657,7 +707,7 @@ export default function BarberBookingsScreen({ navigation }) {
   const renderEmptyState = () => (
     <Animatable.View animation="fadeIn" duration={500} style={styles.emptyContainer}>
       <View style={styles.emptyIconWrap}>
-        <Feather name="calendar" size={48} color={COLORS.grisLight} />
+        <Feather name="calendar" size={48} color={COLORS.border} />
       </View>
       <Text style={styles.emptyTitle}>Aucun rendez-vous</Text>
       <Text style={styles.emptySubtitle}>Pas de réservation pour cette période</Text>
@@ -677,7 +727,7 @@ export default function BarberBookingsScreen({ navigation }) {
   // ═════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* Toast */}
       <Toast visible={toast.visible} message={toast.message} type={toast.type} />
@@ -689,7 +739,7 @@ export default function BarberBookingsScreen({ navigation }) {
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+          <Feather name="arrow-left" size={22} color={COLORS.text} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
@@ -710,7 +760,7 @@ export default function BarberBookingsScreen({ navigation }) {
             <Feather
               name={viewMode === 'list' ? 'calendar' : 'list'}
               size={18}
-              color={viewMode === 'calendar' ? COLORS.roseAccent : COLORS.grisMoyen}
+              color={viewMode === 'calendar' ? COLORS.primary : COLORS.textMuted}
             />
           </TouchableOpacity>
         </View>
@@ -725,12 +775,12 @@ export default function BarberBookingsScreen({ navigation }) {
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statNumber, { color: COLORS.green }]}>{confirmedCount}</Text>
+            <Text style={[styles.statNumber, { color: COLORS.success }]}>{confirmedCount}</Text>
             <Text style={styles.statLabel}>Confirmés</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={[styles.statNumber, { color: COLORS.orange }]}>{pendingCount}</Text>
+            <Text style={[styles.statNumber, { color: COLORS.warning }]}>{pendingCount}</Text>
             <Text style={styles.statLabel}>En attente</Text>
           </View>
         </Animatable.View>
@@ -791,8 +841,8 @@ export default function BarberBookingsScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[COLORS.roseAccent]}
-              tintColor={COLORS.roseAccent}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -835,7 +885,7 @@ export default function BarberBookingsScreen({ navigation }) {
                       style={styles.modalCloseBtn}
                       activeOpacity={0.7}
                     >
-                      <Feather name="x" size={20} color={COLORS.grisMoyen} />
+                      <Feather name="x" size={20} color={COLORS.textMuted} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -843,8 +893,8 @@ export default function BarberBookingsScreen({ navigation }) {
                 {/* Info rows */}
                 <View style={styles.modalInfoList}>
                   <View style={styles.modalInfoRow}>
-                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.roseLight }]}>
-                      <Feather name="clock" size={16} color={COLORS.roseAccent} />
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.surfaceLight }]}>
+                      <Feather name="clock" size={16} color={COLORS.primary} />
                     </View>
                     <View style={styles.modalInfoContent}>
                       <Text style={styles.modalInfoLabel}>Heure</Text>
@@ -853,8 +903,8 @@ export default function BarberBookingsScreen({ navigation }) {
                   </View>
 
                   <View style={styles.modalInfoRow}>
-                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.blueLight }]}>
-                      <Feather name="scissors" size={16} color={COLORS.blue} />
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.infoLight }]}>
+                      <Feather name="scissors" size={16} color={COLORS.info} />
                     </View>
                     <View style={styles.modalInfoContent}>
                       <Text style={styles.modalInfoLabel}>Service</Text>
@@ -863,8 +913,8 @@ export default function BarberBookingsScreen({ navigation }) {
                   </View>
 
                   <View style={styles.modalInfoRow}>
-                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.orangeLight }]}>
-                      <Feather name="watch" size={16} color={COLORS.orange} />
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.warningLight }]}>
+                      <Feather name="watch" size={16} color={COLORS.warning} />
                     </View>
                     <View style={styles.modalInfoContent}>
                       <Text style={styles.modalInfoLabel}>Durée</Text>
@@ -873,8 +923,8 @@ export default function BarberBookingsScreen({ navigation }) {
                   </View>
 
                   <View style={styles.modalInfoRow}>
-                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.greenLight }]}>
-                      <Feather name="dollar-sign" size={16} color={COLORS.green} />
+                    <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.successLight }]}>
+                      <Feather name="dollar-sign" size={16} color={COLORS.success} />
                     </View>
                     <View style={styles.modalInfoContent}>
                       <Text style={styles.modalInfoLabel}>Prix</Text>
@@ -884,8 +934,8 @@ export default function BarberBookingsScreen({ navigation }) {
 
                   {detailModal.booking.notes ? (
                     <View style={styles.modalInfoRow}>
-                      <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.grisUltraLight }]}>
-                        <Feather name="file-text" size={16} color={COLORS.grisMoyen} />
+                      <View style={[styles.modalInfoIcon, { backgroundColor: COLORS.surfaceLight }]}>
+                        <Feather name="file-text" size={16} color={COLORS.textMuted} />
                       </View>
                       <View style={styles.modalInfoContent}>
                         <Text style={styles.modalInfoLabel}>Notes</Text>
@@ -919,7 +969,7 @@ export default function BarberBookingsScreen({ navigation }) {
                     onPress={() => handleCall(detailModal.booking.phone)}
                     activeOpacity={0.7}
                   >
-                    <Feather name="phone" size={18} color={COLORS.blue} />
+                    <Feather name="phone" size={18} color={COLORS.info} />
                     <Text style={styles.callBtnText}>Appeler</Text>
                   </TouchableOpacity>
 
@@ -928,7 +978,7 @@ export default function BarberBookingsScreen({ navigation }) {
                     onPress={() => handleWhatsApp(detailModal.booking.phone)}
                     activeOpacity={0.7}
                   >
-                    <Feather name="message-circle" size={18} color={COLORS.green} />
+                    <Feather name="message-circle" size={18} color={COLORS.success} />
                     <Text style={styles.whatsappBtnText}>WhatsApp</Text>
                   </TouchableOpacity>
                 </View>
@@ -945,7 +995,7 @@ export default function BarberBookingsScreen({ navigation }) {
                       }}
                       activeOpacity={0.7}
                     >
-                      <Feather name="x" size={16} color={COLORS.red} />
+                      <Feather name="x" size={16} color={COLORS.error} />
                       <Text style={styles.modalCancelText}>Annuler</Text>
                     </TouchableOpacity>
 
@@ -978,7 +1028,7 @@ export default function BarberBookingsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
 
   // ── Header ────────────────────────────────────────────
@@ -988,15 +1038,15 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1007,12 +1057,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   headerRight: {
@@ -1023,12 +1073,12 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerIconBtnActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
   },
 
   // ── Stats Bar ─────────────────────────────────────────
@@ -1036,11 +1086,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   statItem: {
     flex: 1,
@@ -1049,26 +1099,26 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 20,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   statLabel: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
     fontWeight: '500',
   },
   statDivider: {
     width: 1,
     height: 30,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
 
   // ── Filter Tabs ───────────────────────────────────────
   filterContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   filterList: {
     paddingHorizontal: 20,
@@ -1080,22 +1130,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     gap: 6,
   },
   filterTabActive: {
-    backgroundColor: COLORS.grisFonce,
+    backgroundColor: COLORS.text,
   },
   filterTabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   filterTabTextActive: {
     color: COLORS.white,
   },
   filterBadge: {
-    backgroundColor: COLORS.orangeLight,
+    backgroundColor: COLORS.warningLight,
     borderRadius: 8,
     minWidth: 18,
     height: 18,
@@ -1109,7 +1159,7 @@ const styles = StyleSheet.create({
   filterBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.orange,
+    color: COLORS.warning,
   },
   filterBadgeTextActive: {
     color: COLORS.white,
@@ -1129,7 +1179,7 @@ const styles = StyleSheet.create({
   bookingCard: {
     flexDirection: 'row',
     alignItems: 'stretch',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     shadowColor: '#000',
@@ -1146,12 +1196,12 @@ const styles = StyleSheet.create({
   timeText: {
     fontSize: 15,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   durationText: {
     fontSize: 10,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 3,
     fontWeight: '500',
   },
@@ -1173,7 +1223,7 @@ const styles = StyleSheet.create({
   clientName: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -1196,7 +1246,7 @@ const styles = StyleSheet.create({
   },
   serviceName: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginBottom: 8,
   },
   bookingBottomRow: {
@@ -1205,7 +1255,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   priceTag: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
@@ -1213,7 +1263,7 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   inlineActions: {
     flexDirection: 'row',
@@ -1223,7 +1273,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 10,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1231,7 +1281,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 10,
-    backgroundColor: COLORS.red,
+    backgroundColor: COLORS.error,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1241,7 +1291,7 @@ const styles = StyleSheet.create({
     width: 90,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     borderRadius: 16,
     marginRight: 8,
   },
@@ -1249,7 +1299,7 @@ const styles = StyleSheet.create({
     width: 90,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.red,
+    backgroundColor: COLORS.error,
     borderRadius: 16,
     marginLeft: 8,
   },
@@ -1288,14 +1338,14 @@ const styles = StyleSheet.create({
     width: 48,
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'right',
     marginRight: 12,
   },
   calendarLine: {
     width: 1,
     height: '100%',
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginRight: 12,
   },
   calendarSlot: {
@@ -1310,21 +1360,21 @@ const styles = StyleSheet.create({
   },
   calendarSlotService: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   calendarEmpty: {
     flex: 1,
     padding: 12,
     borderRadius: 10,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderStyle: 'dashed',
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   calendarEmptyText: {
     fontSize: 12,
-    color: COLORS.grisLight,
+    color: COLORS.border,
     fontWeight: '500',
   },
 
@@ -1339,7 +1389,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
@@ -1347,12 +1397,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -1361,7 +1411,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
@@ -1380,7 +1430,7 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 8,
@@ -1419,7 +1469,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   detailModal: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -1430,7 +1480,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 20,
@@ -1448,7 +1498,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -1456,7 +1506,7 @@ const styles = StyleSheet.create({
   modalAvatarText: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   modalClientInfo: {
     flex: 1,
@@ -1464,18 +1514,18 @@ const styles = StyleSheet.create({
   modalClientName: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   modalClientPhone: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   modalCloseBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1502,7 +1552,7 @@ const styles = StyleSheet.create({
   },
   modalInfoLabel: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -1510,7 +1560,7 @@ const styles = StyleSheet.create({
   modalInfoValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginTop: 2,
   },
 
@@ -1528,12 +1578,12 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: COLORS.blueLight,
+    backgroundColor: COLORS.infoLight,
   },
   callBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.blue,
+    color: COLORS.info,
   },
   whatsappBtn: {
     flex: 1,
@@ -1543,12 +1593,12 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     borderRadius: 12,
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
   },
   whatsappBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.green,
+    color: COLORS.success,
   },
 
   // Modal actions
@@ -1564,12 +1614,12 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
   },
   modalCancelText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.red,
+    color: COLORS.error,
   },
   modalConfirmBtn: {
     flex: 1,
@@ -1579,7 +1629,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   modalConfirmText: {
     fontSize: 15,

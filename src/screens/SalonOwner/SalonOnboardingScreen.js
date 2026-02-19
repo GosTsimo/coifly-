@@ -35,22 +35,73 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  background: '#F5F5F5',
-  rosePastel: '#E8B4B4',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FDF0F0',
-  grisFonce: '#333333',
-  grisMoyen: '#777777',
-  grisLight: '#E5E5E5',
-  grisUltraLight: '#F8F8F8',
-  green: '#27AE60',
-  greenLight: '#E8F8F0',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -137,7 +188,7 @@ const ProgressStepper = ({ currentStep, totalSteps }) => {
                     <Feather
                       name={step.icon}
                       size={14}
-                      color={isActive ? COLORS.white : COLORS.grisMoyen}
+                      color={isActive ? COLORS.white : COLORS.textMuted}
                     />
                   )}
                 </View>
@@ -174,13 +225,13 @@ const FormInput = ({ icon, label, placeholder, value, onChangeText, keyboardType
         <Feather
           name={icon}
           size={18}
-          color={COLORS.roseAccent}
+          color={COLORS.primary}
           style={[styles.inputIcon, multiline && { marginTop: 14 }]}
         />
         <TextInput
           style={[styles.textInput, multiline && { height: 70, textAlignVertical: 'top' }]}
           placeholder={placeholder}
-          placeholderTextColor={COLORS.grisLight}
+          placeholderTextColor={COLORS.border}
           value={value}
           onChangeText={onChangeText}
           keyboardType={keyboardType || 'default'}
@@ -208,7 +259,7 @@ const TimePicker = ({ value, onSelect, label }) => {
         }}
       >
         <Text style={styles.timeButtonText}>{value}</Text>
-        <Feather name="chevron-down" size={14} color={COLORS.grisMoyen} />
+        <Feather name="chevron-down" size={14} color={COLORS.textMuted} />
       </TouchableOpacity>
       {showPicker && (
         <Animatable.View animation="fadeIn" duration={200} style={styles.timeDropdown}>
@@ -339,8 +390,8 @@ const InteractiveMap = ({ latitude, longitude, onLocationChange, onUseMyPosition
       {/* Map */}
       {loading ? (
         <View style={[styles.mapReal, { alignItems: 'center', justifyContent: 'center' }]}>
-          <ActivityIndicator size="large" color={COLORS.roseAccent} />
-          <Text style={{ marginTop: 8, color: COLORS.grisMoyen }}>Récupération de votre position...</Text>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={{ marginTop: 8, color: COLORS.textMuted }}>Récupération de votre position...</Text>
         </View>
       ) : (
         <MapView
@@ -447,7 +498,7 @@ const MapPlaceholder = ({ address, onUseMyPosition }) => {
           ]}
         >
           <View style={styles.mapPin}>
-            <MaterialIcons name="location-on" size={36} color={COLORS.roseAccent} />
+            <MaterialIcons name="location-on" size={36} color={COLORS.primary} />
           </View>
           <View style={styles.mapPinShadow} />
         </Animated.View>
@@ -456,7 +507,7 @@ const MapPlaceholder = ({ address, onUseMyPosition }) => {
       {/* Address display */}
       {address ? (
         <View style={styles.mapAddressBar}>
-          <Feather name="map-pin" size={16} color={COLORS.roseAccent} />
+          <Feather name="map-pin" size={16} color={COLORS.primary} />
           <Text style={styles.mapAddressText} numberOfLines={1}>{address}</Text>
         </View>
       ) : null}
@@ -506,7 +557,7 @@ const ServiceListItem = ({ service, onToggle, onDurationChange, onPriceChange, d
           {/* Service Name */}
           <View style={styles.serviceListInfo}>
             <View style={styles.serviceListHeader}>
-              <Feather name={service.icon} size={18} color={COLORS.roseAccent} />
+              <Feather name={service.icon} size={18} color={COLORS.primary} />
               <Text style={styles.serviceListName}>{service.name}</Text>
             </View>
           </View>
@@ -559,9 +610,9 @@ const DayRow = ({ day, schedule, onToggle, onChangeOpen, onChangeClose, delay })
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             onToggle(day.key);
           }}
-          trackColor={{ false: COLORS.grisLight, true: `${COLORS.roseAccent}60` }}
-          thumbColor={schedule.open ? COLORS.roseAccent : '#CCC'}
-          ios_backgroundColor={COLORS.grisLight}
+          trackColor={{ false: COLORS.border, true: `${COLORS.primary}60` }}
+          thumbColor={schedule.open ? COLORS.primary : '#CCC'}
+          ios_backgroundColor={COLORS.border}
           style={{ transform: [{ scale: 0.85 }] }}
         />
         <Text style={[styles.dayLabel, !schedule.open && styles.dayLabelClosed]}>
@@ -589,7 +640,7 @@ const ReviewRow = ({ icon, label, value, delay }) => (
   <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver>
     <View style={styles.reviewRow}>
       <View style={styles.reviewIconWrap}>
-        <Feather name={icon} size={16} color={COLORS.roseAccent} />
+        <Feather name={icon} size={16} color={COLORS.primary} />
       </View>
       <View style={styles.reviewContent}>
         <Text style={styles.reviewLabel}>{label}</Text>
@@ -882,7 +933,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
   if (published) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <SuccessOverlay onDone={handleDone} />
       </View>
     );
@@ -893,7 +944,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
   // ═══════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -902,7 +953,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
             <Feather
               name={currentStep === 0 ? 'x' : 'arrow-left'}
               size={22}
-              color={COLORS.grisFonce}
+              color={COLORS.text}
             />
           </TouchableOpacity>
 
@@ -937,7 +988,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
                 <View style={styles.stepIconCircle}>
-                  <Feather name="edit-3" size={24} color={COLORS.roseAccent} />
+                  <Feather name="edit-3" size={24} color={COLORS.primary} />
                 </View>
                 <Text style={styles.stepTitle}>Informations du salon</Text>
                 <Text style={styles.stepSubtitle}>
@@ -978,7 +1029,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               {/* Photo placeholder */}
               <Animatable.View animation="fadeInUp" delay={400} duration={400} useNativeDriver>
                 <TouchableOpacity style={styles.photoUpload}>
-                  <Feather name="camera" size={28} color={COLORS.grisMoyen} />
+                  <Feather name="camera" size={28} color={COLORS.textMuted} />
                   <Text style={styles.photoUploadText}>Ajouter une photo (optionnel)</Text>
                 </TouchableOpacity>
               </Animatable.View>
@@ -990,7 +1041,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
                 <View style={styles.stepIconCircle}>
-                  <Feather name="map-pin" size={24} color={COLORS.roseAccent} />
+                  <Feather name="map-pin" size={24} color={COLORS.primary} />
                 </View>
                 <Text style={styles.stepTitle}>Où se situe votre salon ?</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1025,7 +1076,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               {locationSet && (
                 <Animatable.View animation="fadeIn" delay={100} duration={400}>
                   <View style={styles.locationConfirm}>
-                    <Feather name="check-circle" size={18} color={COLORS.green} />
+                    <Feather name="check-circle" size={18} color={COLORS.success} />
                     <Text style={styles.locationConfirmText}>Position détectée</Text>
                   </View>
                 </Animatable.View>
@@ -1038,7 +1089,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
                 <View style={styles.stepIconCircle}>
-                  <Feather name="scissors" size={24} color={COLORS.roseAccent} />
+                  <Feather name="scissors" size={24} color={COLORS.primary} />
                 </View>
                 <Text style={styles.stepTitle}>Quels services proposez-vous ?</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1050,7 +1101,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               {selectedServices.length > 0 && (
                 <Animatable.View animation="fadeIn" duration={300}>
                   <View style={styles.selectedBadge}>
-                    <Feather name="check-circle" size={14} color={COLORS.green} />
+                    <Feather name="check-circle" size={14} color={COLORS.success} />
                     <Text style={styles.selectedBadgeText}>
                       {selectedServices.length} service{selectedServices.length > 1 ? 's' : ''} sélectionné{selectedServices.length > 1 ? 's' : ''}
                     </Text>
@@ -1076,11 +1127,11 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={400} duration={400} useNativeDriver>
                 <View style={styles.addServiceRow}>
                   <View style={styles.addServiceInput}>
-                    <Feather name="plus" size={16} color={COLORS.grisMoyen} />
+                    <Feather name="plus" size={16} color={COLORS.textMuted} />
                     <TextInput
                       style={styles.addServiceTextInput}
                       placeholder="Ajouter un service..."
-                      placeholderTextColor={COLORS.grisLight}
+                      placeholderTextColor={COLORS.border}
                       value={customService}
                       onChangeText={setCustomService}
                     />
@@ -1105,7 +1156,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
                 <View style={styles.stepIconCircle}>
-                  <Feather name="clock" size={24} color={COLORS.roseAccent} />
+                  <Feather name="clock" size={24} color={COLORS.primary} />
                 </View>
                 <Text style={styles.stepTitle}>Horaires d'ouverture</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1135,8 +1186,8 @@ const SalonOnboardingScreen = ({ navigation }) => {
           {currentStep === 4 && (
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
-                <View style={[styles.stepIconCircle, { backgroundColor: COLORS.greenLight }]}>
-                  <Feather name="check-circle" size={24} color={COLORS.green} />
+                <View style={[styles.stepIconCircle, { backgroundColor: COLORS.successLight }]}>
+                  <Feather name="check-circle" size={24} color={COLORS.success} />
                 </View>
                 <Text style={styles.stepTitle}>Vérifiez et publiez</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1148,7 +1199,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={100} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="home" size={16} color={COLORS.roseAccent} />
+                    <Feather name="home" size={16} color={COLORS.primary} />
                     <Text style={styles.reviewCardTitle}>Salon</Text>
                   </View>
                   <ReviewRow icon="tag" label="Nom" value={salonName} delay={150} />
@@ -1161,7 +1212,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={200} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="map-pin" size={16} color={COLORS.roseAccent} />
+                    <Feather name="map-pin" size={16} color={COLORS.primary} />
                     <Text style={styles.reviewCardTitle}>Localisation</Text>
                   </View>
                   <ReviewRow icon="map" label="Ville" value={city} delay={250} />
@@ -1173,7 +1224,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={300} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="scissors" size={16} color={COLORS.roseAccent} />
+                    <Feather name="scissors" size={16} color={COLORS.primary} />
                     <Text style={styles.reviewCardTitle}>
                       Services ({selectedServices.length})
                     </Text>
@@ -1192,7 +1243,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={400} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="clock" size={16} color={COLORS.roseAccent} />
+                    <Feather name="clock" size={16} color={COLORS.primary} />
                     <Text style={styles.reviewCardTitle}>Horaires</Text>
                   </View>
                   {DAYS.map((day) => {
@@ -1203,7 +1254,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
                         <Text
                           style={[
                             styles.reviewDayTime,
-                            !s.open && { color: COLORS.grisMoyen },
+                            !s.open && { color: COLORS.textMuted },
                           ]}
                         >
                           {s.open ? `${s.from} – ${s.to}` : 'Fermé'}
@@ -1225,7 +1276,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
         <View style={styles.bottomBar}>
           {currentStep > 0 && (
             <TouchableOpacity style={styles.backBtn} onPress={goBack}>
-              <Feather name="arrow-left" size={18} color={COLORS.grisFonce} />
+              <Feather name="arrow-left" size={18} color={COLORS.text} />
               <Text style={styles.backBtnText}>Retour</Text>
             </TouchableOpacity>
           )}
@@ -1277,7 +1328,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
   },
   backButton: {
     width: 40,
@@ -1294,21 +1345,21 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
 
   // ── Stepper ────────────────────────────────────────
   stepperContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingHorizontal: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   stepperRow: {
     flexDirection: 'row',
@@ -1323,19 +1374,19 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderWidth: 2,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepCircleActive: {
-    backgroundColor: COLORS.roseAccent,
-    borderColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   stepCircleCurrent: {
-    borderColor: COLORS.roseFonce,
-    shadowColor: COLORS.roseAccent,
+    borderColor: COLORS.primaryDark,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1343,23 +1394,23 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     fontSize: 10,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 4,
     fontWeight: '500',
   },
   stepLabelActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     fontWeight: '700',
   },
   progressBarBg: {
     height: 3,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     borderRadius: 2,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: 3,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     borderRadius: 2,
   },
 
@@ -1381,7 +1432,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -1389,12 +1440,12 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
   },
   stepSubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 20,
@@ -1408,17 +1459,17 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 6,
     marginLeft: 2,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     height: 52,
     paddingHorizontal: 14,
   },
@@ -1428,7 +1479,7 @@ const styles = StyleSheet.create({
   textInput: {
     flex: 1,
     fontSize: 15,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     height: 50,
   },
 
@@ -1438,16 +1489,16 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     marginTop: 4,
     gap: 6,
   },
   photoUploadText: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Map ────────────────────────────────────────────
@@ -1459,7 +1510,7 @@ const styles = StyleSheet.create({
   mapReal: {
     height: 250,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   customMarker: {
     alignItems: 'center',
@@ -1472,7 +1523,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     opacity: 0,
   },
   markerPulseInner: {
@@ -1480,7 +1531,7 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     opacity: 0.5,
 
   },
@@ -1491,7 +1542,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff00',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 8,
@@ -1508,10 +1559,10 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1524,7 +1575,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   mapGridLine: {
     position: 'absolute',
@@ -1560,17 +1611,17 @@ const styles = StyleSheet.create({
   mapAddressBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 12,
     padding: 12,
     marginTop: 10,
     gap: 8,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   mapAddressText: {
     fontSize: 14,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     fontWeight: '500',
     flex: 1,
   },
@@ -1578,7 +1629,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingVertical: 12,
     marginTop: 10,
@@ -1600,7 +1651,7 @@ const styles = StyleSheet.create({
   locationConfirmText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.green,
+    color: COLORS.success,
   },
 
   // ── Services ───────────────────────────────────────
@@ -1611,13 +1662,13 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 16,
     paddingVertical: 8,
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
     borderRadius: 10,
   },
   selectedBadgeText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.green,
+    color: COLORS.success,
   },
   servicesGrid: {
     flexDirection: 'row',
@@ -1627,47 +1678,47 @@ const styles = StyleSheet.create({
   },
   serviceCard: {
     width: (SCREEN_WIDTH - 50) / 2,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     position: 'relative',
   },
   serviceCardSelected: {
-    borderColor: COLORS.roseAccent,
-    backgroundColor: COLORS.roseLight,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
   },
   serviceIconWrap: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
   serviceIconWrapSelected: {
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
   },
   serviceName: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 2,
   },
   serviceNameSelected: {
-    color: COLORS.roseFonce,
+    color: COLORS.primaryDark,
   },
   servicePrice: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   serviceDuration: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   serviceCheck: {
@@ -1677,7 +1728,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1691,17 +1742,17 @@ const styles = StyleSheet.create({
   serviceListItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     gap: 12,
   },
   serviceListItemSelected: {
-    borderColor: COLORS.roseAccent,
-    backgroundColor: COLORS.roseLight,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
   },
   serviceListCheckbox: {
     width: 24,
@@ -1714,7 +1765,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1723,7 +1774,7 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   serviceListInfo: {
     flex: 1,
@@ -1736,7 +1787,7 @@ const styles = StyleSheet.create({
   serviceListName: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     flex: 1,
   },
   serviceListField: {
@@ -1746,25 +1797,25 @@ const styles = StyleSheet.create({
   serviceFieldLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   serviceFieldInput: {
     width: 60,
     height: 40,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
-    backgroundColor: COLORS.white,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.card,
     paddingHorizontal: 8,
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
   },
   serviceFieldUnit: {
     fontSize: 10,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Add service ────────────────────────────────────
@@ -1778,10 +1829,10 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     paddingHorizontal: 12,
     height: 46,
     gap: 8,
@@ -1789,10 +1840,10 @@ const styles = StyleSheet.create({
   addServiceTextInput: {
     flex: 1,
     fontSize: 14,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   addServiceButton: {
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     height: 46,
     borderRadius: 12,
@@ -1807,7 +1858,7 @@ const styles = StyleSheet.create({
 
   // ── Schedule ───────────────────────────────────────
   scheduleCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -1834,11 +1885,11 @@ const styles = StyleSheet.create({
   dayLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     width: 80,
   },
   dayLabelClosed: {
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   dayTimes: {
     flexDirection: 'row',
@@ -1847,16 +1898,16 @@ const styles = StyleSheet.create({
   },
   dayTimeSep: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   dayClosedText: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontStyle: 'italic',
   },
   scheduleDivider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginHorizontal: 12,
   },
 
@@ -1864,25 +1915,25 @@ const styles = StyleSheet.create({
   timeButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
     gap: 4,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   timeButtonText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   timeDropdown: {
     position: 'absolute',
     top: 36,
     right: 0,
     width: 90,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -1891,27 +1942,27 @@ const styles = StyleSheet.create({
     elevation: 6,
     zIndex: 100,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   timeOption: {
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
   timeOptionActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   timeOptionText: {
     fontSize: 13,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   timeOptionTextActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     fontWeight: '700',
   },
 
   // ── Review ─────────────────────────────────────────
   reviewCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -1928,12 +1979,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   reviewCardTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   reviewRow: {
     flexDirection: 'row',
@@ -1944,7 +1995,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 10,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -1954,12 +2005,12 @@ const styles = StyleSheet.create({
   },
   reviewLabel: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   reviewValue: {
     fontSize: 14,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     fontWeight: '600',
   },
   reviewServiceTags: {
@@ -1968,7 +2019,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   reviewServiceTag: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -1976,7 +2027,7 @@ const styles = StyleSheet.create({
   reviewServiceTagText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   reviewScheduleRow: {
     flexDirection: 'row',
@@ -1987,12 +2038,12 @@ const styles = StyleSheet.create({
   reviewDayName: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   reviewDayTime: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Bottom bar ─────────────────────────────────────
@@ -2002,9 +2053,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     paddingBottom: 30,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopWidth: 1,
-    borderTopColor: COLORS.grisLight,
+    borderTopColor: COLORS.border,
     gap: 10,
   },
   backBtn: {
@@ -2013,26 +2064,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     gap: 6,
   },
   backBtnText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   continueBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
     gap: 8,
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -2053,17 +2104,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 40,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
   },
   successCircle: {
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
-    shadowColor: COLORS.green,
+    shadowColor: COLORS.success,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
@@ -2072,13 +2123,13 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
     marginBottom: 8,
   },
   successSubtitle: {
     fontSize: 15,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 32,
@@ -2087,12 +2138,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 32,
     paddingVertical: 16,
     borderRadius: 16,
     gap: 8,
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

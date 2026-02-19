@@ -28,23 +28,73 @@ import * as salonClientsService from '../../services/salonClientsService';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ── Données test ─────────────────────────────────────────────
@@ -143,7 +193,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]}
+      style={[{ width, height, borderRadius, backgroundColor: COLORS.border, opacity }, style]}
     />
   );
 };
@@ -188,7 +238,7 @@ const Toast = ({ visible, message, type = 'success' }) => {
     }
   }, [visible]);
 
-  const bgColor = type === 'success' ? COLORS.green : type === 'error' ? COLORS.red : COLORS.orange;
+  const bgColor = type === 'success' ? COLORS.success : type === 'error' ? COLORS.error : COLORS.warning;
   const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-circle';
 
   return (
@@ -216,7 +266,7 @@ const ClientCard = ({ client, onPress, onCall, onWhatsApp, index }) => {
     return (
       <Animated.View style={[styles.swipeActions, { transform: [{ translateX }] }]}>
         <TouchableOpacity
-          style={[styles.swipeBtn, { backgroundColor: COLORS.green }]}
+          style={[styles.swipeBtn, { backgroundColor: COLORS.success }]}
           onPress={() => {
             swipeRef.current?.close();
             onCall(client);
@@ -266,7 +316,7 @@ const ClientCard = ({ client, onPress, onCall, onWhatsApp, index }) => {
           <View style={styles.clientInfo}>
             <Text style={styles.clientName} numberOfLines={1}>{client.name}</Text>
             <View style={styles.clientMeta}>
-              <Feather name="phone" size={11} color={COLORS.grisMoyen} />
+              <Feather name="phone" size={11} color={COLORS.textMuted} />
               <Text style={styles.clientPhone}>{formatPhone(client.phone)}</Text>
             </View>
             <View style={styles.clientVisitRow}>
@@ -288,7 +338,7 @@ const ClientCard = ({ client, onPress, onCall, onWhatsApp, index }) => {
               activeOpacity={0.7}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Feather name="phone" size={16} color={COLORS.green} />
+              <Feather name="phone" size={16} color={COLORS.success} />
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.cardActionBtn, styles.whatsappBtn]}
@@ -298,7 +348,7 @@ const ClientCard = ({ client, onPress, onCall, onWhatsApp, index }) => {
             >
               <Feather name="message-circle" size={16} color="#25D366" />
             </TouchableOpacity>
-            <Feather name="chevron-right" size={16} color={COLORS.grisLight} />
+            <Feather name="chevron-right" size={16} color={COLORS.border} />
           </View>
         </TouchableOpacity>
       </Swipeable>
@@ -338,7 +388,7 @@ const ClientProfileModal = ({ visible, client, onClose, onCall, onWhatsApp }) =>
             </View>
             <Text style={styles.profileName}>{client.name}</Text>
             <View style={styles.profilePhoneRow}>
-              <Feather name="phone" size={13} color={COLORS.grisMoyen} />
+              <Feather name="phone" size={13} color={COLORS.textMuted} />
               <Text style={styles.profilePhone}>{formatPhone(client.phone)}</Text>
             </View>
           </View>
@@ -365,7 +415,7 @@ const ClientProfileModal = ({ visible, client, onClose, onCall, onWhatsApp }) =>
           {client.notes ? (
             <View style={styles.profileNotesWrap}>
               <View style={styles.profileNotesHeader}>
-                <Feather name="file-text" size={14} color={COLORS.grisMoyen} />
+                <Feather name="file-text" size={14} color={COLORS.textMuted} />
                 <Text style={styles.profileNotesTitle}>Notes</Text>
               </View>
               <Text style={styles.profileNotesText}>{client.notes}</Text>
@@ -375,12 +425,12 @@ const ClientProfileModal = ({ visible, client, onClose, onCall, onWhatsApp }) =>
           {/* Actions */}
           <View style={styles.profileActions}>
             <TouchableOpacity
-              style={[styles.profileActionBtn, { backgroundColor: COLORS.greenLight }]}
+              style={[styles.profileActionBtn, { backgroundColor: COLORS.successLight }]}
               onPress={() => onCall(client)}
               activeOpacity={0.7}
             >
-              <Feather name="phone" size={18} color={COLORS.green} />
-              <Text style={[styles.profileActionText, { color: COLORS.green }]}>Appeler</Text>
+              <Feather name="phone" size={18} color={COLORS.success} />
+              <Text style={[styles.profileActionText, { color: COLORS.success }]}>Appeler</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.profileActionBtn, { backgroundColor: '#E8FFF0' }]}
@@ -408,7 +458,7 @@ const ClientProfileModal = ({ visible, client, onClose, onCall, onWhatsApp }) =>
 const EmptyState = ({ searchQuery }) => (
   <Animatable.View animation="fadeIn" duration={400} useNativeDriver style={styles.emptyContainer}>
     <View style={styles.emptyIconWrap}>
-      <Feather name="users" size={48} color={COLORS.grisLight} />
+      <Feather name="users" size={48} color={COLORS.border} />
     </View>
     <Text style={styles.emptyTitle}>
       {searchQuery ? 'Aucun résultat' : 'Aucun client pour le moment'}
@@ -552,7 +602,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <ClientsSkeleton />
       </View>
     );
@@ -560,7 +610,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -571,7 +621,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
-              <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+              <Feather name="arrow-left" size={22} color={COLORS.text} />
             </TouchableOpacity>
             <View>
               <Text style={styles.headerTitle}>Clients</Text>
@@ -580,7 +630,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
           </View>
           <View style={styles.headerRight}>
             <View style={styles.clientCountBadge}>
-              <Feather name="users" size={14} color={COLORS.roseAccent} />
+              <Feather name="users" size={14} color={COLORS.primary} />
               <Text style={styles.clientCountText}>{filteredClients.length}</Text>
             </View>
           </View>
@@ -591,12 +641,12 @@ const SalonClientsScreen = ({ navigation, route }) => {
       <Animatable.View animation="fadeIn" delay={100} duration={300} useNativeDriver>
         <View style={styles.searchSection}>
           <View style={[styles.searchBar, searchFocused && styles.searchBarFocused]}>
-            <Feather name="search" size={18} color={searchFocused ? COLORS.roseAccent : COLORS.grisMoyen} />
+            <Feather name="search" size={18} color={searchFocused ? COLORS.primary : COLORS.textMuted} />
             <TextInput
               ref={searchRef}
               style={styles.searchInput}
               placeholder="Rechercher cliente..."
-              placeholderTextColor={COLORS.grisMoyen}
+              placeholderTextColor={COLORS.textMuted}
               value={searchQuery}
               onChangeText={handleSearchChange}
               onFocus={() => setSearchFocused(true)}
@@ -613,7 +663,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
                 }}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Feather name="x-circle" size={18} color={COLORS.grisMoyen} />
+                <Feather name="x-circle" size={18} color={COLORS.textMuted} />
               </TouchableOpacity>
             )}
           </View>
@@ -625,7 +675,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
             }}
             activeOpacity={0.7}
           >
-            <Feather name="sliders" size={18} color={COLORS.grisFonce} />
+            <Feather name="sliders" size={18} color={COLORS.text} />
           </TouchableOpacity>
         </View>
       </Animatable.View>
@@ -646,7 +696,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
               <Feather
                 name={opt.icon}
                 size={12}
-                color={sortBy === opt.key ? COLORS.roseAccent : COLORS.grisMoyen}
+                color={sortBy === opt.key ? COLORS.primary : COLORS.textMuted}
               />
               <Text style={[styles.sortPillText, sortBy === opt.key && styles.sortPillTextActive]}>
                 {opt.label}
@@ -664,7 +714,7 @@ const SalonClientsScreen = ({ navigation, route }) => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.roseAccent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
         }
         ListEmptyComponent={<EmptyState searchQuery={searchQuery} />}
         renderItem={({ item, index }) => (
@@ -717,12 +767,12 @@ const SalonClientsScreen = ({ navigation, route }) => {
                 <Feather
                   name={opt.icon}
                   size={18}
-                  color={sortBy === opt.key ? COLORS.roseAccent : COLORS.grisMoyen}
+                  color={sortBy === opt.key ? COLORS.primary : COLORS.textMuted}
                 />
                 <Text style={[styles.sortModalItemText, sortBy === opt.key && styles.sortModalItemTextActive]}>
                   {opt.label}
                 </Text>
-                {sortBy === opt.key && <Feather name="check" size={18} color={COLORS.roseAccent} />}
+                {sortBy === opt.key && <Feather name="check" size={18} color={COLORS.primary} />}
               </TouchableOpacity>
             ))}
           </Animatable.View>
@@ -753,9 +803,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 54,
     paddingBottom: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -766,20 +816,20 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   headerRight: {
@@ -793,12 +843,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 10,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   clientCountText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Search ─────────────────────────────────────────
@@ -818,14 +868,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     height: 48,
     borderRadius: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   searchBarFocused: {
-    borderColor: COLORS.roseAccent,
-    backgroundColor: COLORS.white,
-    shadowColor: COLORS.roseAccent,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.card,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -835,18 +885,18 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     paddingVertical: 0,
   },
   sortBtn: {
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
 
   // ── Sort Pills ──────────────────────────────────────
@@ -864,21 +914,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   sortPillActive: {
-    backgroundColor: COLORS.roseLight,
-    borderColor: COLORS.roseAccent + '40',
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primary + '40',
   },
   sortPillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   sortPillTextActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── List ───────────────────────────────────────────
@@ -891,7 +941,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 16,
     marginBottom: 20,
   },
@@ -900,7 +950,7 @@ const styles = StyleSheet.create({
   clientCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 10,
@@ -928,7 +978,7 @@ const styles = StyleSheet.create({
   clientName: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 3,
   },
   clientMeta: {
@@ -940,7 +990,7 @@ const styles = StyleSheet.create({
   clientPhone: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   clientVisitRow: {
     flexDirection: 'row',
@@ -954,29 +1004,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
   },
   lastVisitDot: {
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   lastVisitText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.green,
+    color: COLORS.success,
   },
   bookingsBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   bookingsText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Card Actions ───────────────────────────────────
@@ -990,7 +1040,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1031,7 +1081,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -1039,14 +1089,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -1065,7 +1115,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 20,
@@ -1073,7 +1123,7 @@ const styles = StyleSheet.create({
 
   // ── Client Profile Modal ───────────────────────────
   modalContent: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
@@ -1099,7 +1149,7 @@ const styles = StyleSheet.create({
   profileName: {
     fontSize: 20,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 4,
   },
   profilePhoneRow: {
@@ -1110,7 +1160,7 @@ const styles = StyleSheet.create({
   profilePhone: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Profile Stats ──────────────────────────────────
@@ -1120,7 +1170,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 16,
     paddingHorizontal: 8,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 16,
     marginBottom: 16,
   },
@@ -1132,22 +1182,22 @@ const styles = StyleSheet.create({
   profileStatValue: {
     fontSize: 17,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   profileStatLabel: {
     fontSize: 11,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   profileStatDivider: {
     width: 1,
     height: 30,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
 
   // ── Profile Notes ──────────────────────────────────
   profileNotesWrap: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 14,
     padding: 14,
     marginBottom: 16,
@@ -1161,12 +1211,12 @@ const styles = StyleSheet.create({
   profileNotesTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   profileNotesText: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     lineHeight: 20,
   },
 
@@ -1193,17 +1243,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   profileCloseText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Sort Modal ─────────────────────────────────────
   sortModalContent: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -1212,7 +1262,7 @@ const styles = StyleSheet.create({
   sortModalTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 16,
   },
   sortModalItem: {
@@ -1225,16 +1275,16 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sortModalItemActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   sortModalItemText: {
     flex: 1,
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   sortModalItemTextActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     fontWeight: '700',
   },
 
@@ -1248,7 +1298,7 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 10,

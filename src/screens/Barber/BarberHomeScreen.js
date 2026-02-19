@@ -24,23 +24,73 @@ import barberHomeService from '../../services/barberHomeService';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ── Données de test ─────────────────────────────────────────
@@ -77,10 +127,10 @@ const MOCK_NOTIFICATIONS = [
 ];
 
 const QUICK_ACTIONS = [
-  { id: 'planning', label: 'Voir\nplanning', icon: 'calendar', color: COLORS.roseAccent, bgColor: COLORS.roseLight },
-  { id: 'services', label: 'Mes\nservices', icon: 'scissors', color: COLORS.blue, bgColor: COLORS.blueLight },
-  { id: 'hours', label: 'Mes\nhoraires', icon: 'clock', color: COLORS.orange, bgColor: COLORS.orangeLight },
-  { id: 'clients', label: 'Mes\nclients', icon: 'users', color: COLORS.green, bgColor: COLORS.greenLight },
+  { id: 'planning', label: 'Voir\nplanning', icon: 'calendar', color: COLORS.primary, bgColor: COLORS.surfaceLight },
+  { id: 'services', label: 'Mes\nservices', icon: 'scissors', color: COLORS.info, bgColor: COLORS.infoLight },
+  { id: 'hours', label: 'Mes\nhoraires', icon: 'clock', color: COLORS.warning, bgColor: COLORS.warningLight },
+  { id: 'clients', label: 'Mes\nclients', icon: 'users', color: COLORS.success, bgColor: COLORS.successLight },
 ];
 
 const MENU_ITEMS = [
@@ -138,7 +188,7 @@ const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout
               <Text style={styles.drawerAvatarText}>{barber.name.charAt(0)}</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.drawerCloseBtn}>
-              <Feather name="x" size={20} color={COLORS.grisMoyen} />
+              <Feather name="x" size={20} color={COLORS.textMuted} />
             </TouchableOpacity>
           </View>
           <Text style={styles.drawerBarberName}>{barber.name}</Text>
@@ -175,12 +225,12 @@ const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout
                   }}
                 >
                   <View style={[styles.drawerItemIcon, isActive && styles.drawerItemIconActive]}>
-                    <Feather name={item.icon} size={18} color={isActive ? COLORS.roseAccent : COLORS.grisMoyen} />
+                    <Feather name={item.icon} size={18} color={isActive ? COLORS.primary : COLORS.textMuted} />
                   </View>
                   <Text style={[styles.drawerItemLabel, isActive && styles.drawerItemLabelActive]}>
                     {item.label}
                   </Text>
-                  <Feather name="chevron-right" size={16} color={isActive ? COLORS.roseAccent : COLORS.grisLight} />
+                  <Feather name="chevron-right" size={16} color={isActive ? COLORS.primary : COLORS.border} />
                 </TouchableOpacity>
               </Animatable.View>
             );
@@ -193,7 +243,7 @@ const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout
         {/* Logout */}
         <Animatable.View animation="fadeIn" delay={400} duration={300} useNativeDriver>
           <TouchableOpacity style={styles.drawerLogout} activeOpacity={0.7} onPress={onLogout}>
-            <Feather name="log-out" size={18} color={COLORS.red} />
+            <Feather name="log-out" size={18} color={COLORS.error} />
             <Text style={styles.drawerLogoutText}>Se déconnecter</Text>
           </TouchableOpacity>
         </Animatable.View>
@@ -223,7 +273,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]}
+      style={[{ width, height, borderRadius, backgroundColor: COLORS.border, opacity }, style]}
     />
   );
 };
@@ -308,8 +358,8 @@ const BookingRow = ({ booking, onConfirm, onCancel, delay }) => {
           </View>
         ) : (
           <View style={[styles.statusBadge, isConfirmed ? styles.statusConfirmed : styles.statusPendingBadge]}>
-            <View style={[styles.statusDot, { backgroundColor: isConfirmed ? COLORS.green : COLORS.orange }]} />
-            <Text style={[styles.statusText, { color: isConfirmed ? COLORS.green : COLORS.orange }]}>
+            <View style={[styles.statusDot, { backgroundColor: isConfirmed ? COLORS.success : COLORS.warning }]} />
+            <Text style={[styles.statusText, { color: isConfirmed ? COLORS.success : COLORS.warning }]}>
               {isConfirmed ? 'Confirmé' : 'En attente'}
             </Text>
           </View>
@@ -355,13 +405,13 @@ const NotifItem = ({ notif, delay, onPress }) => (
   <Animatable.View animation="fadeInUp" delay={delay} duration={350} useNativeDriver>
     <TouchableOpacity style={styles.notifRow} activeOpacity={0.7} onPress={onPress}>
       <View style={styles.notifIconWrap}>
-        <Feather name={notif.icon} size={16} color={COLORS.roseAccent} />
+        <Feather name={notif.icon} size={16} color={COLORS.primary} />
       </View>
       <View style={styles.notifInfo}>
         <Text style={styles.notifText}>{notif.text}</Text>
         <Text style={styles.notifTime}>{notif.time}</Text>
       </View>
-      <Feather name="chevron-right" size={16} color={COLORS.grisLight} />
+      <Feather name="chevron-right" size={16} color={COLORS.border} />
     </TouchableOpacity>
   </Animatable.View>
 );
@@ -373,7 +423,7 @@ const EmptyState = ({ onAddSlot }) => (
   <Animatable.View animation="fadeIn" duration={500} useNativeDriver>
     <View style={styles.emptyContainer}>
       <View style={styles.emptyIconWrap}>
-        <Feather name="calendar" size={48} color={COLORS.grisLight} />
+        <Feather name="calendar" size={48} color={COLORS.border} />
       </View>
       <Text style={styles.emptyTitle}>Aucun client aujourd'hui</Text>
       <Text style={styles.emptySubtitle}>
@@ -730,7 +780,7 @@ export default function BarberHomeScreen({ navigation }) {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <DashboardSkeleton />
       </View>
     );
@@ -738,7 +788,7 @@ export default function BarberHomeScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -750,7 +800,7 @@ export default function BarberHomeScreen({ navigation }) {
               onPress={handleOpenDrawer}
               activeOpacity={0.7}
             >
-              <Feather name="menu" size={22} color={COLORS.grisFonce} />
+              <Feather name="menu" size={22} color={COLORS.text} />
             </TouchableOpacity>
 
             {/* Barber avatar */}
@@ -780,7 +830,7 @@ export default function BarberHomeScreen({ navigation }) {
             onPress={handleNotificationPress}
             activeOpacity={0.7}
           >
-            <Feather name="bell" size={22} color={COLORS.grisFonce} />
+            <Feather name="bell" size={22} color={COLORS.text} />
             {stats.pending > 0 && (
               <View style={styles.notifBadge}>
                 <Text style={styles.notifBadgeText}>{stats.pending}</Text>
@@ -800,8 +850,8 @@ export default function BarberHomeScreen({ navigation }) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={COLORS.roseAccent}
-            colors={[COLORS.roseAccent]}
+            tintColor={COLORS.primary}
+            colors={[COLORS.primary]}
           />
         }
       >
@@ -811,8 +861,8 @@ export default function BarberHomeScreen({ navigation }) {
             icon="users"
             label="Clients"
             value={stats.today_clients}
-            color={COLORS.roseAccent}
-            bgColor={COLORS.roseLight}
+            color={COLORS.primary}
+            bgColor={COLORS.surfaceLight}
             delay={100}
           />
           <StatCard
@@ -820,16 +870,16 @@ export default function BarberHomeScreen({ navigation }) {
             label="Revenus"
             value={stats.today_revenue}
             suffix="MAD"
-            color={COLORS.green}
-            bgColor={COLORS.greenLight}
+            color={COLORS.success}
+            bgColor={COLORS.successLight}
             delay={200}
           />
           <StatCard
             icon="clock"
             label="En attente"
             value={stats.pending}
-            color={COLORS.orange}
-            bgColor={COLORS.orangeLight}
+            color={COLORS.warning}
+            bgColor={COLORS.warningLight}
             delay={300}
           />
         </View>
@@ -853,7 +903,7 @@ export default function BarberHomeScreen({ navigation }) {
                   {/* Top row */}
                   <View style={styles.nextBookingTop}>
                     <View style={styles.nextTimeBadge}>
-                      <Feather name="clock" size={14} color={COLORS.roseAccent} />
+                      <Feather name="clock" size={14} color={COLORS.primary} />
                       <Text style={styles.nextTimeText}>{nextBooking.time}</Text>
                     </View>
                     <Text style={styles.nextPrice}>{nextBooking.price} MAD</Text>
@@ -879,7 +929,7 @@ export default function BarberHomeScreen({ navigation }) {
                       onPress={handleCancelNext}
                       activeOpacity={0.7}
                     >
-                      <Feather name="x" size={16} color={COLORS.red} />
+                      <Feather name="x" size={16} color={COLORS.error} />
                       <Text style={styles.cancelBtnText}>Annuler</Text>
                     </TouchableOpacity>
 
@@ -888,7 +938,7 @@ export default function BarberHomeScreen({ navigation }) {
                       onPress={() => navigation.navigate('BarberBookings')}
                       activeOpacity={0.7}
                     >
-                      <Feather name="eye" size={16} color={COLORS.roseAccent} />
+                      <Feather name="eye" size={16} color={COLORS.primary} />
                       <Text style={styles.detailBtnText}>Détail</Text>
                     </TouchableOpacity>
 
@@ -994,7 +1044,7 @@ const styles = StyleSheet.create({
   // ── Container ──────────────────────────────────────────
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
 
   // ── Header ─────────────────────────────────────────────
@@ -1005,9 +1055,9 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -1018,7 +1068,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -1027,7 +1077,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
@@ -1035,7 +1085,7 @@ const styles = StyleSheet.create({
   barberAvatarText: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   headerInfo: {
     flex: 1,
@@ -1043,7 +1093,7 @@ const styles = StyleSheet.create({
   barberName: {
     fontSize: 17,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   statusRow: {
@@ -1058,20 +1108,20 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   statusOpen: {
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   statusClosed: {
-    backgroundColor: COLORS.grisMoyen,
+    backgroundColor: COLORS.textMuted,
   },
   statusLabel: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   notifButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1082,7 +1132,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
@@ -1112,7 +1162,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 25,
     borderLeftWidth: 3,
@@ -1133,17 +1183,17 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.5,
   },
   statSuffix: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   statLabel: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 3,
     fontWeight: '500',
   },
@@ -1159,18 +1209,18 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.2,
   },
   sectionLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Next Booking Card ──────────────────────────────────
   nextBookingCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 20,
     padding: 18,
     shadowColor: '#000',
@@ -1179,7 +1229,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 3,
     borderWidth: 1,
-    borderColor: COLORS.grisUltraLight,
+    borderColor: COLORS.surfaceLight,
   },
   nextBookingTop: {
     flexDirection: 'row',
@@ -1191,7 +1241,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -1199,12 +1249,12 @@ const styles = StyleSheet.create({
   nextTimeText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   nextPrice: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   nextClientRow: {
     flexDirection: 'row',
@@ -1215,7 +1265,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -1223,7 +1273,7 @@ const styles = StyleSheet.create({
   nextClientAvatarText: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   nextClientInfo: {
     flex: 1,
@@ -1231,11 +1281,11 @@ const styles = StyleSheet.create({
   nextClientName: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   nextServiceName: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   nextActions: {
@@ -1249,12 +1299,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
   },
   cancelBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.red,
+    color: COLORS.error,
   },
   detailBtn: {
     flexDirection: 'row',
@@ -1263,12 +1313,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   detailBtnText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   confirmBtn: {
     flex: 1,
@@ -1279,7 +1329,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   confirmBtnText: {
     fontSize: 13,
@@ -1291,7 +1341,7 @@ const styles = StyleSheet.create({
   bookingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     padding: 14,
     marginBottom: 8,
@@ -1305,7 +1355,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 36,
     borderRadius: 10,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -1313,7 +1363,7 @@ const styles = StyleSheet.create({
   bookingTime: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   bookingInfo: {
     flex: 1,
@@ -1321,11 +1371,11 @@ const styles = StyleSheet.create({
   bookingClient: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   bookingService: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   bookingActions: {
@@ -1336,7 +1386,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1344,7 +1394,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: COLORS.red,
+    backgroundColor: COLORS.error,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1357,10 +1407,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   statusConfirmed: {
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
   },
   statusPendingBadge: {
-    backgroundColor: COLORS.orangeLight,
+    backgroundColor: COLORS.warningLight,
   },
   statusDot: {
     width: 6,
@@ -1393,7 +1443,7 @@ const styles = StyleSheet.create({
   quickActionLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 15,
   },
@@ -1402,7 +1452,7 @@ const styles = StyleSheet.create({
   notifRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     padding: 14,
     marginBottom: 8,
@@ -1416,7 +1466,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -1427,11 +1477,11 @@ const styles = StyleSheet.create({
   notifText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   notifTime: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
 
@@ -1445,7 +1495,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
@@ -1453,12 +1503,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -1467,7 +1517,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderRadius: 14,
@@ -1506,7 +1556,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     width: SCREEN_WIDTH * 0.82,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: Platform.OS === 'ios' ? 36 : 20,
     shadowColor: '#000',
@@ -1529,32 +1579,32 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   drawerAvatarText: {
     fontSize: 22,
     fontWeight: '700',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   drawerCloseBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   drawerBarberName: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   drawerSalonName: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   drawerStatusRow: {
@@ -1570,12 +1620,12 @@ const styles = StyleSheet.create({
   },
   drawerStatusText: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   drawerDivider: {
     height: 1,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     marginHorizontal: 24,
   },
   drawerItemsScroll: {
@@ -1591,13 +1641,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   drawerItemActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   drawerItemIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -1609,10 +1659,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   drawerItemLabelActive: {
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     fontWeight: '600',
   },
   drawerLogout: {
@@ -1626,11 +1676,11 @@ const styles = StyleSheet.create({
   drawerLogoutText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.red,
+    color: COLORS.error,
   },
   drawerVersion: {
     fontSize: 11,
-    color: COLORS.grisLight,
+    color: COLORS.border,
     textAlign: 'center',
     marginTop: 8,
     paddingBottom: 4,

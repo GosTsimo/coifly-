@@ -22,25 +22,73 @@ const { width } = Dimensions.get('window');
 
 // ─── COULEURS ────────────────────────────────────────────────
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
-  yellow: '#F4C150',
-  yellowLight: '#FEF9E7',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ─── DONNÉES TEST ────────────────────────────────────────────
@@ -131,26 +179,26 @@ const MOCK_NOTIFICATIONS = [
 const TYPE_CONFIG = {
   new_booking: {
     icon: 'calendar',
-    color: COLORS.green,
-    bgColor: COLORS.greenLight,
+    color: COLORS.success,
+    bgColor: COLORS.successLight,
     label: 'Réservation',
   },
   cancelled: {
     icon: 'x-circle',
-    color: COLORS.red,
-    bgColor: COLORS.redLight,
+    color: COLORS.error,
+    bgColor: COLORS.errorLight,
     label: 'Annulation',
   },
   review: {
     icon: 'star',
-    color: COLORS.yellow,
-    bgColor: COLORS.yellowLight,
+    color: COLORS.secondary,
+    bgColor: COLORS.secondaryLight,
     label: 'Avis',
   },
   reminder: {
     icon: 'clock',
-    color: COLORS.orange,
-    bgColor: COLORS.orangeLight,
+    color: COLORS.warning,
+    bgColor: COLORS.warningLight,
     label: 'Rappel',
   },
 };
@@ -193,7 +241,7 @@ const SkeletonBox = ({ width: w, height: h, borderRadius = 8, style }) => {
           width: w,
           height: h,
           borderRadius,
-          backgroundColor: COLORS.grisLight,
+          backgroundColor: COLORS.border,
           opacity: animValue,
         },
         style,
@@ -229,10 +277,10 @@ const Toast = ({ visible, message, type = 'success' }) => {
 
   const bgColor =
     type === 'success'
-      ? COLORS.green
+      ? COLORS.success
       : type === 'error'
-      ? COLORS.red
-      : COLORS.orange;
+      ? COLORS.error
+      : COLORS.warning;
 
   const icon =
     type === 'success'
@@ -452,7 +500,7 @@ export default function SalonNotificationsScreen({ navigation, route }) {
           <Feather
             name="chevron-right"
             size={16}
-            color={COLORS.grisLight}
+            color={COLORS.border}
             style={styles.chevron}
           />
         </TouchableOpacity>
@@ -503,7 +551,7 @@ export default function SalonNotificationsScreen({ navigation, route }) {
   const renderEmptyState = () => (
     <Animatable.View animation="fadeIn" duration={500} style={styles.emptyContainer}>
       <View style={styles.emptyIconContainer}>
-        <Feather name="bell-off" size={48} color={COLORS.grisLight} />
+        <Feather name="bell-off" size={48} color={COLORS.border} />
       </View>
       <Text style={styles.emptyTitle}>Aucune activité récente</Text>
       <Text style={styles.emptySubtitle}>
@@ -517,7 +565,7 @@ export default function SalonNotificationsScreen({ navigation, route }) {
   // ═════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* Toast */}
       <Toast visible={toast.visible} message={toast.message} type={toast.type} />
@@ -529,12 +577,12 @@ export default function SalonNotificationsScreen({ navigation, route }) {
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
-          <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+          <Feather name="arrow-left" size={22} color={COLORS.text} />
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
           <View style={styles.headerTitleRow}>
-            <Feather name="bell" size={20} color={COLORS.grisFonce} />
+            <Feather name="bell" size={20} color={COLORS.text} />
             <Text style={styles.headerTitle}>Notifications</Text>
             {unreadCount > 0 && (
               <View style={styles.headerBadge}>
@@ -557,7 +605,7 @@ export default function SalonNotificationsScreen({ navigation, route }) {
           <Feather
             name="check-circle"
             size={18}
-            color={unreadCount > 0 ? COLORS.roseAccent : COLORS.grisLight}
+            color={unreadCount > 0 ? COLORS.primary : COLORS.border}
           />
         </TouchableOpacity>
       </Animatable.View>
@@ -654,8 +702,8 @@ export default function SalonNotificationsScreen({ navigation, route }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[COLORS.roseAccent]}
-              tintColor={COLORS.roseAccent}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -682,15 +730,15 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -706,11 +754,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerBadge: {
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -725,26 +773,26 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   markAllButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   markAllButtonDisabled: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
 
   // ── Summary Bar ───────────────────────────────────────
   summaryBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
@@ -752,27 +800,27 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     marginRight: 10,
   },
   summaryText: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseFonce,
+    color: COLORS.primaryDark,
   },
   summaryAction: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Filter Tabs ───────────────────────────────────────
   filterContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   filterList: {
     paddingHorizontal: 20,
@@ -784,22 +832,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     gap: 6,
   },
   filterTabActive: {
-    backgroundColor: COLORS.grisFonce,
+    backgroundColor: COLORS.text,
   },
   filterTabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   filterTabTextActive: {
     color: COLORS.white,
   },
   filterBadge: {
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     borderRadius: 8,
     minWidth: 18,
     height: 18,
@@ -813,7 +861,7 @@ const styles = StyleSheet.create({
   filterBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   filterBadgeTextActive: {
     color: COLORS.white,
@@ -833,7 +881,7 @@ const styles = StyleSheet.create({
   notificationCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     shadowColor: '#000',
@@ -843,9 +891,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   notificationCardUnread: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.roseAccent,
+    borderLeftColor: COLORS.primary,
   },
   unreadDot: {
     position: 'absolute',
@@ -854,7 +902,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
   },
   iconContainer: {
     width: 44,
@@ -876,7 +924,7 @@ const styles = StyleSheet.create({
   notificationTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     flex: 1,
   },
   notificationTitleUnread: {
@@ -884,12 +932,12 @@ const styles = StyleSheet.create({
   },
   notificationTime: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginLeft: 8,
   },
   notificationMessage: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     lineHeight: 18,
     marginBottom: 8,
   },
@@ -914,7 +962,7 @@ const styles = StyleSheet.create({
     width: 80,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     borderRadius: 16,
     marginLeft: 8,
   },
@@ -939,7 +987,7 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 8,
@@ -960,7 +1008,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 24,
@@ -968,12 +1016,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },

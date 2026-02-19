@@ -25,24 +25,73 @@ import barberServicesService from '../../services/barberServicesService';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#27AE60',
-  greenLight: '#E8F8F0',
-  greenBorder: '#A3D9A5',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // Mock data (non utilisé - utilise API réelle)
@@ -92,7 +141,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]}
+      style={[{ width, height, borderRadius, backgroundColor: COLORS.border, opacity }, style]}
     />
   );
 };
@@ -131,7 +180,7 @@ const ServiceCard = React.memo(({ service, onToggle, onPress, toggling, delay })
           <Feather
             name="scissors"
             size={18}
-            color={isActive ? COLORS.roseAccent : COLORS.grisMoyen}
+            color={isActive ? COLORS.primary : COLORS.textMuted}
           />
         </View>
 
@@ -150,18 +199,18 @@ const ServiceCard = React.memo(({ service, onToggle, onPress, toggling, delay })
 
           <View style={styles.serviceDetails}>
             <View style={styles.serviceDetailItem}>
-              <Feather name="clock" size={12} color={COLORS.grisMoyen} />
+              <Feather name="clock" size={12} color={COLORS.textMuted} />
               <Text style={styles.serviceDetailText}>{formatDuration(service.duration)}</Text>
             </View>
             <View style={styles.serviceDetailDot} />
             <View style={styles.serviceDetailItem}>
-              <Feather name="tag" size={12} color={COLORS.grisMoyen} />
+              <Feather name="tag" size={12} color={COLORS.textMuted} />
               <Text style={styles.serviceDetailText}>{formatPrice(service.price)}</Text>
             </View>
           </View>
 
           <View style={styles.priceNote}>
-            <Feather name="lock" size={10} color={COLORS.grisMoyen} />
+            <Feather name="lock" size={10} color={COLORS.textMuted} />
             <Text style={styles.priceNoteText}>Fixé par le salon</Text>
           </View>
         </View>
@@ -171,9 +220,9 @@ const ServiceCard = React.memo(({ service, onToggle, onPress, toggling, delay })
           <Switch
             value={isActive}
             onValueChange={(value) => onToggle(service, value)}
-            trackColor={{ false: COLORS.grisLight, true: COLORS.greenLight }}
-            thumbColor={isActive ? COLORS.green : COLORS.grisMoyen}
-            ios_backgroundColor={COLORS.grisLight}
+            trackColor={{ false: COLORS.border, true: COLORS.successLight }}
+            thumbColor={isActive ? COLORS.success : COLORS.textMuted}
+            ios_backgroundColor={COLORS.border}
             disabled={toggling}
             style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
           />
@@ -366,7 +415,7 @@ const BarberServicesScreen = ({ navigation }) => {
   // ═══════════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ───────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -379,7 +428,7 @@ const BarberServicesScreen = ({ navigation }) => {
             }}
             activeOpacity={0.7}
           >
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
@@ -401,7 +450,7 @@ const BarberServicesScreen = ({ navigation }) => {
       {/* ── INFO BANNER ──────────────────────────────────── */}
       <Animatable.View animation="fadeIn" delay={100} duration={300} useNativeDriver>
         <View style={styles.infoBanner}>
-          <Feather name="info" size={15} color={COLORS.blue} />
+          <Feather name="info" size={15} color={COLORS.info} />
           <Text style={styles.infoBannerText}>Les prix et durées sont définis par le salon{salonName ? ` "${salonName}"` : ''}</Text>
         </View>
       </Animatable.View>
@@ -410,17 +459,17 @@ const BarberServicesScreen = ({ navigation }) => {
       {!loading && (
         <Animatable.View animation="fadeIn" delay={150} duration={300} useNativeDriver>
           <View style={styles.statsRow}>
-            <View style={[styles.statBadge, { backgroundColor: COLORS.grisUltraLight }]}>
-              <Feather name="list" size={13} color={COLORS.grisMoyen} />
-              <Text style={[styles.statBadgeText, { color: COLORS.grisMoyen }]}>{stats.total} services</Text>
+            <View style={[styles.statBadge, { backgroundColor: COLORS.surfaceLight }]}>
+              <Feather name="list" size={13} color={COLORS.textMuted} />
+              <Text style={[styles.statBadgeText, { color: COLORS.textMuted }]}>{stats.total} services</Text>
             </View>
-            <View style={[styles.statBadge, { backgroundColor: COLORS.greenLight }]}>
-              <Feather name="check-circle" size={13} color={COLORS.green} />
-              <Text style={[styles.statBadgeText, { color: COLORS.green }]}>{stats.active} actifs</Text>
+            <View style={[styles.statBadge, { backgroundColor: COLORS.successLight }]}>
+              <Feather name="check-circle" size={13} color={COLORS.success} />
+              <Text style={[styles.statBadgeText, { color: COLORS.success }]}>{stats.active} actifs</Text>
             </View>
-            <View style={[styles.statBadge, { backgroundColor: COLORS.grisUltraLight }]}>
-              <Feather name="x-circle" size={13} color={COLORS.grisMoyen} />
-              <Text style={[styles.statBadgeText, { color: COLORS.grisMoyen }]}>{stats.inactive} inactifs</Text>
+            <View style={[styles.statBadge, { backgroundColor: COLORS.surfaceLight }]}>
+              <Feather name="x-circle" size={13} color={COLORS.textMuted} />
+              <Text style={[styles.statBadgeText, { color: COLORS.textMuted }]}>{stats.inactive} inactifs</Text>
             </View>
           </View>
         </Animatable.View>
@@ -438,8 +487,8 @@ const BarberServicesScreen = ({ navigation }) => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={COLORS.roseAccent}
-              colors={[COLORS.roseAccent]}
+              tintColor={COLORS.primary}
+              colors={[COLORS.primary]}
             />
           }
         >
@@ -447,7 +496,7 @@ const BarberServicesScreen = ({ navigation }) => {
           {error && (
             <Animatable.View animation="fadeIn" duration={300} useNativeDriver>
               <View style={styles.errorBanner}>
-                <Feather name="alert-circle" size={15} color={COLORS.red} />
+                <Feather name="alert-circle" size={15} color={COLORS.error} />
                 <Text style={styles.errorBannerText}>{error}</Text>
               </View>
             </Animatable.View>
@@ -458,7 +507,7 @@ const BarberServicesScreen = ({ navigation }) => {
             <Animatable.View animation="fadeIn" delay={200} duration={400} useNativeDriver>
               <View style={styles.emptyState}>
                 <View style={styles.emptyIconCircle}>
-                  <Feather name="scissors" size={36} color={COLORS.grisMoyen} />
+                  <Feather name="scissors" size={36} color={COLORS.textMuted} />
                 </View>
                 <Text style={styles.emptyTitle}>Aucun service disponible</Text>
                 <Text style={styles.emptySubtitle}>
@@ -473,7 +522,7 @@ const BarberServicesScreen = ({ navigation }) => {
               {stats.active > 0 && (
                 <Animatable.View animation="fadeIn" delay={200} duration={300} useNativeDriver>
                   <Text style={styles.sectionHeader}>
-                    <Feather name="check-circle" size={14} color={COLORS.green} /> Mes services actifs ({stats.active})
+                    <Feather name="check-circle" size={14} color={COLORS.success} /> Mes services actifs ({stats.active})
                   </Text>
                 </Animatable.View>
               )}
@@ -495,7 +544,7 @@ const BarberServicesScreen = ({ navigation }) => {
               {stats.inactive > 0 && (
                 <Animatable.View animation="fadeIn" delay={300 + stats.active * 50} duration={300} useNativeDriver>
                   <Text style={[styles.sectionHeader, { marginTop: 20 }]}>
-                    <Feather name="list" size={14} color={COLORS.grisMoyen} /> Autres services du salon ({stats.inactive})
+                    <Feather name="list" size={14} color={COLORS.textMuted} /> Autres services du salon ({stats.inactive})
                   </Text>
                 </Animatable.View>
               )}
@@ -546,13 +595,13 @@ const BarberServicesScreen = ({ navigation }) => {
                       <Feather
                         name="scissors"
                         size={24}
-                        color={detailModal.selected ? COLORS.roseAccent : COLORS.grisMoyen}
+                        color={detailModal.selected ? COLORS.primary : COLORS.textMuted}
                       />
                     </View>
                     <Text style={styles.modalTitle}>{detailModal.name}</Text>
                     {detailModal.selected && (
                       <View style={styles.modalActiveBadge}>
-                        <Feather name="check" size={12} color={COLORS.green} />
+                        <Feather name="check" size={12} color={COLORS.success} />
                         <Text style={styles.modalActiveBadgeText}>Vous proposez ce service</Text>
                       </View>
                     )}
@@ -567,7 +616,7 @@ const BarberServicesScreen = ({ navigation }) => {
                   <View style={styles.modalInfoSection}>
                     <View style={styles.modalInfoRow}>
                       <View style={styles.modalInfoIcon}>
-                        <Feather name="clock" size={16} color={COLORS.orange} />
+                        <Feather name="clock" size={16} color={COLORS.warning} />
                       </View>
                       <View style={styles.modalInfoContent}>
                         <Text style={styles.modalInfoLabel}>Durée</Text>
@@ -579,7 +628,7 @@ const BarberServicesScreen = ({ navigation }) => {
 
                     <View style={styles.modalInfoRow}>
                       <View style={styles.modalInfoIcon}>
-                        <Feather name="tag" size={16} color={COLORS.roseAccent} />
+                        <Feather name="tag" size={16} color={COLORS.primary} />
                       </View>
                       <View style={styles.modalInfoContent}>
                         <Text style={styles.modalInfoLabel}>Prix</Text>
@@ -590,7 +639,7 @@ const BarberServicesScreen = ({ navigation }) => {
 
                   {/* Salon note */}
                   <View style={styles.modalNote}>
-                    <Feather name="lock" size={13} color={COLORS.grisMoyen} />
+                    <Feather name="lock" size={13} color={COLORS.textMuted} />
                     <Text style={styles.modalNoteText}>
                       Les prix et durées sont gérés par le salon
                     </Text>
@@ -607,9 +656,9 @@ const BarberServicesScreen = ({ navigation }) => {
                         handleToggle(detailModal, value);
                         setDetailModal((prev) => prev ? { ...prev, selected: value } : null);
                       }}
-                      trackColor={{ false: COLORS.grisLight, true: COLORS.greenLight }}
-                      thumbColor={detailModal.selected ? COLORS.green : COLORS.grisMoyen}
-                      ios_backgroundColor={COLORS.grisLight}
+                      trackColor={{ false: COLORS.border, true: COLORS.successLight }}
+                      thumbColor={detailModal.selected ? COLORS.success : COLORS.textMuted}
+                      ios_backgroundColor={COLORS.border}
                     />
                   </View>
 
@@ -647,15 +696,15 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 56 : 40,
     paddingHorizontal: 16,
     paddingBottom: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -666,19 +715,19 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   saveBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -695,7 +744,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: COLORS.blueLight,
+    backgroundColor: COLORS.infoLight,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#C8E3F8',
@@ -704,7 +753,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.blue,
+    color: COLORS.info,
     lineHeight: 17,
   },
 
@@ -717,14 +766,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     borderRadius: 12,
   },
   errorBannerText: {
     flex: 1,
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.red,
+    color: COLORS.error,
   },
 
   // ── Stats ─────────────────────────────────────────────
@@ -762,7 +811,7 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginHorizontal: 20,
     marginBottom: 10,
     letterSpacing: -0.2,
@@ -777,11 +826,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 16,
     marginBottom: 10,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.03,
@@ -789,7 +838,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   serviceCardActive: {
-    borderColor: COLORS.greenBorder,
+    borderColor: COLORS.successBorder,
     backgroundColor: '#FAFFF8',
   },
   serviceIcon: {
@@ -801,10 +850,10 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   serviceIconActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   serviceIconInactive: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   serviceContent: {
     flex: 1,
@@ -818,7 +867,7 @@ const styles = StyleSheet.create({
   serviceName: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     flex: 1,
   },
   serviceNameActive: {
@@ -828,12 +877,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
   },
   activeBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.green,
+    color: COLORS.success,
   },
   serviceDetails: {
     flexDirection: 'row',
@@ -847,14 +896,14 @@ const styles = StyleSheet.create({
   },
   serviceDetailText: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   serviceDetailDot: {
     width: 3,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginHorizontal: 8,
   },
   priceNote: {
@@ -864,7 +913,7 @@ const styles = StyleSheet.create({
   },
   priceNoteText: {
     fontSize: 10,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontStyle: 'italic',
   },
   toggleWrap: {
@@ -881,7 +930,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 26,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 18,
@@ -889,12 +938,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 21,
   },
@@ -906,7 +955,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
@@ -915,7 +964,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 8,
@@ -934,15 +983,15 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalIconActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   modalIconInactive: {
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 6,
   },
   modalActiveBadge: {
@@ -952,16 +1001,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
-    backgroundColor: COLORS.greenLight,
+    backgroundColor: COLORS.successLight,
   },
   modalActiveBadgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.green,
+    color: COLORS.success,
   },
   modalDescription: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     lineHeight: 21,
     textAlign: 'center',
     marginHorizontal: 24,
@@ -969,7 +1018,7 @@ const styles = StyleSheet.create({
   },
   modalInfoSection: {
     marginHorizontal: 24,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
@@ -983,7 +1032,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -992,18 +1041,18 @@ const styles = StyleSheet.create({
   },
   modalInfoLabel: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   modalInfoValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginTop: 1,
   },
   modalInfoDivider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginVertical: 12,
   },
   modalNote: {
@@ -1014,13 +1063,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 10,
   },
   modalNoteText: {
     flex: 1,
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontStyle: 'italic',
   },
   modalToggleRow: {
@@ -1030,21 +1079,21 @@ const styles = StyleSheet.create({
     marginHorizontal: 24,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 14,
     marginBottom: 16,
   },
   modalToggleLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   modalCloseBtn: {
     alignItems: 'center',
     marginHorizontal: 24,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: COLORS.grisFonce,
+    backgroundColor: COLORS.text,
   },
   modalCloseBtnText: {
     fontSize: 15,
@@ -1061,7 +1110,7 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,

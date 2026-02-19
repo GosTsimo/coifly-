@@ -29,23 +29,73 @@ const PHOTO_WIDTH = SCREEN_WIDTH * 0.7;
 const PHOTO_HEIGHT = 200;
 
 const COLORS = {
-  background: '#F8F8FA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  grisFonce: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  green: '#2ECC71',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ── Données test ─────────────────────────────────────────────
@@ -87,7 +137,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
 
   return (
     <Animated.View
-      style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]}
+      style={[{ width, height, borderRadius, backgroundColor: COLORS.border, opacity }, style]}
     />
   );
 };
@@ -130,7 +180,7 @@ const Toast = ({ visible, message, type = 'success' }) => {
     }
   }, [visible]);
 
-  const bgColor = type === 'success' ? COLORS.green : type === 'error' ? COLORS.red : COLORS.orange;
+  const bgColor = type === 'success' ? COLORS.success : type === 'error' ? COLORS.error : COLORS.warning;
   const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'x-circle' : 'alert-circle';
 
   return (
@@ -164,7 +214,7 @@ const PhotoCard = ({ photo, index, onAdd, onRemove }) => {
         ) : (
           <View style={styles.photoPlaceholder}>
             <View style={styles.photoPlaceholderIcon}>
-              <Feather name="image" size={28} color={COLORS.grisMoyen} />
+              <Feather name="image" size={28} color={COLORS.textMuted} />
             </View>
             <Text style={styles.photoPlaceholderText}>{photo.placeholder}</Text>
           </View>
@@ -199,7 +249,7 @@ const SectionCard = ({ title, icon, children, onEdit, delay = 0, editable = true
       <View style={styles.sectionHeader}>
         <View style={styles.sectionTitleRow}>
           <View style={styles.sectionIconWrap}>
-            <Feather name={icon} size={16} color={COLORS.roseAccent} />
+            <Feather name={icon} size={16} color={COLORS.primary} />
           </View>
           <Text style={styles.sectionTitle}>{title}</Text>
         </View>
@@ -209,7 +259,7 @@ const SectionCard = ({ title, icon, children, onEdit, delay = 0, editable = true
             onPress={onEdit}
             activeOpacity={0.7}
           >
-            <Feather name="edit-2" size={14} color={COLORS.roseAccent} />
+            <Feather name="edit-2" size={14} color={COLORS.primary} />
             <Text style={styles.sectionEditText}>Modifier</Text>
           </TouchableOpacity>
         )}
@@ -224,7 +274,7 @@ const SectionCard = ({ title, icon, children, onEdit, delay = 0, editable = true
 // ═══════════════════════════════════════════════════════════════
 const InfoRow = ({ icon, label, value }) => (
   <View style={styles.infoRow}>
-    <Feather name={icon} size={15} color={COLORS.grisMoyen} />
+    <Feather name={icon} size={15} color={COLORS.textMuted} />
     <View style={styles.infoContent}>
       <Text style={styles.infoLabel}>{label}</Text>
       <Text style={styles.infoValue} numberOfLines={2}>{value || '—'}</Text>
@@ -260,7 +310,7 @@ const EditModal = ({ visible, title, fields, values, onSave, onClose }) => {
           <View style={styles.editModalHeader}>
             <Text style={styles.editModalTitle}>{title}</Text>
             <TouchableOpacity onPress={onClose} style={styles.editModalCloseBtn} activeOpacity={0.7}>
-              <Feather name="x" size={20} color={COLORS.grisMoyen} />
+              <Feather name="x" size={20} color={COLORS.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -277,7 +327,7 @@ const EditModal = ({ visible, title, fields, values, onSave, onClose }) => {
                   value={formValues[field.key] || ''}
                   onChangeText={(val) => handleChange(field.key, val)}
                   placeholder={field.placeholder || ''}
-                  placeholderTextColor={COLORS.grisMoyen}
+                  placeholderTextColor={COLORS.textMuted}
                   multiline={field.multiline}
                   numberOfLines={field.multiline ? 3 : 1}
                   keyboardType={field.keyboardType || 'default'}
@@ -332,7 +382,7 @@ const MapPlaceholder = ({ lat, lng, address, city, onChangeLocation }) => (
 
       {/* Coordinates badge */}
       <View style={styles.mapCoordsBadge}>
-        <Feather name="navigation" size={10} color={COLORS.grisMoyen} />
+        <Feather name="navigation" size={10} color={COLORS.textMuted} />
         <Text style={styles.mapCoordsText}>{lat.toFixed(3)}, {lng.toFixed(3)}</Text>
       </View>
     </View>
@@ -340,7 +390,7 @@ const MapPlaceholder = ({ lat, lng, address, city, onChangeLocation }) => (
     {/* Address bar */}
     <View style={styles.mapAddressBar}>
       <View style={styles.mapAddressInfo}>
-        <Feather name="map-pin" size={14} color={COLORS.roseAccent} />
+        <Feather name="map-pin" size={14} color={COLORS.primary} />
         <View>
           <Text style={styles.mapAddressText}>{address}</Text>
           <Text style={styles.mapCityText}>{city}</Text>
@@ -351,7 +401,7 @@ const MapPlaceholder = ({ lat, lng, address, city, onChangeLocation }) => (
         onPress={onChangeLocation}
         activeOpacity={0.7}
       >
-        <Feather name="edit-2" size={13} color={COLORS.roseAccent} />
+        <Feather name="edit-2" size={13} color={COLORS.primary} />
         <Text style={styles.mapChangeBtnText}>Modifier</Text>
       </TouchableOpacity>
     </View>
@@ -369,7 +419,7 @@ const MapPlaceholder = ({ lat, lng, address, city, onChangeLocation }) => (
         }}
         activeOpacity={0.7}
       >
-        <Feather name="crosshair" size={14} color={COLORS.blue} />
+        <Feather name="crosshair" size={14} color={COLORS.info} />
         <Text style={styles.mapActionText}>Ma position</Text>
       </TouchableOpacity>
       <TouchableOpacity
@@ -380,7 +430,7 @@ const MapPlaceholder = ({ lat, lng, address, city, onChangeLocation }) => (
         }}
         activeOpacity={0.7}
       >
-        <Feather name="search" size={14} color={COLORS.blue} />
+        <Feather name="search" size={14} color={COLORS.info} />
         <Text style={styles.mapActionText}>Rechercher</Text>
       </TouchableOpacity>
     </View>
@@ -573,7 +623,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <DetailsSkeleton />
       </View>
     );
@@ -581,7 +631,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -592,16 +642,16 @@ const SalonDetailsScreen = ({ navigation, route }) => {
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
             >
-              <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+              <Feather name="arrow-left" size={22} color={COLORS.text} />
             </TouchableOpacity>
             <View>
               <Text style={styles.headerTitle}>Mon salon</Text>
               <Text style={styles.headerSubtitle}>Gérez votre établissement</Text>
             </View>
           </View>
-          <View style={[styles.statusBadge, { backgroundColor: salon?.isOpen ? COLORS.greenLight : COLORS.redLight }]}>
-            <View style={[styles.statusDot, { backgroundColor: salon?.isOpen ? COLORS.green : COLORS.red }]} />
-            <Text style={[styles.statusText, { color: salon?.isOpen ? COLORS.green : COLORS.red }]}>
+          <View style={[styles.statusBadge, { backgroundColor: salon?.isOpen ? COLORS.successLight : COLORS.errorLight }]}>
+            <View style={[styles.statusDot, { backgroundColor: salon?.isOpen ? COLORS.success : COLORS.error }]} />
+            <Text style={[styles.statusText, { color: salon?.isOpen ? COLORS.success : COLORS.error }]}>
               {salon?.isOpen ? 'Ouvert' : 'Fermé'}
             </Text>
           </View>
@@ -615,7 +665,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
         contentContainerStyle={styles.bodyContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.roseAccent} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
         }
       >
         {/* ── SALON HERO ─────────────────────────────────── */}
@@ -627,7 +677,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
             <View style={styles.heroInfo}>
               <Text style={styles.heroName}>{salon?.name || 'Salon'}</Text>
               <View style={styles.heroLocationRow}>
-                <Feather name="map-pin" size={13} color={COLORS.grisMoyen} />
+                <Feather name="map-pin" size={13} color={COLORS.textMuted} />
                 <Text style={styles.heroLocation}>{salon?.address}, {salon?.city}</Text>
               </View>
               <Text style={styles.heroDesc} numberOfLines={2}>{salon?.description || ''}</Text>
@@ -665,7 +715,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
                   activeOpacity={0.7}
                 >
                   <View style={styles.addPhotoInner}>
-                    <Feather name="plus" size={24} color={COLORS.roseAccent} />
+                    <Feather name="plus" size={24} color={COLORS.primary} />
                     <Text style={styles.addPhotoText}>Ajouter</Text>
                   </View>
                 </TouchableOpacity>
@@ -732,10 +782,10 @@ const SalonDetailsScreen = ({ navigation, route }) => {
                     <Text style={styles.scheduleTime}>{formatted.saturday}</Text>
                   </View>
                   <View style={styles.scheduleRow}>
-                    <View style={[styles.scheduleDayBadge, { backgroundColor: COLORS.redLight }]}>
-                      <Text style={[styles.scheduleDayText, { color: COLORS.red }]}>Dimanche</Text>
+                    <View style={[styles.scheduleDayBadge, { backgroundColor: COLORS.errorLight }]}>
+                      <Text style={[styles.scheduleDayText, { color: COLORS.error }]}>Dimanche</Text>
                     </View>
-                    <Text style={[styles.scheduleTime, { color: COLORS.red }]}>{formatted.sunday}</Text>
+                    <Text style={[styles.scheduleTime, { color: COLORS.error }]}>{formatted.sunday}</Text>
                   </View>
                 </>
               );
@@ -755,7 +805,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
               <>
                 {services.map((svc, idx) => (
                   <View key={svc.id || idx} style={styles.serviceTag}>
-                    <Feather name="check-circle" size={12} color={COLORS.roseAccent} />
+                    <Feather name="check-circle" size={12} color={COLORS.primary} />
                     <Text style={styles.serviceTagText}>{svc.name || svc}</Text>
                   </View>
                 ))}
@@ -778,7 +828,7 @@ const SalonDetailsScreen = ({ navigation, route }) => {
         <Animatable.View animation="slideInUp" duration={300} useNativeDriver style={styles.saveBarWrap}>
           <View style={styles.saveBar}>
             <View style={styles.saveBarInfo}>
-              <Feather name="alert-circle" size={16} color={COLORS.orange} />
+              <Feather name="alert-circle" size={16} color={COLORS.warning} />
               <Text style={styles.saveBarText}>Modifications non sauvegardées</Text>
             </View>
             <TouchableOpacity
@@ -844,9 +894,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 54,
     paddingBottom: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -857,20 +907,20 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   statusBadge: {
@@ -904,7 +954,7 @@ const styles = StyleSheet.create({
   heroSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 18,
     marginBottom: 16,
@@ -918,14 +968,14 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 18,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroAvatarText: {
     fontSize: 26,
     fontWeight: '800',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   heroInfo: {
     flex: 1,
@@ -934,7 +984,7 @@ const styles = StyleSheet.create({
   heroName: {
     fontSize: 18,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 3,
   },
   heroLocationRow: {
@@ -946,18 +996,18 @@ const styles = StyleSheet.create({
   heroLocation: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   heroDesc: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     lineHeight: 17,
   },
 
   // ── Section Card ───────────────────────────────────
   sectionCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 18,
     marginBottom: 12,
@@ -982,14 +1032,14 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   sectionEditBtn: {
     flexDirection: 'row',
@@ -998,12 +1048,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   sectionEditText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Photos ─────────────────────────────────────────
@@ -1016,7 +1066,7 @@ const styles = StyleSheet.create({
     height: 110,
     borderRadius: 14,
     overflow: 'hidden',
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     position: 'relative',
   },
   photoImage: {
@@ -1034,14 +1084,14 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   photoPlaceholderText: {
     fontSize: 10,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
   },
   photoRemoveBtn: {
@@ -1062,7 +1112,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1077,7 +1127,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: COLORS.roseAccent + '50',
+    borderColor: COLORS.primary + '50',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1088,7 +1138,7 @@ const styles = StyleSheet.create({
   addPhotoText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── Info rows ──────────────────────────────────────
@@ -1101,7 +1151,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisUltraLight,
+    borderBottomColor: COLORS.surfaceLight,
   },
   infoContent: {
     flex: 1,
@@ -1109,13 +1159,13 @@ const styles = StyleSheet.create({
   infoLabel: {
     fontSize: 11,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginBottom: 2,
   },
   infoValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
 
   // ── Map ────────────────────────────────────────────
@@ -1125,7 +1175,7 @@ const styles = StyleSheet.create({
   mapPlaceholder: {
     height: 160,
     borderRadius: 14,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1139,14 +1189,14 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: COLORS.grisLight + '80',
+    backgroundColor: COLORS.border + '80',
   },
   mapGridLineV: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     width: 1,
-    backgroundColor: COLORS.grisLight + '80',
+    backgroundColor: COLORS.border + '80',
   },
   mapPin: {
     alignItems: 'center',
@@ -1155,10 +1205,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.roseAccent,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -1181,18 +1231,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
   },
   mapCoordsText: {
     fontSize: 10,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   mapAddressBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1206,12 +1256,12 @@ const styles = StyleSheet.create({
   mapAddressText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   mapCityText: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   mapChangeBtn: {
@@ -1221,12 +1271,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   mapChangeBtnText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   mapActions: {
     flexDirection: 'row',
@@ -1240,12 +1290,12 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: COLORS.blueLight,
+    backgroundColor: COLORS.infoLight,
   },
   mapActionText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.blue,
+    color: COLORS.info,
   },
 
   // ── Schedule ───────────────────────────────────────
@@ -1261,17 +1311,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   scheduleDayText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   scheduleTime: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
 
   // ── Services ───────────────────────────────────────
@@ -1288,23 +1338,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.primaryLight,
   },
   serviceTagText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
   serviceCountBadge: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
   },
   serviceCountText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Save Bar ───────────────────────────────────────
@@ -1321,9 +1371,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     paddingBottom: 34,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopWidth: 1,
-    borderTopColor: COLORS.grisLight,
+    borderTopColor: COLORS.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.06,
@@ -1339,14 +1389,14 @@ const styles = StyleSheet.create({
   saveBarText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.orange,
+    color: COLORS.warning,
   },
   saveBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 12,
@@ -1374,13 +1424,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     alignSelf: 'center',
     marginTop: 12,
     marginBottom: 20,
   },
   editModalContent: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 24,
@@ -1396,13 +1446,13 @@ const styles = StyleSheet.create({
   editModalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   editModalCloseBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1415,19 +1465,19 @@ const styles = StyleSheet.create({
   editFieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginBottom: 8,
   },
   editFieldInput: {
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.grisFonce,
-    backgroundColor: COLORS.grisUltraLight,
+    color: COLORS.text,
+    backgroundColor: COLORS.surfaceLight,
   },
   editFieldMultiline: {
     minHeight: 80,
@@ -1438,7 +1488,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     paddingVertical: 14,
     borderRadius: 14,
     marginTop: 8,
