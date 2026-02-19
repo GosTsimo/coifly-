@@ -37,15 +37,73 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DEFAULT_SALON_IMAGE = 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800';
 
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
-  green: '#27AE60',
-  red: '#E74C3C',
-  gold: '#FFC107',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 const FILTERS = [
@@ -70,7 +128,7 @@ const FilterChip = ({ filter, isActive, onPress }) => (
     <MaterialIcons
       name={filter.icon}
       size={16}
-      color={isActive ? COLORS.white : COLORS.grisMoyen}
+      color={isActive ? COLORS.white : COLORS.textMuted}
     />
     <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
       {filter.label}
@@ -113,7 +171,7 @@ const SalonListCard = ({ salon, onPress, onFavoritePress }) => {
         {/* Badge ouvert/fermé */}
         <View style={[styles.salonBadge, salon.is_open ? styles.badgeOpen : styles.badgeClosed]}>
           <View style={salon.is_open ? styles.pulseGreen : styles.pulseRed} />
-          <Text style={[styles.salonBadgeText, !salon.is_open && { color: COLORS.red }]}>
+          <Text style={[styles.salonBadgeText, !salon.is_open && { color: COLORS.error }]}>
             {salon.is_open ? 'Ouvert' : 'Fermé'}
           </Text>
         </View>
@@ -132,7 +190,7 @@ const SalonListCard = ({ salon, onPress, onFavoritePress }) => {
               <MaterialIcons
                 name={salon.is_favorite ? 'favorite' : 'favorite-border'}
                 size={22}
-                color={salon.is_favorite ? '#FF4757' : COLORS.grisLight}
+                color={salon.is_favorite ? '#FF4757' : COLORS.border}
               />
             </TouchableOpacity>
           </Animatable.View>
@@ -140,11 +198,11 @@ const SalonListCard = ({ salon, onPress, onFavoritePress }) => {
 
         {/* Row 2: Rating + Avis */}
         <View style={styles.salonRatingRow}>
-          <MaterialIcons name="star" size={15} color={COLORS.gold} />
+          <MaterialIcons name="star" size={15} color={COLORS.primaryLight} />
           <Text style={styles.salonRating}>{salon.rating}</Text>
           <Text style={styles.salonReviews}>({salon.reviews_count})</Text>
           <View style={styles.chipDot} />
-          <MaterialIcons name="place" size={14} color={COLORS.grisMoyen} />
+          <MaterialIcons name="place" size={14} color={COLORS.textMuted} />
           <Text style={styles.salonDistance}>{salon.distance}</Text>
         </View>
 
@@ -594,8 +652,8 @@ const SalonSearchScreen = ({ navigation }) => {
       <View style={styles.mapContainer}>
         {isLoading || loadingLocation ? (
           <View style={[styles.mapReal, { alignItems: 'center', justifyContent: 'center' }]}>
-            <ActivityIndicator size="large" color={COLORS.rosePastel} />
-            <Text style={{ marginTop: 8, color: COLORS.grisMoyen, fontSize: 14, fontWeight: '500' }}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={{ marginTop: 8, color: COLORS.textMuted, fontSize: 14, fontWeight: '500' }}>
               {loadingLocation ? '📍 Localisation en cours...' : 'Chargement de la carte...'}
             </Text>
           </View>
@@ -627,7 +685,7 @@ const SalonSearchScreen = ({ navigation }) => {
                     style={styles.userMarkerPulse}
                   />
                   <View style={styles.userMarkerDot}>
-                    <MaterialIcons name="person-pin-circle" size={32} color={COLORS.rosePastel} />
+                    <MaterialIcons name="person-pin-circle" size={32} color={COLORS.primary} />
                   </View>
                 </View>
               </Marker>
@@ -685,7 +743,7 @@ const SalonSearchScreen = ({ navigation }) => {
           activeOpacity={0.8}
         >
           <Animatable.View animation="pulse" iterationCount="infinite" duration={2000}>
-            <MaterialIcons name="my-location" size={24} color={COLORS.roseFonce} />
+            <MaterialIcons name="my-location" size={24} color={COLORS.primaryDark} />
           </Animatable.View>
         </TouchableOpacity>
       )}
@@ -709,7 +767,7 @@ const SalonSearchScreen = ({ navigation }) => {
               onPress={() => setViewMode('list')}
               activeOpacity={0.8}
             >
-              <MaterialIcons name="list" size={20} color={COLORS.roseFonce} />
+              <MaterialIcons name="list" size={20} color={COLORS.primaryDark} />
             </TouchableOpacity>
           </View>
         </View>
@@ -735,12 +793,12 @@ const SalonSearchScreen = ({ navigation }) => {
       return (
         <View style={styles.emptyContainer}>
           <View style={[styles.emptyIconWrapper, { backgroundColor: '#FDEDEC' }]}>
-            <MaterialIcons name="error-outline" size={56} color={COLORS.red} />
+            <MaterialIcons name="error-outline" size={56} color={COLORS.error} />
           </View>
-          <Text style={[styles.emptyTitle, { color: COLORS.red }]}>Erreur de chargement</Text>
+          <Text style={[styles.emptyTitle, { color: COLORS.error }]}>Erreur de chargement</Text>
           <Text style={styles.emptyText}>{error}</Text>
           <TouchableOpacity
-            style={[styles.emptyClearBtn, { backgroundColor: COLORS.red }]}
+            style={[styles.emptyClearBtn, { backgroundColor: COLORS.error }]}
             onPress={onRefresh}
           >
             <Text style={styles.emptyClearBtnText}>Réessayer</Text>
@@ -752,7 +810,7 @@ const SalonSearchScreen = ({ navigation }) => {
     // Empty state normal
     return (
       <View style={styles.emptyContainer}>
-        <MaterialIcons name="search-off" size={56} color={COLORS.grisLight} />
+        <MaterialIcons name="search-off" size={56} color={COLORS.border} />
         <Text style={styles.emptyTitle}>Aucun salon trouvé</Text>
         <Text style={styles.emptyText}>
           Essayez de modifier vos critères de recherche
@@ -794,7 +852,7 @@ const SalonSearchScreen = ({ navigation }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER FIXE ──────────────────────── */}
       <View style={styles.header}>
@@ -804,16 +862,16 @@ const SalonSearchScreen = ({ navigation }) => {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <MaterialIcons name="arrow-back" size={24} color={COLORS.grisFonce} />
+            <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
 
           <View style={styles.searchBar}>
-            <MaterialIcons name="search" size={20} color={COLORS.grisMoyen} />
+            <MaterialIcons name="search" size={20} color={COLORS.textMuted} />
             <TextInput
               ref={searchInputRef}
               style={styles.searchInput}
               placeholder="Rechercher un salon ou service"
-              placeholderTextColor={COLORS.grisMoyen}
+              placeholderTextColor={COLORS.textMuted}
               value={searchQuery}
               onChangeText={handleSearchChange}
               returnKeyType="search"
@@ -821,7 +879,7 @@ const SalonSearchScreen = ({ navigation }) => {
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={handleClearSearch}>
-                <MaterialIcons name="close" size={18} color={COLORS.grisMoyen} />
+                <MaterialIcons name="close" size={18} color={COLORS.textMuted} />
               </TouchableOpacity>
             )}
           </View>
@@ -854,7 +912,7 @@ const SalonSearchScreen = ({ navigation }) => {
               <MaterialIcons
                 name="view-list"
                 size={18}
-                color={viewMode === 'list' ? COLORS.white : COLORS.grisMoyen}
+                color={viewMode === 'list' ? COLORS.white : COLORS.textMuted}
               />
               <Text style={[styles.toggleText, viewMode === 'list' && styles.toggleTextActive]}>
                 Liste
@@ -867,7 +925,7 @@ const SalonSearchScreen = ({ navigation }) => {
               <MaterialIcons
                 name="map"
                 size={18}
-                color={viewMode === 'map' ? COLORS.white : COLORS.grisMoyen}
+                color={viewMode === 'map' ? COLORS.white : COLORS.textMuted}
               />
               <Text style={[styles.toggleText, viewMode === 'map' && styles.toggleTextActive]}>
                 Carte
@@ -892,8 +950,8 @@ const SalonSearchScreen = ({ navigation }) => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[COLORS.rosePastel]}
-              tintColor={COLORS.rosePastel}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
           }
           keyboardShouldPersistTaps="handled"
@@ -912,16 +970,16 @@ const SalonSearchScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
   },
 
   // ── Header ────────────────────────────
   header: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
     paddingTop: 48,
     paddingBottom: 4,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
     elevation: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -947,7 +1005,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: 44,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     gap: 8,
@@ -955,7 +1013,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 15,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     fontWeight: '500',
     paddingVertical: 0,
   },
@@ -974,18 +1032,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   filterChipActive: {
-    backgroundColor: COLORS.rosePastel,
-    borderColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   filterChipTextActive: {
     color: COLORS.white,
@@ -998,7 +1056,7 @@ const styles = StyleSheet.create({
   },
   toggleContainer: {
     flexDirection: 'row',
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     borderRadius: 12,
     padding: 3,
   },
@@ -1011,9 +1069,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   toggleBtnActive: {
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     elevation: 2,
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.2,
     shadowRadius: 3,
@@ -1021,7 +1079,7 @@ const styles = StyleSheet.create({
   toggleText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   toggleTextActive: {
     color: COLORS.white,
@@ -1040,18 +1098,18 @@ const styles = StyleSheet.create({
   resultsCount: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Salon Card ────────────────────────
   salonCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     marginBottom: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
@@ -1066,7 +1124,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 110,
     borderRadius: 12,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   salonBadge: {
     position: 'absolute',
@@ -1085,7 +1143,7 @@ const styles = StyleSheet.create({
   salonBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: COLORS.green,
+    color: COLORS.success,
     textTransform: 'uppercase',
     letterSpacing: 0.3,
   },
@@ -1093,13 +1151,13 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
   },
   pulseRed: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: COLORS.red,
+    backgroundColor: COLORS.error,
   },
   salonInfo: {
     flex: 1,
@@ -1115,7 +1173,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginRight: 8,
   },
   salonRatingRow: {
@@ -1127,28 +1185,28 @@ const styles = StyleSheet.create({
   salonRating: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   salonReviews: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   chipDot: {
     width: 3,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: COLORS.grisMoyen,
+    backgroundColor: COLORS.textMuted,
     marginHorizontal: 4,
   },
   salonDistance: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   salonAddress: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '400',
     marginBottom: 6,
   },
@@ -1158,13 +1216,13 @@ const styles = StyleSheet.create({
   },
   salonPriceLabel: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '400',
   },
   salonPrice: {
     fontSize: 15,
     fontWeight: '800',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
 
   // ── Skeleton ──────────────────────────
@@ -1173,15 +1231,15 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
     borderRadius: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   skeletonImage: {
     width: 100,
     height: 110,
     borderRadius: 12,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginRight: 14,
   },
   skeletonInfo: {
@@ -1191,7 +1249,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 14,
     borderRadius: 7,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
 
   // ── Empty State ───────────────────────
@@ -1206,12 +1264,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginTop: 8,
   },
   emptyText: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -1220,7 +1278,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
   },
   emptyClearBtnText: {
     fontSize: 14,
@@ -1259,7 +1317,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     opacity: 0.3,
   },
   userMarkerDot: {
@@ -1275,7 +1333,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 5,
@@ -1284,7 +1342,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     borderWidth: 2,
-    borderColor: COLORS.rosePastel,
+    borderColor: COLORS.primary,
   },
   
   // Marqueurs salons
@@ -1296,13 +1354,13 @@ const styles = StyleSheet.create({
     width: 45,
     height: 45,
     borderRadius: 22.5,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
     borderColor: COLORS.white,
     elevation: 5,
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primaryDark,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,
@@ -1314,7 +1372,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingTop: 16,
@@ -1338,12 +1396,12 @@ const styles = StyleSheet.create({
   mapBottomSheetTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 2,
   },
   mapBottomSheetSubtitle: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     fontWeight: '500',
   },
   mapSwitchBtnSmall: {

@@ -192,17 +192,17 @@ export default function SalonSettingsScreen({ navigation }) {
           Alert.alert('Aide', 'Le centre d\'aide sera disponible prochainement.');
           break;
         case 'contact_support':
-          Alert.alert('Support', 'Envoyez un email à support@beautybooking.ma');
+          Alert.alert('Support', 'Envoyez un email à support@coifly.ma');
           break;
         case 'faq':
           Alert.alert('FAQ', 'La FAQ sera disponible prochainement.');
           break;
         // Légal
         case 'terms':
-          Alert.alert('Conditions', 'Conditions générales d\'utilisation BeautyBooking.');
+          Alert.alert('Conditions', 'Conditions générales d\'utilisation coifly.');
           break;
         case 'privacy':
-          Alert.alert('Confidentialité', 'Politique de confidentialité BeautyBooking.');
+          Alert.alert('Confidentialité', 'Politique de confidentialité coifly.');
           break;
         default:
           break;
@@ -509,7 +509,7 @@ export default function SalonSettingsScreen({ navigation }) {
 
           {/* ── VERSION ────────────────────────────────── */}
           <Animatable.View animation="fadeIn" duration={400} delay={700}>
-            <Text style={styles.versionText}>BeautyBooking v1.0.0</Text>
+            <Text style={styles.versionText}>coifly v1.0.0</Text>
           </Animatable.View>
 
           {/* Spacer pour le bouton sticky */}

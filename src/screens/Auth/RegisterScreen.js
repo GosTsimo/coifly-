@@ -17,14 +17,73 @@ import {
 } from '../../utils/validators';
 
 const colors = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisClair: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
-  rouge: '#D32F2F',
-  vert: '#388E3C',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 const RegisterScreen = ({ navigation }) => {
@@ -147,7 +206,7 @@ const RegisterScreen = ({ navigation }) => {
           <View style={styles.header}>
             <Text style={styles.title}>Créer un compte</Text>
             <Text style={styles.subtitle}>
-              Rejoignez BeautyBooking pour réserver vos services beauté
+              Rejoignez coifly pour réserver vos services beauté
             </Text>
           </View>
 
@@ -159,7 +218,7 @@ const RegisterScreen = ({ navigation }) => {
               <TextInput
                 style={[styles.input, formErrors.name && styles.inputError]}
                 placeholder="Jean Dupont"
-                placeholderTextColor={colors.grisMoyen}
+                placeholderTextColor={colors.textMuted}
                 value={fullName}
                 onChangeText={setFullName}
                 editable={!loading}
@@ -176,7 +235,7 @@ const RegisterScreen = ({ navigation }) => {
               <TextInput
                 style={[styles.input, formErrors.phone && styles.inputError]}
                 placeholder="+33 6 12 34 56 78"
-                placeholderTextColor={colors.grisMoyen}
+                placeholderTextColor={colors.textMuted}
                 keyboardType="phone-pad"
                 value={phoneNumber}
                 onChangeText={setPhoneNumber}
@@ -193,7 +252,7 @@ const RegisterScreen = ({ navigation }) => {
               <TextInput
                 style={[styles.input, formErrors.email && styles.inputError]}
                 placeholder="votre@email.com"
-                placeholderTextColor={colors.grisMoyen}
+                placeholderTextColor={colors.textMuted}
                 keyboardType="email-address"
                 value={email}
                 onChangeText={setEmail}
@@ -212,7 +271,7 @@ const RegisterScreen = ({ navigation }) => {
                 <TextInput
                   style={styles.passwordInput}
                   placeholder="••••••••"
-                  placeholderTextColor={colors.grisMoyen}
+                  placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
@@ -240,7 +299,7 @@ const RegisterScreen = ({ navigation }) => {
                 <TextInput
                   style={styles.passwordInput}
                   placeholder="••••••••"
-                  placeholderTextColor={colors.grisMoyen}
+                  placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
@@ -292,25 +351,25 @@ const RegisterScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   scrollView: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
   },
   contentContainer: {
     flexGrow: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.background,
     paddingHorizontal: 24,
     paddingVertical: 40,
   },
   errorAlert: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
     borderLeftWidth: 4,
-    borderLeftColor: colors.rouge,
+    borderLeftColor: colors.error,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 4,
@@ -318,7 +377,7 @@ const styles = StyleSheet.create({
   },
   errorAlertText: {
     fontSize: 14,
-    color: colors.rouge,
+    color: colors.error,
     fontWeight: '500',
   },
   header: {
@@ -328,12 +387,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: colors.grisFonce,
+    color: colors.white,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: colors.grisMoyen,
+    color: colors.textSecondary,
     lineHeight: 20,
   },
   form: {
@@ -345,43 +404,43 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.grisFonce,
+    color: colors.text,
     marginBottom: 8,
   },
   input: {
     width: '100%',
     height: 48,
     borderWidth: 1,
-    borderColor: colors.grisClair,
+    borderColor: colors.border,
     borderRadius: 8,
     paddingHorizontal: 16,
     fontSize: 16,
-    color: colors.grisFonce,
-    backgroundColor: colors.grisClair,
+    color: colors.text,
+    backgroundColor: colors.surface,
   },
   inputError: {
-    borderColor: colors.rouge,
+    borderColor: colors.error,
     borderWidth: 1.5,
   },
   passwordInputWrapper: {
     width: '100%',
     height: 48,
     borderWidth: 1,
-    borderColor: colors.grisClair,
+    borderColor: colors.border,
     borderRadius: 8,
-    backgroundColor: colors.grisClair,
+    backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
   },
   passwordInputWrapperError: {
-    borderColor: colors.rouge,
+    borderColor: colors.error,
     borderWidth: 1.5,
   },
   passwordInput: {
     flex: 1,
     fontSize: 16,
-    color: colors.grisFonce,
+    color: colors.text,
   },
   showPasswordButton: {
     paddingLeft: 8,
@@ -389,7 +448,7 @@ const styles = StyleSheet.create({
   inputWithIcon: {
     flex: 1,
     fontSize: 16,
-    color: colors.grisFonce,
+    color: colors.text,
     paddingHorizontal: 16,
   },
   eyeIcon: {
@@ -398,19 +457,19 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 12,
-    color: colors.rouge,
+    color: colors.error,
     marginTop: 6,
     fontWeight: '500',
   },
   button: {
     width: '100%',
     height: 56,
-    backgroundColor: colors.rosePastel,
+    backgroundColor: colors.primary,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 32,
-    shadowColor: colors.rosePastel,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
@@ -432,12 +491,12 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: colors.grisMoyen,
+    color: colors.textSecondary,
   },
   linkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: colors.rosePastel,
+    color: colors.primary,
   },
 });
 

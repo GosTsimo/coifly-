@@ -327,7 +327,7 @@ const SalonDetailScreen = ({ navigation, route }) => {
     if (!salon) return;
     try {
       await Share.share({
-        message: `Découvrez ${salon.name} sur BeautyBooking !\n${salon.address}\nNote: ${salon.rating}⭐`,
+        message: `Découvrez ${salon.name} sur coifly !\n${salon.address}\nNote: ${salon.rating}⭐`,
       });
     } catch (e) {
       console.log(e);

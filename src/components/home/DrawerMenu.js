@@ -13,14 +13,73 @@ import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { getCachedUserRoles } from '../../services/homeService';
 
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FDF5F5',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
-  red: '#E74C3C',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 /**
@@ -278,7 +337,7 @@ const DrawerMenu = ({
               onPress={() => handleSwitchRole('barber')}
               activeOpacity={0.8}
             >
-              <MaterialCommunityIcons name="scissors-cutting" size={18} color={COLORS.roseFonce} />
+              <MaterialCommunityIcons name="scissors-cutting" size={18} color={COLORS.primary} />
               <Text style={styles.roleSwitchBtnTextSecondary}>Barber/Coiffeur</Text>
             </TouchableOpacity>
           </View>
@@ -297,8 +356,8 @@ const DrawerMenu = ({
                 ]}
                 onPress={() => handleNavigate(item.id)}
               >
-                <MaterialIcons name={item.icon} size={24} color={index === 0 ? COLORS.roseFonce : COLORS.grisFonce} />
-                <Text style={[styles.menuLabel, index === 0 && { color: COLORS.roseFonce }]}>
+                <MaterialIcons name={item.icon} size={24} color={index === 0 ? COLORS.primary : COLORS.textMuted} />
+                <Text style={[styles.menuLabel, index === 0 && { color: COLORS.primary }]}>
                   {item.label}
                 </Text>
                 {item.badge && item.badge > 0 && (
@@ -344,7 +403,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '85%',
     maxWidth: 320,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     zIndex: 99,
     elevation: 5,
     shadowColor: '#000',
@@ -353,7 +412,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
   },
   drawerHeader: {
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 24,
     paddingVertical: 24,
     alignItems: 'center',
@@ -365,7 +424,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: COLORS.roseFonce,
+    backgroundColor: COLORS.primaryDark,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -397,17 +456,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   menuItemActive: {
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.card,
   },
   menuLabel: {
     fontSize: 16,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     fontWeight: '500',
     flex: 1,
     marginLeft: 16,
   },
   menuBadge: {
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -422,7 +481,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginVertical: 8,
   },
   logoutButton: {
@@ -436,7 +495,7 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     fontSize: 16,
-    color: COLORS.red,
+    color: COLORS.error,
     fontWeight: '600',
     marginLeft: 16,
   },
@@ -451,13 +510,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 12,
-    backgroundColor: COLORS.roseFonce,
+    backgroundColor: COLORS.primary,
     marginBottom: 10,
   },
   roleSwitchBtnSecondary: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surfaceLight,
     borderWidth: 1.5,
-    borderColor: COLORS.roseFonce,
+    borderColor: COLORS.primary,
     marginBottom: 0,
   },
   roleSwitchBtnText: {
@@ -469,7 +528,7 @@ const styles = StyleSheet.create({
   roleSwitchBtnTextSecondary: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.roseFonce,
+    color: COLORS.primary,
     marginLeft: 8,
   },
 });

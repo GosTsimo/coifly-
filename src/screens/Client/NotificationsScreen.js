@@ -21,21 +21,73 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  background: '#F5F5F5',
-  rosePastel: '#E8B4B4',
-  roseFonce: '#B33A3A',
-  roseAccent: '#E06E6E',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#333333',
-  green: '#27AE60',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  roseLight: '#FDF0F0',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -45,43 +97,43 @@ const NOTIFICATION_CONFIG = {
   booking_confirmed: {
     icon: 'check-circle',
     iconFamily: 'material',
-    color: COLORS.green,
-    bgColor: COLORS.greenLight,
+    color: COLORS.success,
+    bgColor: COLORS.successLight,
     label: 'Confirmation',
   },
   reminder: {
     icon: 'clock',
     iconFamily: 'feather',
-    color: COLORS.orange,
-    bgColor: COLORS.orangeLight,
+    color: COLORS.warning,
+    bgColor: COLORS.warningLight,
     label: 'Rappel',
   },
   cancelled: {
     icon: 'cancel',
     iconFamily: 'material',
-    color: COLORS.red,
-    bgColor: COLORS.redLight,
+    color: COLORS.error,
+    bgColor: COLORS.errorLight,
     label: 'Annulation',
   },
   review: {
     icon: 'star',
     iconFamily: 'feather',
-    color: COLORS.rosePastel,
-    bgColor: COLORS.roseLight,
+    color: COLORS.primary,
+    bgColor: COLORS.surfaceLight,
     label: 'Avis',
   },
   modified: {
     icon: 'edit-2',
     iconFamily: 'feather',
-    color: COLORS.orange,
-    bgColor: COLORS.orangeLight,
+    color: COLORS.warning,
+    bgColor: COLORS.warningLight,
     label: 'Modification',
   },
   new_booking: {
     icon: 'calendar',
     iconFamily: 'feather',
-    color: COLORS.roseAccent,
-    bgColor: COLORS.roseLight,
+    color: COLORS.primary,
+    bgColor: COLORS.surfaceLight,
     label: 'Nouvelle réservation',
   },
 };
@@ -341,7 +393,7 @@ const NotificationCard = ({ notification, onPress, onSwipeRead, index }) => {
           <MaterialIcons
             name="chevron-right"
             size={20}
-            color={COLORS.grisLight}
+            color={COLORS.border}
             style={styles.arrowIcon}
           />
         </TouchableOpacity>
@@ -356,7 +408,7 @@ const NotificationCard = ({ notification, onPress, onSwipeRead, index }) => {
 const EmptyState = () => (
   <Animatable.View animation="fadeIn" delay={200} duration={600} style={styles.emptyContainer}>
     <View style={styles.emptyIconCircle}>
-      <Feather name="bell-off" size={48} color={COLORS.grisLight} />
+      <Feather name="bell-off" size={48} color={COLORS.border} />
     </View>
     <Text style={styles.emptyTitle}>Aucune notification</Text>
     <Text style={styles.emptySubtitle}>
@@ -489,12 +541,12 @@ const NotificationsScreen = ({ navigation }) => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
         {/* Header skeleton */}
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Notifications</Text>
           <View style={{ width: 40 }} />
@@ -513,7 +565,7 @@ const NotificationsScreen = ({ navigation }) => {
   if (error && !loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
@@ -522,13 +574,13 @@ const NotificationsScreen = ({ navigation }) => {
               navigation.goBack();
             }}
           >
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Notifications</Text>
           <View style={{ width: 40 }} />
         </View>
         <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={60} color={COLORS.red} />
+          <MaterialIcons name="error-outline" size={60} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={loadNotifications}>
             <Text style={styles.retryBtnText}>Réessayer</Text>
@@ -541,7 +593,7 @@ const NotificationsScreen = ({ navigation }) => {
   // ── Main render ─────────────────────────────────────────
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -553,12 +605,12 @@ const NotificationsScreen = ({ navigation }) => {
               navigation.goBack();
             }}
           >
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
             <View style={styles.headerTitleRow}>
-              <Feather name="bell" size={20} color={COLORS.roseAccent} style={{ marginRight: 8 }} />
+              <Feather name="bell" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
               <Text style={styles.headerTitle}>Notifications</Text>
               {unreadCount > 0 && (
                 <View style={styles.headerBadge}>
@@ -574,7 +626,7 @@ const NotificationsScreen = ({ navigation }) => {
               style={styles.markAllButton}
               onPress={markAllAsRead}
             >
-              <Feather name="check-circle" size={20} color={COLORS.roseAccent} />
+              <Feather name="check-circle" size={20} color={COLORS.primary} />
             </TouchableOpacity>
           ) : (
             <View style={{ width: 40 }} />
@@ -586,7 +638,7 @@ const NotificationsScreen = ({ navigation }) => {
       {unreadCount > 0 && (
         <Animatable.View animation="fadeIn" delay={300} duration={400}>
           <TouchableOpacity style={styles.markAllBar} onPress={markAllAsRead}>
-            <Feather name="check-circle" size={16} color={COLORS.roseAccent} />
+            <Feather name="check-circle" size={16} color={COLORS.primary} />
             <Text style={styles.markAllBarText}>
               Tout marquer comme lu ({unreadCount})
             </Text>
@@ -608,8 +660,8 @@ const NotificationsScreen = ({ navigation }) => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[COLORS.roseAccent]}
-            tintColor={COLORS.roseAccent}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
         ListEmptyComponent={<EmptyState />}
@@ -626,7 +678,7 @@ const styles = StyleSheet.create({
   // ── Container ──────────────────────────────────────
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
 
   // ── Header ─────────────────────────────────────────
@@ -636,15 +688,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -659,16 +711,16 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: 0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   headerBadge: {
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -686,7 +738,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -697,15 +749,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
     gap: 6,
   },
   markAllBarText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
   },
 
   // ── List ───────────────────────────────────────────
@@ -726,7 +778,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     right: 0,
     left: 0,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -747,7 +799,7 @@ const styles = StyleSheet.create({
   notificationCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
     shadowColor: '#000',
@@ -794,7 +846,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     flex: 1,
   },
   cardTitleUnread: {
@@ -803,12 +855,12 @@ const styles = StyleSheet.create({
   },
   cardTime: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginLeft: 8,
   },
   cardMessage: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     lineHeight: 18,
     marginBottom: 6,
   },
@@ -842,7 +894,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
@@ -855,12 +907,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -874,7 +926,7 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 16,
   },
@@ -882,7 +934,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginRight: 12,
   },
   skeletonContent: {
@@ -893,19 +945,19 @@ const styles = StyleSheet.create({
     width: '50%',
     height: 14,
     borderRadius: 7,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   skeletonMessage: {
     width: '85%',
     height: 12,
     borderRadius: 6,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   skeletonTime: {
     width: '30%',
     height: 10,
     borderRadius: 5,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
 
   // ── Error state ────────────────────────────────────
@@ -918,7 +970,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginTop: 16,
     textAlign: 'center',
   },
@@ -926,7 +978,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingVertical: 12,
     paddingHorizontal: 32,
-    backgroundColor: COLORS.roseAccent,
+    backgroundColor: COLORS.primary,
     borderRadius: 16,
   },
   retryBtnText: {

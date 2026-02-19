@@ -181,7 +181,7 @@ export const sendTestNotification = async () => {
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'BeautyBooking',
+        title: 'coifly',
         body: 'Notifications activées avec succès',
         data: { test: true },
       },

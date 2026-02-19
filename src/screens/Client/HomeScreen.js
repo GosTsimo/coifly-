@@ -12,6 +12,7 @@ import {
   BackHandler,
   Alert,
 } from 'react-native';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAuthStore } from '../../store/authStore';
@@ -28,12 +29,73 @@ import {
 } from '../../data/mockData';
 
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 /**
@@ -338,7 +400,7 @@ const HomeScreen = ({ navigation }) => {
 
   return (
     <>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       <SafeAreaView style={styles.container}>
         {/* Header */}
@@ -357,32 +419,56 @@ const HomeScreen = ({ navigation }) => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={[COLORS.rosePastel]}
-              tintColor={COLORS.rosePastel}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
           }
         >
-          {/* Prochain RDV */}
-          {upcomingBooking ? (
-            <UpcomingBookingCard
-              booking={upcomingBooking}
-              onPress={handleUpcomingBookingPress}
-            />
-          ) : (
-            <View style={styles.emptyBookingState}>
-              <Text style={styles.emptyStateIcon}>✨</Text>
-              <Text style={styles.emptyStateTitle}>Prêt(e) à vous transformer?</Text>
-              <Text style={styles.emptyStateText}>
-                Découvrez nos meilleurs salons et réservez votre prochain rendez-vous de beauté
-              </Text>
-              <TouchableOpacity 
-                style={styles.ctaButton}
-                onPress={() => navigation.navigate('SalonSearch')}
-              >
-                <Text style={styles.ctaButtonText}>Réserver maintenant</Text>
-              </TouchableOpacity>
+          {/* Section Prochain RDV */}
+          <View style={styles.rdvSection}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionHeaderLeft}>
+                <View style={styles.sectionIconCircle}>
+                  <MaterialCommunityIcons name="calendar-clock" size={18} color={COLORS.primary} />
+                </View>
+                <Text style={styles.sectionTitle}>Prochain RDV</Text>
+              </View>
+              {upcomingBooking && (
+                <TouchableOpacity
+                  style={styles.seeAllBtn}
+                  onPress={() => navigation.navigate('MyBookings')}
+                >
+                  <Text style={styles.seeAllText}>Tout voir</Text>
+                  <Ionicons name="chevron-forward" size={14} color={COLORS.primary} />
+                </TouchableOpacity>
+              )}
             </View>
-          )}
+
+            {upcomingBooking ? (
+              <UpcomingBookingCard
+                booking={upcomingBooking}
+                onPress={handleUpcomingBookingPress}
+              />
+            ) : (
+              <View style={styles.emptyBookingState}>
+                <View style={styles.emptyIconWrapper}>
+                  <MaterialCommunityIcons name="calendar-star" size={36} color={COLORS.primary} />
+                </View>
+                <Text style={styles.emptyStateTitle}>Prêt(e) à vous transformer ?</Text>
+                <Text style={styles.emptyStateText}>
+                  Découvrez nos meilleurs salons et réservez votre prochain rendez-vous
+                </Text>
+                <TouchableOpacity 
+                  style={styles.ctaButton}
+                  onPress={() => navigation.navigate('SalonSearch')}
+                  activeOpacity={0.85}
+                >
+                  <MaterialCommunityIcons name="magnify" size={18} color={COLORS.white} />
+                  <Text style={styles.ctaButtonText}>Réserver maintenant</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
 
           {/* Mes favoris */}
           {favoriteSalons.length > 0 ? (
@@ -436,23 +522,56 @@ const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
   },
   headerWrapper: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
     paddingHorizontal: 0,
   },
   section: {
     marginVertical: 8,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.grisFonce,
-    marginHorizontal: 16,
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text,
+    letterSpacing: 0.3,
+  },
+  rdvSection: {
+    marginTop: 16,
     marginBottom: 8,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginBottom: 4,
+  },
+  sectionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sectionIconCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(195, 156, 86, 0.12)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  seeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  seeAllText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
   listContainer: {
     paddingHorizontal: 16,
@@ -466,66 +585,62 @@ const styles = StyleSheet.create({
     minHeight: 200,
   },
   emptyBookingState: {
-    marginVertical: 16,
+    marginVertical: 10,
     marginHorizontal: 16,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
+    paddingVertical: 28,
+    paddingHorizontal: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FDF0F0',
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: COLORS.rosePastel,
-    minHeight: 180,
-    elevation: 2,
-    shadowColor: COLORS.roseFonce,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
+    backgroundColor: COLORS.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.15)',
+    borderStyle: 'dashed',
+    minHeight: 200,
   },
-  emptyStateIcon: {
-    fontSize: 56,
+  emptyIconWrapper: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 16,
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: COLORS.rosePastel,
-    textAlign: 'center',
-    lineHeight: 80,
-    opacity: 0.9,
   },
   emptyStateTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
-    color: COLORS.roseFonce,
-    marginBottom: 10,
-    letterSpacing: 0.3,
+    color: COLORS.text,
+    marginBottom: 8,
+    letterSpacing: 0.2,
   },
   emptyStateText: {
-    fontSize: 14,
-    color: COLORS.grisMoyen,
+    fontSize: 13,
+    color: COLORS.textMuted,
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 18,
-    fontWeight: '500',
+    lineHeight: 19,
+    marginBottom: 20,
+    paddingHorizontal: 10,
   },
   ctaButton: {
-    backgroundColor: COLORS.rosePastel,
-    paddingHorizontal: 36,
-    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 28,
+    paddingVertical: 13,
     borderRadius: 12,
     elevation: 4,
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
   },
   ctaButtonText: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
     color: COLORS.white,
-    textAlign: 'center',
-    letterSpacing: 0.6,
+    letterSpacing: 0.4,
   },
 });
 

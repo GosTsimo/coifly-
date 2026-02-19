@@ -20,15 +20,73 @@ import profileService from '../../services/profileService';
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  bgScreen: '#F8F8F8',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -156,21 +214,21 @@ const MenuItem = ({ icon, iconFamily, label, sublabel, onPress, badge, isDestruc
         style={[
           styles.menuIconWrapper,
           isDestructive
-            ? { backgroundColor: COLORS.redLight }
-            : { backgroundColor: `${COLORS.rosePastel}12` },
+            ? { backgroundColor: COLORS.errorLight }
+            : { backgroundColor: `${COLORS.primary}12` },
         ]}
       >
         {iconFamily === 'feather' ? (
           <Feather
             name={icon}
             size={19}
-            color={isDestructive ? COLORS.red : COLORS.rosePastel}
+            color={isDestructive ? COLORS.error : COLORS.primary}
           />
         ) : (
           <MaterialIcons
             name={icon}
             size={20}
-            color={isDestructive ? COLORS.red : COLORS.rosePastel}
+            color={isDestructive ? COLORS.error : COLORS.primary}
           />
         )}
       </View>
@@ -179,7 +237,7 @@ const MenuItem = ({ icon, iconFamily, label, sublabel, onPress, badge, isDestruc
         <Text
           style={[
             styles.menuLabel,
-            isDestructive && { color: COLORS.red },
+            isDestructive && { color: COLORS.error },
           ]}
         >
           {label}
@@ -193,7 +251,7 @@ const MenuItem = ({ icon, iconFamily, label, sublabel, onPress, badge, isDestruc
         </View>
       ) : (
         !isDestructive && (
-          <MaterialIcons name="chevron-right" size={22} color={COLORS.grisLight} />
+          <MaterialIcons name="chevron-right" size={22} color={COLORS.border} />
         )
       )}
     </TouchableOpacity>
@@ -297,7 +355,7 @@ const ProfileScreen = ({ navigation }) => {
   if (loading || !user) {
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
         <SkeletonProfile />
       </View>
     );
@@ -307,9 +365,9 @@ const ProfileScreen = ({ navigation }) => {
   if (error && !loading) {
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
         <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={60} color={COLORS.red} />
+          <MaterialIcons name="error-outline" size={60} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={loadUserProfile}>
             <Text style={styles.retryBtnText}>Réessayer</Text>
@@ -320,7 +378,7 @@ const ProfileScreen = ({ navigation }) => {
   }
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
         <SkeletonProfile />
       </View>
     );
@@ -330,9 +388,9 @@ const ProfileScreen = ({ navigation }) => {
   if (error && !loading) {
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
         <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={60} color={COLORS.red} />
+          <MaterialIcons name="error-outline" size={60} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={loadUserProfile}>
             <Text style={styles.retryBtnText}>Réessayer</Text>
@@ -346,9 +404,9 @@ const ProfileScreen = ({ navigation }) => {
   if (!user) {
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
         <View style={styles.errorContainer}>
-          <MaterialIcons name="person-off" size={60} color={COLORS.grisMoyen} />
+          <MaterialIcons name="person-off" size={60} color={COLORS.textMuted} />
           <Text style={styles.errorText}>Impossible de charger vos données</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={loadUserProfile}>
             <Text style={styles.retryBtnText}>Réessayer</Text>
@@ -360,7 +418,7 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -369,8 +427,8 @@ const ProfileScreen = ({ navigation }) => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[COLORS.rosePastel]}
-            tintColor={COLORS.rosePastel}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
       >
@@ -382,7 +440,7 @@ const ProfileScreen = ({ navigation }) => {
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
           >
-            <MaterialIcons name="arrow-back" size={24} color={COLORS.grisFonce} />
+            <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
 
           <Animatable.View animation="fadeIn" duration={500} style={styles.avatarSection}>
@@ -399,12 +457,12 @@ const ProfileScreen = ({ navigation }) => {
             <Text style={styles.userName}>{user?.name || ''}</Text>
 
             <View style={styles.infoRow}>
-              <MaterialIcons name="email" size={14} color={COLORS.grisMoyen} />
+              <MaterialIcons name="email" size={14} color={COLORS.textMuted} />
               <Text style={styles.infoText}>{user?.email || ''}</Text>
             </View>
 
             <View style={styles.infoRow}>
-              <MaterialIcons name="phone" size={14} color={COLORS.grisMoyen} />
+              <MaterialIcons name="phone" size={14} color={COLORS.textMuted} />
               <Text style={styles.infoText}>{user?.phone || ''}</Text>
             </View>
 
@@ -430,7 +488,7 @@ const ProfileScreen = ({ navigation }) => {
             onPress={handleBookings}
             activeOpacity={0.7}
           >
-            <MaterialIcons name="event" size={22} color={COLORS.rosePastel} />
+            <MaterialIcons name="event" size={22} color={COLORS.primary} />
             <Text style={styles.statNumber}>{user.statistics?.total_bookings || 0}</Text>
             <Text style={styles.statLabel}>Rendez-vous</Text>
           </TouchableOpacity>
@@ -440,7 +498,7 @@ const ProfileScreen = ({ navigation }) => {
             onPress={handleFavorites}
             activeOpacity={0.7}
           >
-            <MaterialIcons name="favorite" size={22} color={COLORS.rosePastel} />
+            <MaterialIcons name="favorite" size={22} color={COLORS.primary} />
             <Text style={styles.statNumber}>{user.statistics?.total_favorites || 0}</Text>
             <Text style={styles.statLabel}>Favoris</Text>
           </TouchableOpacity>
@@ -522,7 +580,7 @@ const ProfileScreen = ({ navigation }) => {
 
         {/* Version */}
         <Animatable.Text animation="fadeIn" delay={600} style={styles.versionText}>
-          BeautyBooking v1.0.0
+          coifly v1.0.0
         </Animatable.Text>
       </ScrollView>
     </View>
@@ -535,7 +593,7 @@ const ProfileScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.bgScreen,
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 40,
@@ -543,7 +601,7 @@ const styles = StyleSheet.create({
 
   // ── Header Profile ────────────────────
   headerBlock: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     paddingTop: 48,
     paddingBottom: 28,
     borderBottomLeftRadius: 28,
@@ -574,27 +632,27 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 44,
     borderWidth: 3,
-    borderColor: `${COLORS.rosePastel}30`,
+    borderColor: `${COLORS.primary}30`,
   },
   avatarFallback: {
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: `${COLORS.rosePastel}18`,
+    backgroundColor: `${COLORS.primary}18`,
     borderWidth: 3,
-    borderColor: `${COLORS.rosePastel}30`,
+    borderColor: `${COLORS.primary}30`,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarInitials: {
     fontSize: 28,
     fontWeight: '700',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
   userName: {
     fontSize: 22,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginTop: 14,
     letterSpacing: -0.3,
   },
@@ -606,13 +664,13 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   editProfileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     paddingVertical: 10,
     paddingHorizontal: 22,
     borderRadius: 12,
@@ -633,7 +691,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     paddingVertical: 18,
     alignItems: 'center',
@@ -647,12 +705,12 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   statLabel: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
 
   // ── Sections ──────────────────────────
@@ -663,14 +721,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     marginBottom: 10,
     marginLeft: 4,
   },
   menuGroup: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     overflow: 'hidden',
     elevation: 2,
@@ -706,15 +764,15 @@ const styles = StyleSheet.create({
   menuLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   menuSublabel: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   menuBadge: {
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     minWidth: 22,
     height: 22,
@@ -737,12 +795,12 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   skeletonLine: {
     height: 14,
     borderRadius: 7,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
 
   // ── Error & Loading States ─────────────
@@ -755,7 +813,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 16,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
     fontWeight: '500',
     marginHorizontal: 20,
@@ -763,7 +821,7 @@ const styles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: 28,
     paddingVertical: 12,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     marginTop: 8,
   },
@@ -776,7 +834,7 @@ const styles = StyleSheet.create({
   // ── Version ───────────────────────────
   versionText: {
     fontSize: 12,
-    color: COLORS.grisLight,
+    color: COLORS.border,
     textAlign: 'center',
     marginTop: 28,
   },

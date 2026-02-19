@@ -8,17 +8,80 @@ import * as Animatable from 'react-native-animatable';
 const { width: screenWidth } = Dimensions.get('window');
 
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
+
+  // Status specific
   red: '#E74C3C',
   green: '#27AE60',
 };
 
-const DEFAULT_SALON_IMAGE = 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800';
+const DEFAULT_SALON_IMAGE = 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?q=80&w=1174&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
 
 /**
  * Card réutilisable pour afficher un salon
@@ -158,7 +221,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 225,
     resizeMode: 'cover',
-    backgroundColor: COLORS.grisLight, // ✅ Placeholder pendant chargement
+    backgroundColor: COLORS.surfaceLight, // ✅ Placeholder pendant chargement
   },
   
   gradientOverlay: {
@@ -276,7 +339,7 @@ const styles = StyleSheet.create({
   salonName: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce, // ✅ NOIR au lieu de blanc
+    color: COLORS.text,
     lineHeight: 24,
     marginBottom: 4,
     textShadowColor: 'transparent', // ✅ Pas de shadow nécessaire
@@ -286,7 +349,7 @@ const styles = StyleSheet.create({
   address: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.grisMoyen, // ✅ Gris moyen pour meilleure lisibilité
+    color: COLORS.textSecondary,
     lineHeight: 16,
     textShadowColor: 'transparent', // ✅ Pas de shadow
   },
@@ -295,11 +358,11 @@ const styles = StyleSheet.create({
   info: {
     paddingHorizontal: 16, // ✅ Plus de padding
     paddingVertical: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     minHeight: 90, // ✅ Plus de hauteur
     justifyContent: 'center',
     borderTopWidth: 1, // ✅ Séparation subtile
-    borderTopColor: 'rgba(0, 0, 0, 0.05)',
+    borderTopColor: 'rgba(255, 255, 255, 0.05)',
   },
   
   ratingRow: {
@@ -318,13 +381,13 @@ const styles = StyleSheet.create({
   rating: {
     fontSize: 14, // ✅ Plus grand
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginLeft: 2,
   },
   
   reviews: {
     fontSize: 13, // ✅ Légèrement plus grand
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     fontWeight: '500',
   },
   
@@ -335,13 +398,13 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingLeft: 12, // ✅ Séparation visuelle
     borderLeftWidth: 1,
-    borderLeftColor: COLORS.grisLight,
+    borderLeftColor: COLORS.border,
   },
   
   distance: {
     fontSize: 13, // ✅ Plus grand
     fontWeight: '600',
-    color: COLORS.roseFonce, // ✅ Rose foncé pour plus de contraste
+    color: COLORS.primary,
   },
 });
 

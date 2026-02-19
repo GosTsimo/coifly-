@@ -214,7 +214,7 @@ const DrawerMenu = ({ visible, onClose, salon, activeItem, onNavigate, onLogout 
         </Animatable.View>
 
         {/* Version */}
-        <Text style={styles.drawerVersion}>BeautyBooking v1.0 · MVP</Text>
+        <Text style={styles.drawerVersion}>coifly v1.0 · MVP</Text>
       </Animated.View>
     </View>
   );

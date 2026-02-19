@@ -33,20 +33,73 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
-  green: '#27AE60',
-  orange: '#F39C12',
-  red: '#E74C3C',
-  gold: '#FFC107',
-  greenLight: '#E8F8F0',
-  orangeLight: '#FEF5E7',
-  redLight: '#FDEDEC',
-  grisLightBg: '#F0F0F0',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -139,26 +192,26 @@ const BOOKINGS_DATA = [
 const STATUS_CONFIG = {
   pending: {
     label: 'En attente',
-    color: COLORS.orange,
-    bgColor: COLORS.orangeLight,
+    color: COLORS.warning,
+    bgColor: COLORS.warningLight,
     icon: 'schedule',
   },
   confirmed: {
     label: 'Confirmé',
-    color: COLORS.green,
-    bgColor: COLORS.greenLight,
+    color: COLORS.success,
+    bgColor: COLORS.successLight,
     icon: 'check-circle',
   },
   done: {
     label: 'Terminé',
-    color: COLORS.grisMoyen,
-    bgColor: COLORS.grisLightBg,
+    color: COLORS.textMuted,
+    bgColor: COLORS.background,
     icon: 'done-all',
   },
   cancelled: {
     label: 'Annulé',
-    color: COLORS.red,
-    bgColor: COLORS.redLight,
+    color: COLORS.error,
+    bgColor: COLORS.errorLight,
     icon: 'cancel',
   },
 };
@@ -222,7 +275,7 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
               }}
               activeOpacity={0.7}
             >
-              <Feather name="edit-2" size={14} color={COLORS.rosePastel} />
+              <Feather name="edit-2" size={14} color={COLORS.primary} />
               <Text style={styles.actionBtnOutlineText}>Modifier</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -233,7 +286,7 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
               }}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="close" size={15} color={COLORS.red} />
+              <MaterialIcons name="close" size={15} color={COLORS.error} />
               <Text style={styles.actionBtnDangerText}>Annuler</Text>
             </TouchableOpacity>
           </View>
@@ -250,7 +303,7 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
               }}
               activeOpacity={0.7}
             >
-              <Feather name="edit-2" size={14} color={COLORS.rosePastel} />
+              <Feather name="edit-2" size={14} color={COLORS.primary} />
               <Text style={styles.actionBtnOutlineText}>Modifier</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -261,7 +314,7 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
               }}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="close" size={15} color={COLORS.red} />
+              <MaterialIcons name="close" size={15} color={COLORS.error} />
               <Text style={styles.actionBtnDangerText}>Annuler</Text>
             </TouchableOpacity>
           </View>
@@ -291,7 +344,7 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
               }}
               activeOpacity={0.7}
             >
-              <MaterialIcons name="replay" size={15} color={COLORS.rosePastel} />
+              <MaterialIcons name="replay" size={15} color={COLORS.primary} />
               <Text style={styles.actionBtnOutlineText}>Reprendre RDV</Text>
             </TouchableOpacity>
           </View>
@@ -344,7 +397,7 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
 
             {/* Service + barber */}
             <View style={styles.cardServiceRow}>
-              <MaterialIcons name="content-cut" size={13} color={COLORS.grisMoyen} />
+              <MaterialIcons name="content-cut" size={13} color={COLORS.textMuted} />
               <Text style={styles.cardService}>{booking.service}</Text>
               <Text style={styles.cardDot}>·</Text>
               <Text style={styles.cardBarber}>{booking.barber}</Text>
@@ -352,10 +405,10 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
 
             {/* Date + heure */}
             <View style={styles.cardDateRow}>
-              <MaterialIcons name="event" size={13} color={COLORS.rosePastel} />
+              <MaterialIcons name="event" size={13} color={COLORS.primary} />
               <Text style={styles.cardDate}>{booking.date}</Text>
               <Text style={styles.cardDot}>·</Text>
-              <MaterialIcons name="access-time" size={13} color={COLORS.rosePastel} />
+              <MaterialIcons name="access-time" size={13} color={COLORS.primary} />
               <Text style={styles.cardTime}>{booking.time}</Text>
             </View>
 
@@ -447,7 +500,7 @@ const ReviewModal = ({ visible, booking, onClose, onSubmit }) => {
                       <MaterialIcons
                         name={star <= rating ? 'star' : 'star-border'}
                         size={40}
-                        color={star <= rating ? COLORS.gold : COLORS.grisLight}
+                        color={star <= rating ? COLORS.primaryLight : COLORS.border}
                       />
                     </TouchableOpacity>
                   </Animatable.View>
@@ -468,7 +521,7 @@ const ReviewModal = ({ visible, booking, onClose, onSubmit }) => {
               <TextInput
                 style={styles.commentInput}
                 placeholder="Partagez votre expérience (optionnel)"
-                placeholderTextColor={COLORS.grisMoyen}
+                placeholderTextColor={COLORS.textMuted}
                 value={comment}
                 onChangeText={setComment}
                 multiline
@@ -685,12 +738,12 @@ const MyBookingsScreen = ({ navigation }) => {
       return (
         <Animatable.View animation="fadeIn" duration={600} style={styles.emptyContainer}>
           <View style={[styles.emptyIconWrapper, { backgroundColor: '#FDEDEC' }]}>
-            <MaterialIcons name="error-outline" size={56} color={COLORS.red} />
+            <MaterialIcons name="error-outline" size={56} color={COLORS.error} />
           </View>
-          <Text style={[styles.emptyTitle, { color: COLORS.red }]}>Erreur de chargement</Text>
+          <Text style={[styles.emptyTitle, { color: COLORS.error }]}>Erreur de chargement</Text>
           <Text style={styles.emptyText}>{error}</Text>
           <TouchableOpacity
-            style={[styles.emptyBtn, { backgroundColor: COLORS.red }]}
+            style={[styles.emptyBtn, { backgroundColor: COLORS.error }]}
             onPress={onRefresh}
             activeOpacity={0.8}
           >
@@ -705,7 +758,7 @@ const MyBookingsScreen = ({ navigation }) => {
     return (
       <Animatable.View animation="fadeIn" duration={600} style={styles.emptyContainer}>
         <View style={styles.emptyIconWrapper}>
-          <MaterialIcons name="event-note" size={56} color={COLORS.rosePastel} />
+          <MaterialIcons name="event-note" size={56} color={COLORS.primary} />
         </View>
         <Text style={styles.emptyTitle}>
           {activeTab === 'upcoming' && 'Aucun RDV à venir'}
@@ -746,7 +799,7 @@ const MyBookingsScreen = ({ navigation }) => {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ─────────────────────────── */}
       <View style={styles.header}>
@@ -756,14 +809,14 @@ const MyBookingsScreen = ({ navigation }) => {
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
           >
-            <MaterialIcons name="arrow-back" size={24} color={COLORS.grisFonce} />
+            <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
           </TouchableOpacity>
           <View style={styles.headerTitleBlock}>
             <Text style={styles.headerTitle}>Mes rendez-vous</Text>
             <Text style={styles.headerSubtitle}>Suivez et gérez vos réservations</Text>
           </View>
           <View style={styles.headerIconWrapper}>
-            <MaterialIcons name="event" size={24} color={COLORS.rosePastel} />
+            <MaterialIcons name="event" size={24} color={COLORS.primary} />
           </View>
         </View>
 
@@ -791,7 +844,7 @@ const MyBookingsScreen = ({ navigation }) => {
                 <MaterialIcons
                   name={tab.icon}
                   size={16}
-                  color={isActive ? COLORS.rosePastel : COLORS.grisMoyen}
+                  color={isActive ? COLORS.primary : COLORS.textMuted}
                 />
                 <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
                   {tab.label}
@@ -822,8 +875,8 @@ const MyBookingsScreen = ({ navigation }) => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[COLORS.rosePastel]}
-            tintColor={COLORS.rosePastel}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
       />
@@ -845,16 +898,16 @@ const MyBookingsScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.grisLightBg,
+    backgroundColor: COLORS.background,
   },
 
   // ── Header ────────────────────────────
   header: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
     paddingTop: 48,
     paddingBottom: 0,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
     elevation: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -881,19 +934,19 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   headerIconWrapper: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: `${COLORS.rosePastel}15`,
+    backgroundColor: `${COLORS.primary}15`,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -914,18 +967,18 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabActive: {
-    borderBottomColor: COLORS.rosePastel,
+    borderBottomColor: COLORS.primary,
   },
   tabText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   tabTextActive: {
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
   tabBadge: {
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -934,15 +987,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   tabBadgeActive: {
-    backgroundColor: `${COLORS.rosePastel}20`,
+    backgroundColor: `rgba(195, 156, 86, 0.12)`,
   },
   tabBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   tabBadgeTextActive: {
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
 
   // ── List ──────────────────────────────
@@ -955,7 +1008,7 @@ const styles = StyleSheet.create({
 
   // ── Booking Card ──────────────────────
   bookingCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     marginBottom: 14,
     flexDirection: 'row',
@@ -980,7 +1033,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 14,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginRight: 12,
   },
   cardInfo: {
@@ -997,7 +1050,7 @@ const styles = StyleSheet.create({
   cardSalonName: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     flex: 1,
   },
   cardServiceRow: {
@@ -1009,16 +1062,16 @@ const styles = StyleSheet.create({
   cardService: {
     fontSize: 13,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   cardDot: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginHorizontal: 2,
   },
   cardBarber: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   cardDateRow: {
     flexDirection: 'row',
@@ -1029,12 +1082,12 @@ const styles = StyleSheet.create({
   cardDate: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   cardTime: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   cardPriceRow: {
     marginTop: 2,
@@ -1042,11 +1095,11 @@ const styles = StyleSheet.create({
   cardPrice: {
     fontSize: 15,
     fontWeight: '800',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
   cardDivider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginVertical: 12,
   },
 
@@ -1065,7 +1118,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   actionBtnPrimary: {
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
   },
   actionBtnPrimaryText: {
     fontSize: 13,
@@ -1073,22 +1126,22 @@ const styles = StyleSheet.create({
     color: COLORS.white,
   },
   actionBtnOutline: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   actionBtnOutlineText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
   actionBtnDanger: {
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
   },
   actionBtnDangerText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.red,
+    color: COLORS.error,
   },
 
   // ── Status Badge ──────────────────────
@@ -1118,7 +1171,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: `${COLORS.rosePastel}12`,
+    backgroundColor: `rgba(195, 156, 86, 0.1)`,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -1126,13 +1179,13 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
     marginBottom: 8,
   },
   emptyText: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -1141,7 +1194,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 14,
@@ -1155,7 +1208,7 @@ const styles = StyleSheet.create({
   // ── Skeleton ──────────────────────────
   skeletonCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 18,
     padding: 14,
     marginBottom: 14,
@@ -1164,7 +1217,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 14,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginRight: 12,
   },
   skeletonInfo: {
@@ -1174,7 +1227,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 12,
     borderRadius: 6,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
 
   // ── Review Modal ──────────────────────
@@ -1187,7 +1240,7 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: '100%',
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 24,
     padding: 24,
     maxWidth: 400,
@@ -1200,25 +1253,25 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
     marginBottom: 6,
   },
   modalSubtitle: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
   },
   modalSalonName: {
     fontWeight: '700',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
   starsContainer: {
     flexDirection: 'row',
@@ -1229,24 +1282,24 @@ const styles = StyleSheet.create({
   ratingLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
     textAlign: 'center',
     marginBottom: 16,
   },
   commentInput: {
     height: 100,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     borderRadius: 14,
     padding: 14,
     fontSize: 14,
-    color: COLORS.grisFonce,
-    backgroundColor: COLORS.grisLightBg,
+    color: COLORS.text,
+    backgroundColor: COLORS.background,
     marginBottom: 4,
   },
   charCount: {
     fontSize: 11,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textAlign: 'right',
     marginBottom: 16,
   },
@@ -1262,12 +1315,12 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
   },
   modalCancelText: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
   },
   modalSubmitBtn: {
     flex: 1,
@@ -1277,7 +1330,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
   },
   modalSubmitBtnDisabled: {
     opacity: 0.5,

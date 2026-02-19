@@ -20,18 +20,73 @@ import { useAuthStore } from '../../store/authStore';
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  background: '#F5F5F5',
-  rosePastel: '#E8B4B4',
-  roseAccent: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FDF0F0',
-  grisFonce: '#333333',
-  grisMoyen: '#777777',
-  grisLight: '#E5E5E5',
-  red: '#E74C3C',
-  redLight: '#FDEDEC',
-  green: '#27AE60',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -95,9 +150,9 @@ const ToggleRow = ({ icon, iconFamily, label, sublabel, value, onValueChange, de
       <View style={styles.rowLeft}>
         <View style={styles.iconWrapper}>
           {iconFamily === 'feather' ? (
-            <Feather name={icon} size={18} color={COLORS.roseAccent} />
+            <Feather name={icon} size={18} color={COLORS.primary} />
           ) : (
-            <MaterialIcons name={icon} size={20} color={COLORS.roseAccent} />
+            <MaterialIcons name={icon} size={20} color={COLORS.primary} />
           )}
         </View>
         <View style={styles.rowTextBlock}>
@@ -111,9 +166,9 @@ const ToggleRow = ({ icon, iconFamily, label, sublabel, value, onValueChange, de
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           onValueChange(v);
         }}
-        trackColor={{ false: COLORS.grisLight, true: `${COLORS.roseAccent}60` }}
-        thumbColor={value ? COLORS.roseAccent : '#CCCCCC'}
-        ios_backgroundColor={COLORS.grisLight}
+        trackColor={{ false: COLORS.border, true: `${COLORS.primary}60` }}
+        thumbColor={value ? COLORS.primary : '#CCCCCC'}
+        ios_backgroundColor={COLORS.border}
       />
     </View>
   </Animatable.View>
@@ -133,22 +188,22 @@ const NavRow = ({ icon, iconFamily, label, sublabel, value, onPress, isDestructi
       activeOpacity={0.7}
     >
       <View style={styles.rowLeft}>
-        <View style={[styles.iconWrapper, isDestructive && { backgroundColor: COLORS.redLight }]}>
+        <View style={[styles.iconWrapper, isDestructive && { backgroundColor: COLORS.errorLight }]}>
           {iconFamily === 'feather' ? (
-            <Feather name={icon} size={18} color={isDestructive ? COLORS.red : COLORS.roseAccent} />
+            <Feather name={icon} size={18} color={isDestructive ? COLORS.error : COLORS.primary} />
           ) : (
-            <MaterialIcons name={icon} size={20} color={isDestructive ? COLORS.red : COLORS.roseAccent} />
+            <MaterialIcons name={icon} size={20} color={isDestructive ? COLORS.error : COLORS.primary} />
           )}
         </View>
         <View style={styles.rowTextBlock}>
-          <Text style={[styles.rowLabel, isDestructive && { color: COLORS.red }]}>{label}</Text>
+          <Text style={[styles.rowLabel, isDestructive && { color: COLORS.error }]}>{label}</Text>
           {sublabel && <Text style={styles.rowSublabel}>{sublabel}</Text>}
         </View>
       </View>
       <View style={styles.rowRight}>
         {value && <Text style={styles.rowValue}>{value}</Text>}
         {!isDestructive && (
-          <MaterialIcons name="chevron-right" size={22} color={COLORS.grisLight} />
+          <MaterialIcons name="chevron-right" size={22} color={COLORS.border} />
         )}
       </View>
     </TouchableOpacity>
@@ -161,7 +216,7 @@ const NavRow = ({ icon, iconFamily, label, sublabel, value, onPress, isDestructi
 const SectionHeader = ({ icon, title, delay }) => (
   <Animatable.View animation="fadeIn" delay={delay} duration={400} useNativeDriver>
     <View style={styles.sectionHeader}>
-      <Feather name={icon} size={15} color={COLORS.roseAccent} />
+      <Feather name={icon} size={15} color={COLORS.primary} />
       <Text style={styles.sectionTitle}>{title}</Text>
     </View>
   </Animatable.View>
@@ -260,10 +315,10 @@ const SettingsScreen = ({ navigation }) => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Paramètres</Text>
           <View style={{ width: 40 }} />
@@ -280,7 +335,7 @@ const SettingsScreen = ({ navigation }) => {
   // ── Main render ─────────────────────────────────────────
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
 
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
@@ -292,12 +347,12 @@ const SettingsScreen = ({ navigation }) => {
               navigation.goBack();
             }}
           >
-            <Feather name="arrow-left" size={22} color={COLORS.grisFonce} />
+            <Feather name="arrow-left" size={22} color={COLORS.text} />
           </TouchableOpacity>
 
           <View style={styles.headerCenter}>
             <View style={styles.headerTitleRow}>
-              <Feather name="settings" size={18} color={COLORS.roseAccent} style={{ marginRight: 8 }} />
+              <Feather name="settings" size={18} color={COLORS.primary} style={{ marginRight: 8 }} />
               <Text style={styles.headerTitle}>Paramètres</Text>
             </View>
             <Text style={styles.headerSubtitle}>Gérez votre application</Text>
@@ -316,8 +371,8 @@ const SettingsScreen = ({ navigation }) => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[COLORS.roseAccent]}
-            tintColor={COLORS.roseAccent}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
       >
@@ -426,7 +481,7 @@ const SettingsScreen = ({ navigation }) => {
               iconFamily="feather"
               label="Contacter le support"
               sublabel="Réponse sous 24h"
-              onPress={() => Alert.alert('Support', 'Envoyez-nous un email à support@beautybooking.ma')}
+              onPress={() => Alert.alert('Support', 'Envoyez-nous un email à support@coifly.ma')}
               delay={760}
             />
           </View>
@@ -461,14 +516,14 @@ const SettingsScreen = ({ navigation }) => {
             onPress={handleLogout}
             activeOpacity={0.7}
           >
-            <Feather name="log-out" size={18} color={COLORS.red} />
+            <Feather name="log-out" size={18} color={COLORS.error} />
             <Text style={styles.logoutText}>Se déconnecter</Text>
           </TouchableOpacity>
         </Animatable.View>
 
         {/* ── Footer ────────────────────────────────────── */}
         <Animatable.View animation="fadeIn" delay={1000} duration={600} useNativeDriver>
-          <Text style={styles.versionText}>BeautyBooking v1.0.0</Text>
+          <Text style={styles.versionText}>coifly v1.0.0</Text>
         </Animatable.View>
 
         <View style={{ height: 40 }} />
@@ -484,7 +539,7 @@ const styles = StyleSheet.create({
   // ── Container ──────────────────────────────────────
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
 
   // ── Header ─────────────────────────────────────────
@@ -494,15 +549,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -517,12 +572,12 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: 0.3,
   },
   headerSubtitle: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 2,
   },
 
@@ -548,14 +603,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
 
   // ── Section card ──────────────────────────────────
   sectionCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     overflow: 'hidden',
     shadowColor: '#000',
@@ -582,7 +637,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -593,11 +648,11 @@ const styles = StyleSheet.create({
   rowLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   rowSublabel: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 1,
   },
   rowRight: {
@@ -608,14 +663,14 @@ const styles = StyleSheet.create({
   rowValue: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.roseAccent,
+    color: COLORS.primary,
     marginRight: 4,
   },
 
   // ── Divider ───────────────────────────────────────
   divider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginLeft: 66,
   },
 
@@ -624,7 +679,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.redLight,
+    backgroundColor: COLORS.errorLight,
     marginTop: 28,
     paddingVertical: 16,
     borderRadius: 16,
@@ -633,14 +688,14 @@ const styles = StyleSheet.create({
   logoutText: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.red,
+    color: COLORS.error,
   },
 
   // ── Version ───────────────────────────────────────
   versionText: {
     textAlign: 'center',
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textMuted,
     marginTop: 20,
   },
 
@@ -655,7 +710,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginRight: 12,
   },
   skeletonTextBlock: {
@@ -666,19 +721,19 @@ const styles = StyleSheet.create({
     width: '55%',
     height: 14,
     borderRadius: 7,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   skeletonSub: {
     width: '35%',
     height: 10,
     borderRadius: 5,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
   skeletonToggle: {
     width: 44,
     height: 24,
     borderRadius: 12,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
   },
 });
 

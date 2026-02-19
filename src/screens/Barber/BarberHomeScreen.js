@@ -198,7 +198,7 @@ const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout
           </TouchableOpacity>
         </Animatable.View>
 
-        <Text style={styles.drawerVersion}>BeautyBooking v1.0 · Barber</Text>
+        <Text style={styles.drawerVersion}>coifly v1.0 · Barber</Text>
       </Animated.View>
     </View>
   );
