@@ -93,6 +93,58 @@ const COLORS = {
   gradientEnd: '#f59e0b',
 };
 
+// ═══════════════════════════════════════════════════════════════
+// ── HELPER FUNCTIONS ────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Vérifie si le salon est actuellement ouvert basé sur les horaires
+ * @param {Object} salon - Objet salon contenant l'info et le schedule
+ * @returns {Object} { isOpen: boolean, openTime: string, closeTime: string }
+ */
+const checkSalonStatus = (salon) => {
+  if (!salon?.schedule || !Array.isArray(salon.schedule)) {
+    return { isOpen: false, openTime: '09:00', closeTime: '19:00' };
+  }
+
+  try {
+    // Mapping des jours de la semaine JavaScript (0-6) vers les jours en français de l'API
+    const dayNames = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+    
+    // Obtenir le jour actuel
+    const now = new Date();
+    const dayOfWeek = now.getDay(); // 0 = Dimanche, 1 = Lundi, etc.
+    const todayName = dayNames[dayOfWeek];
+    
+    // Trouver le schedule du jour
+    const todaySchedule = salon.schedule.find((s) => s.day === todayName);
+    
+    if (!todaySchedule || todaySchedule.is_closed) {
+      console.log(`🕐 [checkSalonStatus] Salon fermé - Jour: ${todayName}, Fermé: ${todaySchedule?.is_closed}`);
+      return { isOpen: false, openTime: '09:00', closeTime: '19:00' };
+    }
+
+    // Obtenir l'heure actuelle en format HH:MM
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const currentTime = `${hours}:${minutes}`;
+
+    // Comparer les heures (format string : "09:00" < "14:30")
+    const isOpen = currentTime >= todaySchedule.hours_start && currentTime < todaySchedule.hours_end;
+
+    console.log(`🕐 [checkSalonStatus] Jour: ${todayName}, Heure actuelle: ${currentTime}, Horaires: ${todaySchedule.hours_start}-${todaySchedule.hours_end}, Ouvert: ${isOpen}`);
+
+    return {
+      isOpen,
+      openTime: todaySchedule.hours_start,
+      closeTime: todaySchedule.hours_end,
+    };
+  } catch (error) {
+    console.error('❌ [checkSalonStatus] Erreur lors de la vérification du statut:', error);
+    return { isOpen: false, openTime: '09:00', closeTime: '19:00' };
+  }
+};
+
 // ── Données de test ─────────────────────────────────────────
 const MOCK_SALON = {
   name: 'Beauty Luxe',
@@ -724,11 +776,24 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
   }, [error]);
 
   // ── Données pour affichage ───────────────────────────
-  const displaySalon = salonInfo || MOCK_SALON;
+  // Calculer le statut du salon basé sur les horaires réels
+  const salonStatusInfo = salonInfo ? checkSalonStatus(salonInfo) : { isOpen: false, openTime: '09:00', closeTime: '19:00' };
+  
+  const displaySalon = {
+    ...(salonInfo || MOCK_SALON),
+    status: salonStatusInfo.isOpen ? 'open' : 'closed',
+    openTime: salonStatusInfo.openTime,
+    closeTime: salonStatusInfo.closeTime,
+  };
+  
   const displayBookings = bookings || [];
   const displayStats = stats || MOCK_STATS;
   const displayNotifications = notifications || [];
-  const nextPendingBooking = nextBooking || bookings?.find((b) => b.status === 'pending') || bookings?.[0];
+  
+  // Exclure les RDV annulés pour la section "Prochain rendez-vous"
+  const activeBookings = (bookings || []).filter((b) => b.status !== 'cancelled');
+  const nextPendingBooking = nextBooking || activeBookings?.find((b) => b.status === 'pending') || activeBookings?.[0];
+  
   const showEmpty = displayBookings.length === 0;
 
   // Ensure stat values are numbers (defensive against unexpected object values)

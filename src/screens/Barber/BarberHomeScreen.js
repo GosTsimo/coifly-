@@ -146,6 +146,39 @@ const MENU_ITEMS = [
 ];
 
 // ═══════════════════════════════════════════════════════════════
+// ── STATUS HELPER ───────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const getStatusConfig = (status) => {
+  const statusMap = {
+    pending: {
+      label: 'En attente',
+      color: COLORS.warning,
+      bgColor: COLORS.warningLight,
+      icon: 'clock',
+    },
+    confirmed: {
+      label: 'Confirmé',
+      color: COLORS.success,
+      bgColor: COLORS.successLight,
+      icon: 'check-circle',
+    },
+    cancelled: {
+      label: 'Annulé',
+      color: COLORS.error,
+      bgColor: COLORS.errorLight,
+      icon: 'x-circle',
+    },
+    completed: {
+      label: 'Complété',
+      color: COLORS.info,
+      bgColor: COLORS.infoLight,
+      icon: 'check',
+    },
+  };
+  return statusMap[status] || statusMap.pending;
+};
+
+// ═══════════════════════════════════════════════════════════════
 // ── DRAWER MENU ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout }) => {
@@ -323,6 +356,7 @@ const StatCard = ({ icon, label, value, suffix = '', color, bgColor, delay }) =>
 const BookingRow = ({ booking, onConfirm, onCancel, delay }) => {
   const isConfirmed = booking.status === 'confirmed';
   const isPending = booking.status === 'pending';
+  const statusConfig = getStatusConfig(booking.status);
 
   return (
     <Animatable.View animation="fadeInUp" delay={delay} duration={350} useNativeDriver>
@@ -357,10 +391,10 @@ const BookingRow = ({ booking, onConfirm, onCancel, delay }) => {
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={[styles.statusBadge, isConfirmed ? styles.statusConfirmed : styles.statusPendingBadge]}>
-            <View style={[styles.statusDot, { backgroundColor: isConfirmed ? COLORS.success : COLORS.warning }]} />
-            <Text style={[styles.statusText, { color: isConfirmed ? COLORS.success : COLORS.warning }]}>
-              {isConfirmed ? 'Confirmé' : 'En attente'}
+          <View style={[styles.statusBadge, { backgroundColor: statusConfig.bgColor }]}>
+            <Feather name={statusConfig.icon} size={14} color={statusConfig.color} />
+            <Text style={[styles.statusText, { color: statusConfig.color }]}>
+              {statusConfig.label}
             </Text>
           </View>
         )}
@@ -771,8 +805,9 @@ export default function BarberHomeScreen({ navigation }) {
     }, 250);
   }, [navigation, logout]);
 
-  // First pending booking for "Next" section
-  const nextBooking = bookings[0];
+  // First active booking for "Next" section (exclude cancelled)
+  const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
+  const nextBooking = activeBookings[0];
 
   // ═══════════════════════════════════════════════════════════
   // ── RENDER ────────────────────────────────────────────────
@@ -900,7 +935,7 @@ export default function BarberHomeScreen({ navigation }) {
                 </View>
 
                 <View style={styles.nextBookingCard}>
-                  {/* Top row */}
+                  {/* Top row - Time, Price, Status */}
                   <View style={styles.nextBookingTop}>
                     <View style={styles.nextTimeBadge}>
                       <Feather name="clock" size={14} color={COLORS.primary} />
@@ -908,6 +943,16 @@ export default function BarberHomeScreen({ navigation }) {
                     </View>
                     <Text style={styles.nextPrice}>{nextBooking.price} MAD</Text>
                   </View>
+
+                  {/* Status Badge */}
+                  {nextBooking.status && (
+                    <View style={[styles.statusBadgeNext, { backgroundColor: getStatusConfig(nextBooking.status).bgColor }]}>
+                      <Feather name={getStatusConfig(nextBooking.status).icon} size={14} color={getStatusConfig(nextBooking.status).color} />
+                      <Text style={[styles.statusTextNext, { color: getStatusConfig(nextBooking.status).color }]}>
+                        {getStatusConfig(nextBooking.status).label}
+                      </Text>
+                    </View>
+                  )}
 
                   {/* Client info */}
                   <View style={styles.nextClientRow}>
@@ -1420,6 +1465,22 @@ const styles = StyleSheet.create({
   statusText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+
+  // ── Next Booking Status ────────────────────────────────
+  statusBadgeNext: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    marginTop: 12,
+    alignSelf: 'flex-start',
+  },
+  statusTextNext: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 
   // ── Quick Actions ──────────────────────────────────────

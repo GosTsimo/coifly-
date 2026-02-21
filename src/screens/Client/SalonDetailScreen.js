@@ -931,14 +931,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'rgba(224,110,110,0.06)',
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 12,
   },
   emptyGalleryText: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     fontWeight: '500',
   },
 
@@ -953,7 +953,7 @@ const styles = StyleSheet.create({
   avgRatingNumber: {
     fontSize: 42,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -1,
   },
   avgRatingStars: {
