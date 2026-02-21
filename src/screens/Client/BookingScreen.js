@@ -24,23 +24,90 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 // ── CONSTANTS ───────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
-  background: '#FAFAFA',
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  noir: '#1A1A2E',
-  grisMoyen: '#8E8E9A',
-  grisLight: '#E8E8EE',
-  grisUltraLight: '#F3F3F7',
-  rose: '#E06E6E',
-  roseFonce: '#B33A3A',
-  roseLight: '#FFF0F0',
-  rosePastel: '#F9E0E0',
-  green: '#27AE60',
-  greenLight: '#E8F8F0',
-  orange: '#F39C12',
-  orangeLight: '#FEF5E7',
-  red: '#E74C3C',
-  blue: '#3498DB',
-  blueLight: '#EBF5FB',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
+  black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
+
+  // Aliases for backward compatibility
+  noir: '#F1F5F9',
+  grisMoyen: '#94A3B8',
+  grisLight: '#2C2C2E',
+  grisUltraLight: '#1C1C1E',
+  rose: '#c39c56',
+  roseFonce: '#b8893d',
+  roseLight: '#3C3C3E',
+  rosePastel: '#2C2C2E',
+  green: '#10B981',
+  greenLight: '#d1fae5',
+  orange: '#f59e0b',
+  orangeLight: '#fef3c7',
+  red: '#EF4444',
+  blue: '#3B82F6',
+  blueLight: '#dbeafe',
 };
 
 const STEPS = [
@@ -107,7 +174,7 @@ const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
     anim.start();
     return () => anim.stop();
   }, []);
-  return <Animated.View style={[{ width, height, borderRadius, backgroundColor: COLORS.grisLight, opacity }, style]} />;
+  return <Animated.View style={[{ width, height, borderRadius, backgroundColor: COLORS.surfaceLight, opacity }, style]} />;
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -124,7 +191,7 @@ const Stepper = React.memo(({ currentStep }) => (
             {isDone ? (
               <Feather name="check" size={14} color={COLORS.white} />
             ) : (
-              <Feather name={step.icon} size={14} color={isActive ? COLORS.white : COLORS.grisMoyen} />
+              <Feather name={step.icon} size={14} color={isActive ? COLORS.white : COLORS.textSecondary} />
             )}
           </View>
           <Text style={[styles.stepLabel, isActive && styles.stepLabelActive, isDone && styles.stepLabelDone]}>
@@ -331,7 +398,7 @@ const BookingScreen = ({ navigation, route }) => {
 
       {services.length === 0 ? (
         <View style={styles.emptyState}>
-          <Feather name="scissors" size={40} color={COLORS.grisLight} />
+          <Feather name="scissors" size={40} color={COLORS.surfaceLight} />
           <Text style={styles.emptyText}>Aucun service disponible</Text>
         </View>
       ) : (
@@ -351,7 +418,7 @@ const BookingScreen = ({ navigation, route }) => {
                   <View style={styles.serviceInfo}>
                     <Text style={[styles.serviceName, isSelected && styles.serviceNameSelected]}>{service.name}</Text>
                     <View style={styles.serviceMeta}>
-                      <Feather name="clock" size={12} color={COLORS.grisMoyen} />
+                      <Feather name="clock" size={12} color={COLORS.textSecondary} />
                       <Text style={styles.serviceMetaText}>{formatDuration(service.duration)}</Text>
                     </View>
                   </View>
@@ -395,7 +462,7 @@ const BookingScreen = ({ navigation, route }) => {
             activeOpacity={0.7}
           >
             <View style={[styles.staffAvatar, styles.staffAvatarAuto]}>
-              <Feather name="zap" size={22} color={autoBarber ? COLORS.white : COLORS.rose} />
+              <Feather name="zap" size={22} color={autoBarber ? COLORS.white : COLORS.primary} />
             </View>
             <View style={styles.staffInfo}>
               <Text style={[styles.staffName, autoBarber && styles.staffNameSelected]}>Choix automatique</Text>
@@ -421,7 +488,7 @@ const BookingScreen = ({ navigation, route }) => {
                   {barber.photo ? (
                     <Image source={{ uri: barber.photo }} style={styles.staffAvatarImg} />
                   ) : (
-                    <Feather name="user" size={22} color={COLORS.grisMoyen} />
+                    <Feather name="user" size={22} color={COLORS.textSecondary} />
                   )}
                 </View>
                 <View style={styles.staffInfo}>
@@ -429,7 +496,7 @@ const BookingScreen = ({ navigation, route }) => {
                   <View style={styles.staffRatingRow}>
                     {barber.rating > 0 && (
                       <>
-                        <Feather name="star" size={12} color={COLORS.orange} />
+                        <Feather name="star" size={12} color={COLORS.secondary} />
                         <Text style={styles.staffRating}>{barber.rating.toFixed(1)}</Text>
                       </>
                     )}
@@ -448,7 +515,7 @@ const BookingScreen = ({ navigation, route }) => {
 
         {barbers.length === 0 && (
           <View style={[styles.emptyState, { marginTop: 20 }]}>  
-            <Feather name="users" size={36} color={COLORS.grisLight} />
+            <Feather name="users" size={36} color={COLORS.surfaceLight} />
             <Text style={styles.emptyText}>Aucun coiffeur disponible</Text>
           </View>
         )}
@@ -494,7 +561,7 @@ const BookingScreen = ({ navigation, route }) => {
           </View>
         ) : slots.filter((s) => s.available).length === 0 ? (
           <View style={[styles.emptyState, { marginTop: 20 }]}>  
-            <Feather name="calendar" size={36} color={COLORS.grisLight} />
+            <Feather name="calendar" size={36} color={COLORS.surfaceLight} />
             <Text style={styles.emptyText}>Aucun créneau disponible</Text>
             <Text style={styles.emptySubtext}>Essayez une autre date</Text>
           </View>
@@ -560,7 +627,7 @@ const BookingScreen = ({ navigation, route }) => {
               onPress={() => { navigation.navigate('Home'); }}
               activeOpacity={0.7}
             >
-              <Feather name="home" size={18} color={COLORS.noir} />
+              <Feather name="home" size={18} color={COLORS.text} />
               <Text style={styles.successBtnSecondaryText}>Retour accueil</Text>
             </TouchableOpacity>
           </Animatable.View>
@@ -574,7 +641,7 @@ const BookingScreen = ({ navigation, route }) => {
           <View style={styles.recapCard}>
             {/* Salon */}
             <View style={styles.recapRow}>
-              <View style={styles.recapIcon}><Feather name="home" size={16} color={COLORS.rose} /></View>
+              <View style={styles.recapIcon}><Feather name="home" size={16} color={COLORS.primary} /></View>
               <View style={styles.recapContent}>
                 <Text style={styles.recapLabel}>Salon</Text>
                 <Text style={styles.recapValue}>{salonName}</Text>
@@ -585,7 +652,7 @@ const BookingScreen = ({ navigation, route }) => {
 
             {/* Services */}
             <View style={styles.recapRow}>
-              <View style={styles.recapIcon}><Feather name="scissors" size={16} color={COLORS.rose} /></View>
+              <View style={styles.recapIcon}><Feather name="scissors" size={16} color={COLORS.primary} /></View>
               <View style={styles.recapContent}>
                 <Text style={styles.recapLabel}>Services</Text>
                 <Text style={styles.recapValue}>{selectedServices.map((s) => s.name).join(' + ')}</Text>
@@ -596,7 +663,7 @@ const BookingScreen = ({ navigation, route }) => {
 
             {/* Coiffeur */}
             <View style={styles.recapRow}>
-              <View style={styles.recapIcon}><Feather name="user" size={16} color={COLORS.rose} /></View>
+              <View style={styles.recapIcon}><Feather name="user" size={16} color={COLORS.primary} /></View>
               <View style={styles.recapContent}>
                 <Text style={styles.recapLabel}>Coiffeur</Text>
                 <Text style={styles.recapValue}>{autoBarber ? 'Automatique' : selectedBarber?.name}</Text>
@@ -607,7 +674,7 @@ const BookingScreen = ({ navigation, route }) => {
 
             {/* Date */}
             <View style={styles.recapRow}>
-              <View style={styles.recapIcon}><Feather name="calendar" size={16} color={COLORS.rose} /></View>
+              <View style={styles.recapIcon}><Feather name="calendar" size={16} color={COLORS.primary} /></View>
               <View style={styles.recapContent}>
                 <Text style={styles.recapLabel}>Date</Text>
                 <Text style={styles.recapValue}>{selectedDate ? formatDateFR(selectedDate.date) : ''}</Text>
@@ -618,7 +685,7 @@ const BookingScreen = ({ navigation, route }) => {
 
             {/* Heure */}
             <View style={styles.recapRow}>
-              <View style={styles.recapIcon}><Feather name="clock" size={16} color={COLORS.rose} /></View>
+              <View style={styles.recapIcon}><Feather name="clock" size={16} color={COLORS.primary} /></View>
               <View style={styles.recapContent}>
                 <Text style={styles.recapLabel}>Heure</Text>
                 <Text style={styles.recapValue}>{selectedSlot?.time || ''}</Text>
@@ -652,13 +719,13 @@ const BookingScreen = ({ navigation, route }) => {
   // ═════════════════════════════════════════════════════════
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.surface} />
 
       {/* ── HEADER ───────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
-            <Feather name={step > 0 ? 'chevron-left' : 'x'} size={22} color={COLORS.noir} />
+            <Feather name={step > 0 ? 'chevron-left' : 'x'} size={22} color={COLORS.text} />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>{salonName}</Text>
@@ -741,17 +808,17 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 56 : 44,
     paddingBottom: 12,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 12,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center', alignItems: 'center',
   },
   headerCenter: { flex: 1, alignItems: 'center' },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: COLORS.noir },
+  headerTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
 
   // Stepper
   stepper: {
@@ -760,35 +827,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 16,
     paddingHorizontal: 24,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
   },
   stepItem: { flexDirection: 'row', alignItems: 'center' },
   stepCircle: {
     width: 32, height: 32, borderRadius: 16,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center', alignItems: 'center',
   },
-  stepCircleActive: { backgroundColor: COLORS.rose },
-  stepCircleDone: { backgroundColor: COLORS.green },
-  stepLabel: { fontSize: 11, color: COLORS.grisMoyen, marginLeft: 4, fontWeight: '500' },
-  stepLabelActive: { color: COLORS.rose, fontWeight: '700' },
-  stepLabelDone: { color: COLORS.green },
+  stepCircleActive: { backgroundColor: COLORS.primary },
+  stepCircleDone: { backgroundColor: COLORS.success },
+  stepLabel: { fontSize: 11, color: COLORS.textSecondary, marginLeft: 4, fontWeight: '500' },
+  stepLabelActive: { color: COLORS.primary, fontWeight: '700' },
+  stepLabelDone: { color: COLORS.success },
   stepLine: {
     width: 20, height: 2,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.surfaceLight,
     marginHorizontal: 6,
     borderRadius: 1,
   },
-  stepLineDone: { backgroundColor: COLORS.green },
+  stepLineDone: { backgroundColor: COLORS.success },
 
   // Step Title
-  stepTitle: { fontSize: 22, fontWeight: '700', color: COLORS.noir, paddingHorizontal: 20, marginTop: 20 },
-  stepSubtitle: { fontSize: 14, color: COLORS.grisMoyen, paddingHorizontal: 20, marginTop: 4, marginBottom: 16 },
+  stepTitle: { fontSize: 22, fontWeight: '700', color: COLORS.text, paddingHorizontal: 20, marginTop: 20 },
+  stepSubtitle: { fontSize: 14, color: COLORS.textSecondary, paddingHorizontal: 20, marginTop: 4, marginBottom: 16 },
 
   // Empty
   emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
-  emptyText: { fontSize: 15, color: COLORS.grisMoyen, marginTop: 12, fontWeight: '600' },
-  emptySubtext: { fontSize: 13, color: COLORS.grisLight, marginTop: 4 },
+  emptyText: { fontSize: 15, color: COLORS.textSecondary, marginTop: 12, fontWeight: '600' },
+  emptySubtext: { fontSize: 13, color: COLORS.textMuted, marginTop: 4 },
 
   // ── Step 1: Services ────────────────────
   serviceCard: {
@@ -797,27 +864,27 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 10,
     padding: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 2,
     borderColor: 'transparent',
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8,
     elevation: 2,
   },
-  serviceCardSelected: { borderColor: COLORS.rose, backgroundColor: COLORS.roseLight },
+  serviceCardSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.surfaceElevated },
   serviceCheck: {
     width: 26, height: 26, borderRadius: 13,
-    borderWidth: 2, borderColor: COLORS.grisLight,
+    borderWidth: 2, borderColor: COLORS.surfaceLight,
     justifyContent: 'center', alignItems: 'center', marginRight: 14,
   },
-  serviceCheckSelected: { backgroundColor: COLORS.rose, borderColor: COLORS.rose },
+  serviceCheckSelected: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
   serviceInfo: { flex: 1 },
-  serviceName: { fontSize: 15, fontWeight: '600', color: COLORS.noir },
-  serviceNameSelected: { color: COLORS.roseFonce },
+  serviceName: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  serviceNameSelected: { color: COLORS.primaryLight },
   serviceMeta: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  serviceMetaText: { fontSize: 12, color: COLORS.grisMoyen },
-  servicePrice: { fontSize: 16, fontWeight: '700', color: COLORS.noir },
-  servicePriceSelected: { color: COLORS.rose },
+  serviceMetaText: { fontSize: 12, color: COLORS.textSecondary },
+  servicePrice: { fontSize: 16, fontWeight: '700', color: COLORS.text },
+  servicePriceSelected: { color: COLORS.primary },
 
   totalBar: {
     flexDirection: 'row',
@@ -825,16 +892,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: 20,
     padding: 14,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceElevated,
     borderRadius: 14,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
     position: 'absolute',
     bottom: 90,
     left: 0,
     right: 0,
   },
-  totalLabel: { fontSize: 13, color: COLORS.roseFonce, fontWeight: '600' },
-  totalDuration: { fontSize: 12, color: COLORS.grisMoyen, marginTop: 2 },
-  totalPrice: { fontSize: 20, fontWeight: '800', color: COLORS.rose },
+  totalLabel: { fontSize: 13, color: COLORS.primaryLight, fontWeight: '600' },
+  totalDuration: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  totalPrice: { fontSize: 20, fontWeight: '800', color: COLORS.primary },
 
   // ── Step 2: Staff ───────────────────────
   staffCard: {
@@ -843,35 +912,35 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 10,
     padding: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 2,
     borderColor: 'transparent',
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8,
     elevation: 2,
   },
-  staffCardSelected: { borderColor: COLORS.rose, backgroundColor: COLORS.roseLight },
+  staffCardSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.surfaceElevated },
   staffAvatar: {
     width: 50, height: 50, borderRadius: 25,
-    backgroundColor: COLORS.grisUltraLight,
+    backgroundColor: COLORS.surfaceLight,
     justifyContent: 'center', alignItems: 'center',
     marginRight: 14, overflow: 'hidden',
   },
-  staffAvatarAuto: { backgroundColor: COLORS.rosePastel },
+  staffAvatarAuto: { backgroundColor: COLORS.surfaceElevated },
   staffAvatarImg: { width: 50, height: 50, borderRadius: 25 },
   staffInfo: { flex: 1 },
-  staffName: { fontSize: 15, fontWeight: '600', color: COLORS.noir },
-  staffNameSelected: { color: COLORS.roseFonce },
+  staffName: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  staffNameSelected: { color: COLORS.primaryLight },
   staffRatingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  staffRating: { fontSize: 12, fontWeight: '600', color: COLORS.orange },
-  staffSpec: { fontSize: 12, color: COLORS.grisMoyen },
+  staffRating: { fontSize: 12, fontWeight: '600', color: COLORS.secondary },
+  staffSpec: { fontSize: 12, color: COLORS.textSecondary },
   staffRadio: {
     width: 22, height: 22, borderRadius: 11,
-    borderWidth: 2, borderColor: COLORS.grisLight,
+    borderWidth: 2, borderColor: COLORS.surfaceLight,
     justifyContent: 'center', alignItems: 'center',
   },
-  staffRadioSelected: { borderColor: COLORS.rose },
-  staffRadioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.rose },
+  staffRadioSelected: { borderColor: COLORS.primary },
+  staffRadioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.primary },
 
   // ── Step 3: Date & Time ─────────────────
   dateStrip: { marginTop: 4, maxHeight: 85 },
@@ -880,24 +949,24 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 2,
     borderColor: 'transparent',
     minWidth: 65,
   },
-  dateChipSelected: { borderColor: COLORS.rose, backgroundColor: COLORS.roseLight },
-  dateChipLabel: { fontSize: 11, color: COLORS.grisMoyen, fontWeight: '500' },
-  dateChipLabelActive: { color: COLORS.roseFonce, fontWeight: '700' },
-  dateChipDay: { fontSize: 20, fontWeight: '700', color: COLORS.noir, marginTop: 2 },
-  dateChipDayActive: { color: COLORS.rose },
+  dateChipSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.surfaceElevated },
+  dateChipLabel: { fontSize: 11, color: COLORS.textSecondary, fontWeight: '500' },
+  dateChipLabelActive: { color: COLORS.primaryLight, fontWeight: '700' },
+  dateChipDay: { fontSize: 20, fontWeight: '700', color: COLORS.text, marginTop: 2 },
+  dateChipDayActive: { color: COLORS.primary },
 
-  slotSectionTitle: { fontSize: 15, fontWeight: '600', color: COLORS.noir, marginBottom: 12 },
+  slotSectionTitle: { fontSize: 15, fontWeight: '600', color: COLORS.text, marginBottom: 12 },
   slotsGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   slotChip: {
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderRadius: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderWidth: 2,
     borderColor: 'transparent',
     alignItems: 'center',
@@ -907,16 +976,16 @@ const styles = StyleSheet.create({
     shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.03, shadowRadius: 4,
     elevation: 1,
   },
-  slotChipSelected: { borderColor: COLORS.rose, backgroundColor: COLORS.roseLight },
-  slotChipDisabled: { backgroundColor: COLORS.grisUltraLight, opacity: 0.5 },
-  slotText: { fontSize: 15, fontWeight: '600', color: COLORS.noir },
-  slotTextSelected: { color: COLORS.rose },
-  slotTextDisabled: { color: COLORS.grisMoyen },
+  slotChipSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.surfaceElevated },
+  slotChipDisabled: { backgroundColor: COLORS.surfaceLight, opacity: 0.5 },
+  slotText: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  slotTextSelected: { color: COLORS.primary },
+  slotTextDisabled: { color: COLORS.textSecondary },
 
   // ── Step 4: Recap ───────────────────────
   recapCard: {
     marginHorizontal: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     padding: 20,
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 10,
@@ -925,13 +994,13 @@ const styles = StyleSheet.create({
   recapRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   recapIcon: {
     width: 36, height: 36, borderRadius: 10,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceElevated,
     justifyContent: 'center', alignItems: 'center', marginRight: 14,
   },
   recapContent: { flex: 1 },
-  recapLabel: { fontSize: 12, color: COLORS.grisMoyen, fontWeight: '500' },
-  recapValue: { fontSize: 15, fontWeight: '600', color: COLORS.noir, marginTop: 2 },
-  recapDivider: { height: 1, backgroundColor: COLORS.grisUltraLight, marginLeft: 50 },
+  recapLabel: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '500' },
+  recapValue: { fontSize: 15, fontWeight: '600', color: COLORS.text, marginTop: 2 },
+  recapDivider: { height: 1, backgroundColor: COLORS.surfaceLight, marginLeft: 50 },
 
   recapTotal: {
     flexDirection: 'row',
@@ -940,33 +1009,35 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 16,
     padding: 18,
-    backgroundColor: COLORS.roseLight,
+    backgroundColor: COLORS.surfaceElevated,
     borderRadius: 14,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
   },
-  recapTotalLabel: { fontSize: 16, fontWeight: '600', color: COLORS.roseFonce },
-  recapTotalPrice: { fontSize: 24, fontWeight: '800', color: COLORS.rose },
+  recapTotalLabel: { fontSize: 16, fontWeight: '600', color: COLORS.primaryLight },
+  recapTotalPrice: { fontSize: 24, fontWeight: '800', color: COLORS.primary },
 
   // ── Success ─────────────────────────────
   successContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 20 },
   successCircle: {
     width: 100, height: 100, borderRadius: 50,
-    backgroundColor: COLORS.green,
+    backgroundColor: COLORS.success,
     justifyContent: 'center', alignItems: 'center',
-    shadowColor: COLORS.green, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 12,
+    shadowColor: COLORS.success, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 12,
     elevation: 6,
   },
-  successTitle: { fontSize: 24, fontWeight: '800', color: COLORS.noir, marginTop: 28, textAlign: 'center' },
-  successSubtitle: { fontSize: 14, color: COLORS.grisMoyen, marginTop: 8, textAlign: 'center' },
+  successTitle: { fontSize: 24, fontWeight: '800', color: COLORS.text, marginTop: 28, textAlign: 'center' },
+  successSubtitle: { fontSize: 14, color: COLORS.textSecondary, marginTop: 8, textAlign: 'center' },
   successBtnPrimary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    backgroundColor: COLORS.rose, paddingVertical: 16, borderRadius: 14,
+    backgroundColor: COLORS.primary, paddingVertical: 16, borderRadius: 14,
   },
   successBtnPrimaryText: { fontSize: 16, fontWeight: '700', color: COLORS.white },
   successBtnSecondary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    backgroundColor: COLORS.grisUltraLight, paddingVertical: 16, borderRadius: 14,
+    backgroundColor: COLORS.surfaceLight, paddingVertical: 16, borderRadius: 14,
   },
-  successBtnSecondaryText: { fontSize: 16, fontWeight: '600', color: COLORS.noir },
+  successBtnSecondaryText: { fontSize: 16, fontWeight: '600', color: COLORS.text },
 
   // ── Bottom bar ──────────────────────────
   bottomBar: {
@@ -974,20 +1045,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
     paddingTop: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
-    borderTopColor: COLORS.grisLight,
+    borderTopColor: COLORS.border,
   },
   ctaBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    backgroundColor: COLORS.rose,
+    backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
-    shadowColor: COLORS.rose, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8,
+    shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8,
     elevation: 4,
   },
-  ctaBtnConfirm: { backgroundColor: COLORS.green },
-  ctaBtnDisabled: { backgroundColor: COLORS.grisLight, shadowOpacity: 0, elevation: 0 },
+  ctaBtnConfirm: { backgroundColor: COLORS.success },
+  ctaBtnDisabled: { backgroundColor: COLORS.surfaceLight, shadowOpacity: 0, elevation: 0 },
   ctaBtnText: { fontSize: 16, fontWeight: '700', color: COLORS.white },
 });
 

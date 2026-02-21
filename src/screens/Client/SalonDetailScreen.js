@@ -23,16 +23,73 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const IMAGE_HEIGHT = SCREEN_HEIGHT * 0.42;
 
 const COLORS = {
+  // Primary - Doré Barberia
+  primary: '#c39c56',
+  primaryLight: '#d4b875',
+  primaryDark: '#b8893d',
+
+  // Secondary
+  secondary: '#f59e0b',
+  secondaryLight: '#fbbf24',
+  secondaryDark: '#d97706',
+
+  // Background & Surface - Dark theme
+  background: '#0B0B0F',
+  surface: '#1C1C1E',
+  surfaceLight: '#2C2C2E',
+  surfaceElevated: '#3C3C3E',
+  card: '#1E293B',
+
+  // Text Colors
   white: '#FFFFFF',
-  rosePastel: '#E06E6E',
-  roseFonce: '#B33A3A',
-  grisLight: '#E5E5E5',
-  grisMoyen: '#777777',
-  grisFonce: '#222222',
-  green: '#27AE60',
-  red: '#E74C3C',
-  gold: '#FFC107',
+  text: '#F1F5F9',
+  textSecondary: '#94A3B8',
+  textMuted: '#64748B',
+  textDisabled: '#475569',
+
+  // Neutral/Gray
   black: '#000000',
+  gray50: '#f9fafb',
+  gray100: '#f3f4f6',
+  gray200: '#e5e7eb',
+  gray300: '#d1d5db',
+  gray400: '#9ca3af',
+  gray500: '#6b7280',
+  gray600: '#4b5563',
+  gray700: '#374151',
+  gray800: '#1f2937',
+  gray900: '#111827',
+
+  // Status Colors
+  success: '#10B981',
+  successLight: '#d1fae5',
+  successDark: '#065f46',
+
+  error: '#EF4444',
+  errorLight: '#fee2e2',
+  errorDark: '#7f1d1d',
+
+  warning: '#F59E0B',
+  warningLight: '#fef3c7',
+  warningDark: '#92400e',
+
+  info: '#3B82F6',
+  infoLight: '#dbeafe',
+  infoDark: '#1e3a8a',
+
+  // Border & Divider
+  border: '#2C2C2E',
+  borderLight: '#3C3C3E',
+  divider: '#2C2C2E',
+
+  // Transparent
+  transparent: 'rgba(0, 0, 0, 0)',
+  overlay: 'rgba(0, 0, 0, 0.7)',
+  shadow: 'rgba(0, 0, 0, 0.25)',
+
+  // Gradient
+  gradientStart: '#c39c56',
+  gradientEnd: '#f59e0b',
 };
 
 // ─── HEADER IMAGE CAROUSEL ──────────────────────────────────
@@ -96,7 +153,14 @@ const HeaderCarousel = ({ images, onBack, isFavorite, onFavoriteToggle, onShare 
       {/* Dots indicator */}
       <View style={styles.dotsContainer}>
         {images.map((_, i) => (
-          <View key={i} style={[styles.dot, activeIndex === i && styles.dotActive]} />
+          <View
+            key={i}
+            style={[
+              styles.dot,
+              activeIndex === i && styles.dotActive,
+              { backgroundColor: activeIndex === i ? COLORS.white : 'rgba(255,255,255,0.5)' },
+            ]}
+          />
         ))}
       </View>
     </View>
@@ -109,11 +173,11 @@ const SalonInfoCard = ({ salon }) => (
     {/* Nom & Note */}
     <Text style={styles.salonName}>{salon.name}</Text>
     <View style={styles.ratingRow}>
-      <MaterialIcons name="star" size={18} color={COLORS.gold} />
+      <MaterialIcons name="star" size={18} color={COLORS.secondary} />
       <Text style={styles.ratingText}>{salon.rating}</Text>
       <Text style={styles.reviewsCount}>({salon.reviews_count} avis)</Text>
       <View style={styles.dotSeparator} />
-      <MaterialIcons name="place" size={16} color={COLORS.grisMoyen} />
+      <MaterialIcons name="place" size={16} color={COLORS.textSecondary} />
       <Text style={styles.distanceText}>{salon.distance}</Text>
     </View>
 
@@ -122,11 +186,11 @@ const SalonInfoCard = ({ salon }) => (
 
     {/* Détails */}
     <View style={styles.detailRow}>
-      <MaterialIcons name="place" size={20} color={COLORS.rosePastel} />
+      <MaterialIcons name="place" size={20} color={COLORS.primary} />
       <Text style={styles.detailText}>{salon.address}</Text>
     </View>
     <View style={styles.detailRow}>
-      <MaterialIcons name="access-time" size={20} color={COLORS.rosePastel} />
+      <MaterialIcons name="access-time" size={20} color={COLORS.primary} />
       <View style={styles.detailTextRow}>
         <View style={[styles.statusBadge, salon.is_open ? styles.badgeOpen : styles.badgeClosed]}>
           <Text style={styles.statusText}>{salon.is_open ? 'Ouvert' : 'Fermé'}</Text>
@@ -138,8 +202,8 @@ const SalonInfoCard = ({ salon }) => (
       style={styles.detailRow}
       onPress={() => Linking.openURL(`tel:${salon.phone}`)}
     >
-      <MaterialIcons name="phone" size={20} color={COLORS.rosePastel} />
-      <Text style={[styles.detailText, { color: COLORS.rosePastel }]}>{salon.phone}</Text>
+      <MaterialIcons name="phone" size={20} color={COLORS.primary} />
+      <Text style={[styles.detailText, { color: COLORS.primary }]}>{salon.phone}</Text>
     </TouchableOpacity>
   </View>
 );
@@ -155,12 +219,12 @@ const ServiceCard = ({ service, onPress }) => (
     activeOpacity={0.7}
   >
     <View style={styles.serviceIconWrapper}>
-      <MaterialCommunityIcons name={service.icon} size={24} color={COLORS.rosePastel} />
+      <MaterialCommunityIcons name={service.icon} size={24} color={COLORS.primary} />
     </View>
     <View style={styles.serviceInfo}>
       <Text style={styles.serviceName}>{service.name}</Text>
       <View style={styles.serviceMeta}>
-        <MaterialIcons name="schedule" size={14} color={COLORS.grisMoyen} />
+        <MaterialIcons name="schedule" size={14} color={COLORS.textSecondary} />
         <Text style={styles.serviceDuration}>{service.duration} min</Text>
       </View>
     </View>
@@ -180,7 +244,7 @@ const BarberCard = ({ barber }) => (
     <Text style={styles.barberName}>{barber.name}</Text>
     <Text style={styles.barberSpecialty}>{barber.specialty}</Text>
     <View style={styles.barberRating}>
-      <MaterialIcons name="star" size={14} color={COLORS.gold} />
+      <MaterialIcons name="star" size={14} color={COLORS.secondary} />
       <Text style={styles.barberRatingText}>{barber.rating}</Text>
     </View>
   </View>
@@ -203,7 +267,7 @@ const ReviewCard = ({ review }) => (
             key={i}
             name="star"
             size={14}
-            color={i < review.rating ? COLORS.gold : COLORS.grisLight}
+            color={i < review.rating ? COLORS.secondary : COLORS.surfaceLight}
           />
         ))}
       </View>
@@ -217,7 +281,7 @@ const GalleryGrid = ({ images }) => {
   if (!images || images.length === 0) {
     return (
       <View style={styles.emptyGallery}>
-        <MaterialIcons name="image-not-supported" size={48} color={COLORS.grisLight} />
+        <MaterialIcons name="image-not-supported" size={48} color={COLORS.surfaceLight} />
         <Text style={styles.emptyGalleryText}>Aucune photo disponible</Text>
       </View>
     );
@@ -268,7 +332,7 @@ const ScheduleTable = ({ schedule }) => {
 // ─── SECTION HEADER ─────────────────────────────────────────
 const SectionHeader = ({ title, icon }) => (
   <View style={styles.sectionHeader}>
-    <MaterialIcons name={icon} size={22} color={COLORS.rosePastel} />
+    <MaterialIcons name={icon} size={22} color={COLORS.primary} />
     <Text style={styles.sectionTitle}>{title}</Text>
   </View>
 );
@@ -381,7 +445,7 @@ const SalonDetailScreen = ({ navigation, route }) => {
       <View style={styles.screen}>
         <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
         <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={60} color={COLORS.red} />
+          <MaterialIcons name="error-outline" size={60} color={COLORS.error} />
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={loadSalonDetail}>
             <Text style={styles.retryBtnText}>Réessayer</Text>
@@ -479,7 +543,7 @@ const SalonDetailScreen = ({ navigation, route }) => {
                     key={i}
                     name="star"
                     size={18}
-                    color={i < Math.round(avgRating) ? COLORS.gold : COLORS.grisLight}
+                    color={i < Math.round(avgRating) ? COLORS.secondary : COLORS.surfaceLight}
                   />
                 ))}
                 <Text style={styles.avgRatingCount}>{salon.reviews_count} avis</Text>
@@ -492,7 +556,7 @@ const SalonDetailScreen = ({ navigation, route }) => {
               ))
             ) : (
               <View style={styles.emptyReviews}>
-                <MaterialIcons name="rate-review" size={40} color={COLORS.grisLight} />
+                <MaterialIcons name="rate-review" size={40} color={COLORS.surfaceLight} />
                 <Text style={styles.emptyReviewsText}>
                   Soyez la première cliente à laisser un avis
                 </Text>
@@ -520,7 +584,7 @@ const SalonDetailScreen = ({ navigation, route }) => {
               }
               activeOpacity={0.8}
             >
-              <MaterialIcons name="map" size={48} color={COLORS.rosePastel} />
+              <MaterialIcons name="map" size={48} color={COLORS.primary} />
               <Text style={styles.mapText}>{salon.address}</Text>
               <Text style={styles.mapLink}>Ouvrir dans Google Maps</Text>
             </TouchableOpacity>
@@ -552,7 +616,7 @@ const SalonDetailScreen = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
     paddingBottom: 0,
@@ -620,7 +684,7 @@ const styles = StyleSheet.create({
     marginTop: -24,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     paddingTop: 4,
   },
 
@@ -629,10 +693,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 20,
     padding: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     elevation: 3,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -642,7 +706,7 @@ const styles = StyleSheet.create({
   salonName: {
     fontSize: 24,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 8,
     letterSpacing: -0.3,
   },
@@ -654,29 +718,29 @@ const styles = StyleSheet.create({
   ratingText: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginLeft: 4,
   },
   reviewsCount: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     marginLeft: 4,
   },
   dotSeparator: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: COLORS.grisMoyen,
+    backgroundColor: COLORS.textSecondary,
     marginHorizontal: 10,
   },
   distanceText: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     marginLeft: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.border,
     marginBottom: 16,
   },
   detailRow: {
@@ -692,7 +756,7 @@ const styles = StyleSheet.create({
   },
   detailText: {
     fontSize: 14,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     fontWeight: '500',
   },
   statusBadge: {
@@ -701,15 +765,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   badgeOpen: {
-    backgroundColor: 'rgba(39,174,96,0.12)',
+    backgroundColor: 'rgba(16,185,129,0.15)',
   },
   badgeClosed: {
-    backgroundColor: 'rgba(231,76,60,0.12)',
+    backgroundColor: 'rgba(239,68,68,0.15)',
   },
   statusText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.green,
+    color: COLORS.success,
   },
 
   // ── Sections ──────────────────────────
@@ -726,7 +790,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     letterSpacing: -0.2,
   },
 
@@ -735,10 +799,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     marginBottom: 10,
     elevation: 1,
     shadowColor: '#000',
@@ -750,7 +814,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: 'rgba(224,110,110,0.1)',
+    backgroundColor: 'rgba(195,156,86,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -761,7 +825,7 @@ const styles = StyleSheet.create({
   serviceName: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 4,
   },
   serviceMeta: {
@@ -771,7 +835,7 @@ const styles = StyleSheet.create({
   },
   serviceDuration: {
     fontSize: 13,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     fontWeight: '500',
   },
   servicePriceSection: {
@@ -781,13 +845,13 @@ const styles = StyleSheet.create({
   servicePrice: {
     fontSize: 16,
     fontWeight: '800',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   serviceBookBtn: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -801,10 +865,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 16,
     paddingHorizontal: 8,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     marginRight: 12,
     elevation: 1,
     shadowColor: '#000',
@@ -818,17 +882,17 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     marginBottom: 10,
     borderWidth: 2,
-    borderColor: COLORS.rosePastel,
+    borderColor: COLORS.primary,
   },
   barberName: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     marginBottom: 2,
   },
   barberSpecialty: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     fontWeight: '500',
     marginBottom: 6,
   },
@@ -840,7 +904,7 @@ const styles = StyleSheet.create({
   barberRatingText: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
 
   // ── Gallery Grid ──────────────────────
@@ -900,14 +964,14 @@ const styles = StyleSheet.create({
   },
   avgRatingCount: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     fontWeight: '500',
     marginLeft: 8,
   },
   reviewCard: {
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.grisLight,
+    borderBottomColor: COLORS.border,
   },
   reviewHeader: {
     flexDirection: 'row',
@@ -918,7 +982,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -934,11 +998,11 @@ const styles = StyleSheet.create({
   reviewUser: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   reviewDate: {
     fontSize: 12,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     marginTop: 1,
   },
   reviewStars: {
@@ -947,7 +1011,7 @@ const styles = StyleSheet.create({
   },
   reviewComment: {
     fontSize: 14,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     lineHeight: 20,
     fontWeight: '400',
   },
@@ -958,16 +1022,16 @@ const styles = StyleSheet.create({
   },
   emptyReviewsText: {
     fontSize: 14,
-    color: COLORS.grisMoyen,
+    color: COLORS.textSecondary,
     fontWeight: '500',
   },
 
   // ── Schedule ──────────────────────────
   scheduleTable: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     padding: 4,
     overflow: 'hidden',
   },
@@ -979,37 +1043,37 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   scheduleRowToday: {
-    backgroundColor: 'rgba(224,110,110,0.08)',
+    backgroundColor: 'rgba(195,156,86,0.15)',
   },
   scheduleDay: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   scheduleDayToday: {
     fontWeight: '700',
-    color: COLORS.roseFonce,
+    color: COLORS.primary,
   },
   scheduleHours: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
   },
   scheduleHoursToday: {
     fontWeight: '700',
-    color: COLORS.roseFonce,
+    color: COLORS.primary,
   },
   scheduleClosed: {
-    color: COLORS.red,
+    color: COLORS.error,
   },
 
   // ── Map ────────────────────────────────
   mapPlaceholder: {
     height: 160,
     borderRadius: 16,
-    backgroundColor: 'rgba(224,110,110,0.06)',
+    backgroundColor: 'rgba(195,156,86,0.1)',
     borderWidth: 1,
-    borderColor: COLORS.grisLight,
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
@@ -1017,13 +1081,13 @@ const styles = StyleSheet.create({
   mapText: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
   },
   mapLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.rosePastel,
+    color: COLORS.primary,
   },
 
   // ── Sticky CTA Button ─────────────────
@@ -1035,9 +1099,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 28,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
-    borderTopColor: COLORS.grisLight,
+    borderTopColor: COLORS.border,
     elevation: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
@@ -1051,9 +1115,9 @@ const styles = StyleSheet.create({
     gap: 10,
     height: 56,
     borderRadius: 16,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     elevation: 4,
-    shadowColor: COLORS.roseFonce,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
@@ -1072,10 +1136,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     gap: 16,
+    backgroundColor: COLORS.background,
   },
   errorText: {
     fontSize: 16,
-    color: COLORS.grisFonce,
+    color: COLORS.text,
     textAlign: 'center',
     fontWeight: '500',
     marginHorizontal: 20,
@@ -1083,7 +1148,7 @@ const styles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: 28,
     paddingVertical: 12,
-    backgroundColor: COLORS.rosePastel,
+    backgroundColor: COLORS.primary,
     borderRadius: 10,
     marginTop: 8,
   },
@@ -1099,17 +1164,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
     gap: 20,
+    backgroundColor: COLORS.background,
   },
   skeletonHeader: {
     width: SCREEN_WIDTH * 0.8,
     height: 180,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 12,
   },
   skeletonText: {
     width: '100%',
     height: 16,
-    backgroundColor: COLORS.grisLight,
+    backgroundColor: COLORS.surfaceLight,
     borderRadius: 8,
     marginBottom: 12,
   },
