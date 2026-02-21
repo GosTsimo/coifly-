@@ -139,26 +139,55 @@ export const requestNotificationPermissions = async () => {
  * Récupère le token FCM natif (Firebase Cloud Messaging)
  * Ce token est utilisé côté serveur pour envoyer des notifications push via FCM
  * 
+ * Inclut un mécanisme de retry avec backoff exponentiel pour gérer
+ * l'erreur SERVICE_NOT_AVAILABLE qui survient quand Google Play Services
+ * n'est pas encore prêt (fréquent au premier lancement).
+ * 
+ * @param {number} maxRetries - Nombre maximum de tentatives (défaut: 3)
  * @returns {Promise<string|null>} Token FCM natif ou null si erreur
  */
-export const getFCMToken = async () => {
-  try {
-    if (!Device.isDevice) {
-      console.log('[FCM] Simulateur détecté, token FCM non disponible');
-      return null;
-    }
-
-    // Récupérer le token push natif (FCM sur Android, APNs sur iOS)
-    const tokenData = await Notifications.getDevicePushTokenAsync();
-
-    console.log('[FCM] Token FCM natif récupéré:', tokenData.data);
-    console.log('[FCM] Type de token:', tokenData.type); // 'android' ou 'ios'
-
-    return tokenData.data;
-  } catch (error) {
-    console.error('[FCM] Erreur lors de la récupération du token FCM:', error.message);
+export const getFCMToken = async (maxRetries = 3) => {
+  if (!Device.isDevice) {
+    console.log('[FCM] Simulateur détecté, token FCM non disponible');
     return null;
   }
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`[FCM] Tentative ${attempt}/${maxRetries} de récupération du token...`);
+
+      // Récupérer le token push natif (FCM sur Android, APNs sur iOS)
+      const tokenData = await Notifications.getDevicePushTokenAsync();
+
+      console.log('[FCM] Token FCM natif récupéré:', tokenData.data);
+      console.log('[FCM] Type de token:', tokenData.type); // 'android' ou 'ios'
+
+      return tokenData.data;
+    } catch (error) {
+      const isServiceUnavailable =
+        error.message?.includes('SERVICE_NOT_AVAILABLE') ||
+        error.message?.includes('TOO_MANY_REGISTRATIONS') ||
+        error.message?.includes('AUTHENTICATION_FAILED');
+
+      console.warn(
+        `[FCM] Tentative ${attempt}/${maxRetries} échouée:`,
+        error.message
+      );
+
+      // Si c'est une erreur récupérable et qu'on a encore des tentatives
+      if (isServiceUnavailable && attempt < maxRetries) {
+        const delay = Math.min(1000 * Math.pow(2, attempt - 1), 10000); // 1s, 2s, 4s... max 10s
+        console.log(`[FCM] Retry dans ${delay / 1000}s (Google Play Services pas encore prêt)...`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
+      }
+
+      console.error('[FCM] Erreur lors de la récupération du token FCM:', error.message);
+      return null;
+    }
+  }
+
+  return null;
 };
 
 /**
@@ -274,12 +303,32 @@ export const registerForPushNotifications = async () => {
       return null;
     }
 
-    // Étape 3 : Récupérer le token FCM natif
-    const fcmToken = await getFCMToken();
+    // Étape 3 : Récupérer le token FCM natif (avec retry intégré)
+    const fcmToken = await getFCMToken(3);
 
     if (!fcmToken) {
-      console.error('[FCM] Impossible de récupérer le token FCM');
-      return null;
+      // Fallback : essayer le token Expo Push
+      console.warn('[FCM] Token FCM indisponible, tentative avec Expo Push Token...');
+      const expoToken = await getExpoPushToken();
+
+      if (!expoToken) {
+        console.error('[FCM] Aucun token disponible (FCM ni Expo)');
+        return null;
+      }
+
+      const deviceInfo = await getDeviceInfo();
+      const fallbackResult = {
+        device_token: expoToken,
+        token_type: 'expo', // Indiquer au serveur que c'est un token Expo
+        ...deviceInfo,
+      };
+
+      console.log('[FCM] Enregistrement avec token Expo:', {
+        ...fallbackResult,
+        device_token: fallbackResult.device_token.substring(0, 20) + '...',
+      });
+
+      return fallbackResult;
     }
 
     // Étape 4 : Récupérer les infos du device

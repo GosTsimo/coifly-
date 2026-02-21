@@ -15,17 +15,30 @@ export const useDeviceRegistration = () => {
   const registerDevice = useCallback(
     async (options = { retryCount: 0, silent: true }) => {
       try {
-        console.log('[DeviceRegistration] Début de l\'enregistrement');
+        console.log(`[DeviceRegistration] Début de l'enregistrement (tentative ${options.retryCount + 1})`);
 
         // Étape 1 : Récupérer le token et les infos du device
+        // getFCMToken a déjà un retry interne pour SERVICE_NOT_AVAILABLE
         const deviceData = await registerForPushNotifications();
 
         if (!deviceData) {
-          console.log('[DeviceRegistration] Pas de token disponible (simulateur ou permissions refusées)');
+          // Si c'est la première tentative, retenter après un délai
+          // (Google Play Services peut avoir besoin de temps pour s'initialiser)
+          if (options.retryCount < 2) {
+            const delay = 5000 * (options.retryCount + 1); // 5s, 10s
+            console.log(`[DeviceRegistration] Token indisponible, retry dans ${delay / 1000}s...`);
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            return registerDevice({ retryCount: options.retryCount + 1, silent: options.silent });
+          }
+          console.log('[DeviceRegistration] Pas de token disponible après retries (simulateur ou permissions refusées)');
           return { success: false, skipped: true };
         }
 
-        console.log('[DeviceRegistration] Device data reçues', deviceData);
+        console.log('[DeviceRegistration] Device data reçues:', {
+          token_type: deviceData.token_type,
+          device_type: deviceData.device_type,
+          device_name: deviceData.device_name,
+        });
 
         // Étape 2 : Appeler l'API pour enregistrer le device
         const result = await addDevice(deviceData);
@@ -49,10 +62,10 @@ export const useDeviceRegistration = () => {
         }
 
         // Erreur réseau : Retry logic
-        if (options.retryCount < 1) {
-          console.log('[DeviceRegistration] Erreur réseau, tentative 2 après 3 secondes...');
+        if (options.retryCount < 2) {
+          console.log(`[DeviceRegistration] Erreur réseau, tentative ${options.retryCount + 2} après 3 secondes...`);
           await new Promise((resolve) => setTimeout(resolve, 3000));
-          return registerDevice({ retryCount: 1, silent: options.silent });
+          return registerDevice({ retryCount: options.retryCount + 1, silent: options.silent });
         }
 
         console.error('[DeviceRegistration] Échec après retry');

@@ -25,22 +25,22 @@
  */
 export const FIREBASE_CONFIG = {
   // Identifiant unique du projet Firebase
-  projectId: 'coifly-XXXXXX',
+  projectId: 'barberia-52461',
 
   // Clé API Web (Firebase Console > Paramètres > Général > Vos applications > Web)
-  apiKey: 'AIzaSy-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
+  apiKey: 'AIzaSyApHxScJADKCnWvrHrbZyOqtr-QAgDtO4U',
 
   // ID de l'application (Firebase Console > Paramètres > Général)
-  appId: '1:XXXXXXXXXXXX:android:XXXXXXXXXXXXXXXXXXXX',
+  appId: '1:107251668167:android:039be75eb48272a08adae2',
 
   // Numéro du projet Google Cloud (Firebase Console > Paramètres > Général)
-  messagingSenderId: 'XXXXXXXXXXXX',
+  messagingSenderId: '107251668167',
 
   // Bucket de stockage Firebase
-  storageBucket: 'coifly-XXXXXX.appspot.com',
+  storageBucket: 'barberia-52461.firebasestorage.app',
 
   // Domaine d'authentification
-  authDomain: 'coifly-XXXXXX.firebaseapp.com',
+  authDomain: 'barberia-52461.firebaseapp.com',
 };
 
 // ═══════════════════════════════════════════════════════════════
