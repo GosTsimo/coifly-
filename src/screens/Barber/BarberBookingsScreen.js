@@ -13,6 +13,7 @@ import {
   Platform,
   Alert,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Animatable from 'react-native-animatable';
@@ -282,6 +283,9 @@ export default function BarberBookingsScreen({ navigation }) {
   const [barberId, setBarberId] = useState(null);
   const [error, setError] = useState(null);
   const [allBookings, setAllBookings] = useState([]); // Stocke tous les RDV pour filtrer
+  const [tomorrowBookings, setTomorrowBookings] = useState([]); // RDV de demain
+  const [weekBookings, setWeekBookings] = useState([]); // RDV de la semaine
+  const [loadingFilter, setLoadingFilter] = useState(false); // Loading pour filtres
 
   const swipeableRefs = useRef({});
 
@@ -309,7 +313,21 @@ export default function BarberBookingsScreen({ navigation }) {
       console.log('✅ [BarberBookingsScreen] Barber ID récupéré:', bid);
 
       // 2️⃣ Charger les RDV d'aujourd'hui
+      console.log('📞 [BarberBookingsScreen] → Appel API getBarberBookingsByDate:', {
+        barberId: bid,
+        date: 'today',
+        timestamp: new Date().toISOString()
+      });
+      
       const todayRes = await barberBookingsService.getBarberBookingsByDate(bid);
+      
+      console.log('📥 [BarberBookingsScreen] ← Réponse getBarberBookingsByDate:', {
+        success: todayRes.success,
+        bookingsCount: todayRes.success ? todayRes.data?.bookings?.length || 0 : 0,
+        error: todayRes.error || null,
+        statusCode: todayRes.statusCode || null
+      });
+      
       if (todayRes.success && todayRes.data.bookings) {
         const formattedBookings = todayRes.data.bookings.map(b => ({
           id: b.id,
@@ -324,9 +342,21 @@ export default function BarberBookingsScreen({ navigation }) {
         }));
         setAllBookings(formattedBookings);
         setBookings(formattedBookings);
-        console.log('✅ [BarberBookingsScreen] RDV chargés:', formattedBookings.length, 'RDV');
+        console.log('✅ [BarberBookingsScreen] RDV formatés et stockés:', {
+          total: formattedBookings.length,
+          byStatus: {
+            confirmed: formattedBookings.filter(b => b.status === 'confirmed').length,
+            pending: formattedBookings.filter(b => b.status === 'pending').length,
+            cancelled: formattedBookings.filter(b => b.status === 'cancelled').length
+          },
+          bookings: formattedBookings.map(b => ({ id: b.id, time: b.time, client: b.client, status: b.status }))
+        });
       } else {
-        console.error('❌ [BarberBookingsScreen] Erreur bookings:', todayRes.error);
+        console.error('❌ [BarberBookingsScreen] Échec chargement RDV:', {
+          error: todayRes.error || 'Réponse invalide',
+          statusCode: todayRes.statusCode,
+          fullResponse: todayRes
+        });
         setBookings([]);
       }
 
@@ -337,6 +367,119 @@ export default function BarberBookingsScreen({ navigation }) {
       setLoading(false);
     }
   }, []);
+
+  // ─── Utilitaires de dates ────────────────────────────────
+  const getTomorrowDate = () => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split('T')[0]; // YYYY-MM-DD
+  };
+
+  const getWeekRange = () => {
+    const today = new Date();
+    const startOfWeek = new Date(today);
+    startOfWeek.setDate(today.getDate() - today.getDay()); // Dimanche
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 6); // Samedi
+    return {
+      from: startOfWeek.toISOString().split('T')[0],
+      to: endOfWeek.toISOString().split('T')[0]
+    };
+  };
+
+  // ─── Chargement des données par filtre ───────────────────────
+  const loadTomorrowBookings = useCallback(async () => {
+    if (!barberId) return;
+    
+    try {
+      const tomorrowDate = getTomorrowDate();
+      console.log('📞 [BarberBookingsScreen] → Appel API getBarberBookingsByDate (demain):', {
+        barberId,
+        date: tomorrowDate,
+        timestamp: new Date().toISOString()
+      });
+      
+      const res = await barberBookingsService.getBarberBookingsByDate(barberId, tomorrowDate);
+      
+      console.log('📥 [BarberBookingsScreen] ← Réponse getBarberBookingsByDate (demain):', {
+        success: res.success,
+        bookingsCount: res.success ? res.data?.bookings?.length || 0 : 0,
+        date: tomorrowDate,
+        error: res.error || null
+      });
+      
+      if (res.success && res.data.bookings) {
+        const formatted = res.data.bookings.map(b => ({
+          id: b.id,
+          time: b.time,
+          client: b.client_name,
+          phone: b.client_phone || '',
+          service: b.service_name,
+          duration: b.duration || 30,
+          price: b.price,
+          status: b.status,
+          notes: b.notes || '',
+          date: tomorrowDate
+        }));
+        setTomorrowBookings(formatted);
+        return formatted;
+      } else {
+        setTomorrowBookings([]);
+        return [];
+      }
+    } catch (err) {
+      console.error('❌ [BarberBookingsScreen] Erreur chargement demain:', err);
+      setTomorrowBookings([]);
+      return [];
+    }
+  }, [barberId]);
+
+  const loadWeekBookings = useCallback(async () => {
+    if (!barberId) return;
+    
+    try {
+      const { from, to } = getWeekRange();
+      console.log('📞 [BarberBookingsScreen] → Appel API getBarberBookingsRange (semaine):', {
+        barberId,
+        from,
+        to,
+        timestamp: new Date().toISOString()
+      });
+      
+      const res = await barberBookingsService.getBarberBookingsRange(barberId, from, to);
+      
+      console.log('📥 [BarberBookingsScreen] ← Réponse getBarberBookingsRange (semaine):', {
+        success: res.success,
+        bookingsCount: res.success ? res.data?.bookings?.length || 0 : 0,
+        range: `${from} to ${to}`,
+        error: res.error || null
+      });
+      
+      if (res.success && res.data.bookings) {
+        const formatted = res.data.bookings.map(b => ({
+          id: b.id,
+          time: b.time,
+          client: b.client_name,
+          phone: b.client_phone || '',
+          service: b.service_name,
+          duration: b.duration || 30,
+          price: b.price,
+          status: b.status,
+          notes: b.notes || '',
+          date: b.date || from
+        }));
+        setWeekBookings(formatted);
+        return formatted;
+      } else {
+        setWeekBookings([]);
+        return [];
+      }
+    } catch (err) {
+      console.error('❌ [BarberBookingsScreen] Erreur chargement semaine:', err);
+      setWeekBookings([]);
+      return [];
+    }
+  }, [barberId]);
 
   // ─── Refresh ─────────────────────────────────────────────
   const onRefresh = useCallback(() => {
@@ -356,33 +499,42 @@ export default function BarberBookingsScreen({ navigation }) {
   }, []);
 
   // ─── Filtrage ────────────────────────────────────────────
-  const handleFilterChange = useCallback((filterId) => {
+  const handleFilterChange = useCallback(async (filterId) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setActiveFilter(filterId);
+    setLoadingFilter(true);
 
     let data = [];
     switch (filterId) {
       case 'today':
         data = allBookings; // Affiche tous les RDV chargés (aujourd'hui)
+        console.log('✅ [BarberBookingsScreen] Filtre "Aujourd\'hui" - affichage des données en cache');
         break;
       case 'tomorrow':
-        // Pour demain, il faudrait charger une autre date via l'API
-        // Pour maintenant, afficher un message ou charger les données
-        data = [];
-        console.log('⚠️ [BarberBookingsScreen] Filtre "Demain" non implémenté - charger les données pour demain');
+        console.log('🔄 [BarberBookingsScreen] Filtre "Demain" - chargement des données');
+        data = await loadTomorrowBookings();
         break;
       case 'week':
-        // Pour la semaine, charger via getBarberBookingsRange
-        data = allBookings; // Temporaire
+        console.log('🔄 [BarberBookingsScreen] Filtre "Semaine" - chargement des données');
+        data = await loadWeekBookings();
         break;
       case 'pending':
         data = allBookings.filter((b) => b.status === 'pending');
+        console.log('✅ [BarberBookingsScreen] Filtre "En attente" - filtrage des données en cache');
         break;
       default:
         data = allBookings;
     }
+    
     setBookings(data);
-  }, [allBookings]);
+    setLoadingFilter(false);
+    
+    console.log('✅ [BarberBookingsScreen] Filtre appliqué:', {
+      filterId,
+      resultCount: data.length,
+      bookings: data.slice(0, 3).map(b => ({ id: b.id, time: b.time, client: b.client, status: b.status }))
+    });
+  }, [allBookings, loadTomorrowBookings, loadWeekBookings]);
 
   // ─── Compteur stats ──────────────────────────────────────
   const totalCount = allBookings.length;
@@ -407,10 +559,23 @@ export default function BarberBookingsScreen({ navigation }) {
             text: 'Confirmer',
             onPress: async () => {
               try {
-                console.log('📤 [BarberBookingsScreen] Confirmation RDV:', { barberId, bookingId });
+                console.log('� [BarberBookingsScreen] → Appel API updateBooking (confirm):', {
+                  barberId,
+                  bookingId,
+                  newStatus: 'confirmed',
+                  timestamp: new Date().toISOString()
+                });
 
                 const res = await barberBookingsService.updateBooking(barberId, bookingId, {
                   status: 'confirmed',
+                });
+
+                console.log('📥 [BarberBookingsScreen] ← Réponse updateBooking (confirm):', {
+                  success: res.success,
+                  bookingId: res.data?.booking?.id || bookingId,
+                  newStatus: res.data?.booking?.status,
+                  error: res.error || null,
+                  statusCode: res.statusCode || null
                 });
 
                 if (res.success) {
@@ -425,9 +590,15 @@ export default function BarberBookingsScreen({ navigation }) {
                     swipeableRefs.current[bookingId].close();
                   }
                   showToast('Rendez-vous confirmé');
-                  console.log('✅ [BarberBookingsScreen] RDV confirmé avec succès');
+                  console.log('✅ [BarberBookingsScreen] RDV confirmé avec succès:', { bookingId });
                 } else {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  console.error('❌ [BarberBookingsScreen] Échec confirmation RDV:', {
+                    bookingId,
+                    error: res.error,
+                    statusCode: res.statusCode,
+                    fullResponse: res
+                  });
                   console.error('❌ [BarberBookingsScreen] Erreur confirmation:', res.error);
                   Alert.alert('Erreur', res.error || 'Impossible de confirmer');
                 }
@@ -463,10 +634,23 @@ export default function BarberBookingsScreen({ navigation }) {
             style: 'destructive',
             onPress: async () => {
               try {
-                console.log('📤 [BarberBookingsScreen] Annulation RDV:', { barberId, bookingId });
+                console.log('� [BarberBookingsScreen] → Appel API updateBooking (cancel):', {
+                  barberId,
+                  bookingId,
+                  newStatus: 'cancelled',
+                  timestamp: new Date().toISOString()
+                });
 
                 const res = await barberBookingsService.updateBooking(barberId, bookingId, {
                   status: 'cancelled',
+                });
+
+                console.log('📥 [BarberBookingsScreen] ← Réponse updateBooking (cancel):', {
+                  success: res.success,
+                  bookingId: res.data?.booking?.id || bookingId,
+                  newStatus: res.data?.booking?.status,
+                  error: res.error || null,
+                  statusCode: res.statusCode || null
                 });
 
                 if (res.success) {
@@ -481,10 +665,15 @@ export default function BarberBookingsScreen({ navigation }) {
                     swipeableRefs.current[bookingId].close();
                   }
                   showToast('Rendez-vous annulé', 'error');
-                  console.log('✅ [BarberBookingsScreen] RDV annulé avec succès');
+                  console.log('✅ [BarberBookingsScreen] RDV annulé avec succès:', { bookingId });
                 } else {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                  console.error('❌ [BarberBookingsScreen] Erreur annulation:', res.error);
+                  console.error('❌ [BarberBookingsScreen] Échec annulation RDV:', {
+                    bookingId,
+                    error: res.error,
+                    statusCode: res.statusCode,
+                    fullResponse: res
+                  });
                   Alert.alert('Erreur', res.error || 'Impossible d\'annuler');
                 }
               } catch (err) {
@@ -801,11 +990,21 @@ export default function BarberBookingsScreen({ navigation }) {
                 style={[styles.filterTab, isActive && styles.filterTabActive]}
                 onPress={() => handleFilterChange(item.id)}
                 activeOpacity={0.7}
+                disabled={loadingFilter}
               >
-                <Text style={[styles.filterTabText, isActive && styles.filterTabTextActive]}>
-                  {item.label}
-                </Text>
-                {item.id === 'pending' && pendingCount > 0 && (
+                <View style={styles.filterTabContent}>
+                  <Text style={[styles.filterTabText, isActive && styles.filterTabTextActive]}>
+                    {item.label}
+                  </Text>
+                  {isActive && loadingFilter && (
+                    <ActivityIndicator 
+                      size="small" 
+                      color={COLORS.white} 
+                      style={{ marginLeft: 6 }} 
+                    />
+                  )}
+                </View>
+                {item.id === 'pending' && pendingCount > 0 && !loadingFilter && (
                   <View style={[styles.filterBadge, isActive && styles.filterBadgeActive]}>
                     <Text style={[styles.filterBadgeText, isActive && styles.filterBadgeTextActive]}>
                       {pendingCount}
@@ -829,6 +1028,14 @@ export default function BarberBookingsScreen({ navigation }) {
         </View>
       ) : viewMode === 'calendar' ? (
         renderCalendarView()
+      ) : loadingFilter ? (
+        // Indicateur de loading pour les filtres
+        <View style={styles.loadingFilterContainer}>
+          <Animatable.View animation="fadeIn" duration={300}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingFilterText}>Chargement des rendez-vous...</Text>
+          </Animatable.View>
+        </View>
       ) : (
         <FlatList
           data={bookings}
@@ -1135,6 +1342,10 @@ const styles = StyleSheet.create({
   },
   filterTabActive: {
     backgroundColor: COLORS.text,
+  },
+  filterTabContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   filterTabText: {
     fontSize: 13,
@@ -1635,5 +1846,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: COLORS.white,
+  },
+
+  // ──  Loading Filter ──────────────────────────────────
+  loadingFilterContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
+  loadingFilterText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    marginTop: 12,
+    fontWeight: '500',
   },
 });
