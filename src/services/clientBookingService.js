@@ -75,34 +75,93 @@ export const getSalonBarbers = async (salonId) => {
 };
 
 // ═══════════════════════════════════════════════════════════════
+// ── 2b. GET BARBERS BY SERVICES ─────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+/**
+ * POST /reservations/barbers-by-services
+ * Body: { salon_id, service_ids: [1,2,3] }
+ * Retourne les coiffeurs groupés par service sélectionné.
+ */
+export const getBarbersByServices = async (salonId, serviceIds = []) => {
+  try {
+    const payload = { salon_id: salonId, service_ids: serviceIds };
+    console.log(`📤 ${TAG} POST /reservations/barbers-by-services`, JSON.stringify(payload));
+    const response = await api.post('/reservations/barbers-by-services', payload);
+
+    console.log(`📥 ${TAG} response.data BRUT:`, JSON.stringify(response.data).substring(0, 800));
+    const data = response.data?.data || response.data;
+
+    // Normaliser en Map { serviceId: [barber, ...] }
+    let barbersByService = {};
+
+    // Réponse réelle : { salon_id, barbers: [ { id, name, services: [{id, ...}] }, ... ] }
+    // On inverse : pour chaque coiffeur → pour chaque service → on l'ajoute dans barbersByService[serviceId]
+    const barbersList = data?.barbers || [];
+
+    if (Array.isArray(barbersList)) {
+      barbersList.forEach((b) => {
+        const normalizedBarber = {
+          id: b.id || b.barber_id,
+          name: b.name || b.first_name || '',
+          photo: b.photo_url || b.photo || b.avatar || b.image || null,
+          rating: b.rating_average || b.rating || b.average_rating || 0,
+          speciality: b.speciality || b.specialty || b.bio || '',
+          reviews_count: b.reviews_count || 0,
+        };
+        const barberServices = b.services || [];
+        (Array.isArray(barberServices) ? barberServices : []).forEach((svc) => {
+          const svcId = String(svc.id);
+          if (!barbersByService[svcId]) barbersByService[svcId] = [];
+          // Éviter les doublons
+          if (!barbersByService[svcId].find((x) => x.id === normalizedBarber.id)) {
+            barbersByService[svcId].push(normalizedBarber);
+          }
+        });
+      });
+    }
+
+    console.log(`📥 ${TAG} BarbersByServices keys:`, Object.keys(barbersByService));
+    return { success: true, data: barbersByService };
+  } catch (error) {
+    console.error(`❌ ${TAG} Erreur getBarbersByServices:`, error.response?.data || error.message);
+    return { success: false, error: error.response?.data?.message || error.message, data: {} };
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
 // ── 3. GET AVAILABLE SLOTS ──────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 /**
- * GET /salons/{salonId}/available-slots?date=YYYY-MM-DD&barber_id=X&service_ids=1,2
- * Retourne les créneaux disponibles
+ * POST /api/v1/reservations/available-slots
+ * Body: { salon_id, service_ids, date, slot_interval? }
+ * Retourne les créneaux disponibles avec détail par service
  */
-export const getAvailableSlots = async (salonId, date, barberId = null, serviceIds = []) => {
+export const getAvailableSlots = async (salonId, date, serviceIds = [], slotInterval = 15) => {
   try {
-    const params = { date };
-    if (barberId) params.barber_id = barberId;
-    if (serviceIds.length > 0) params.service_ids = serviceIds.join(',');
+    const payload = {
+      salon_id: salonId,
+      service_ids: serviceIds,
+      date,
+      slot_interval: slotInterval,
+    };
 
-    console.log(`📤 ${TAG} GET /salons/${salonId}/available-slots`, params);
-    const response = await api.get(`/salons/${salonId}/available-slots`, { params });
+    console.log(`📤 ${TAG} POST /reservations/available-slots`, JSON.stringify(payload));
+    const response = await api.post('/reservations/available-slots', payload);
 
-    console.log(`📥 ${TAG} response.data BRUT:`, JSON.stringify(response.data).substring(0, 500));
+    console.log(`📥 ${TAG} response.data BRUT:`, JSON.stringify(response.data).substring(0, 800));
     const data = response.data?.data || response.data;
-    const slots = data?.slots || data?.available_slots || data || [];
+    const slots = data?.slots || [];
     console.log(`📥 ${TAG} Slots:`, Array.isArray(slots) ? slots.length : 'non-array');
 
-    // Normaliser — peut être [{time: "10:00", available: true}] ou ["10:00", "10:30"]
-    let normalized = [];
-    if (Array.isArray(slots)) {
-      normalized = slots.map((s) => {
-        if (typeof s === 'string') return { time: s, available: true };
-        return { time: s.time || s.start || '', available: s.available !== false };
-      });
-    }
+    // Normaliser — chaque slot contient le détail des services
+    const normalized = (Array.isArray(slots) ? slots : []).map((s) => ({
+      time: s.start_time || '',
+      end_time: s.end_time || '',
+      available: true,
+      total_duration: s.total_duration || 0,
+      is_single_barber: s.is_single_barber || false,
+      services: Array.isArray(s.services) ? s.services : [],
+    }));
 
     return { success: true, data: normalized };
   } catch (error) {
@@ -118,15 +177,23 @@ export const getAvailableSlots = async (salonId, date, barberId = null, serviceI
  * POST /bookings
  * Crée une nouvelle réservation
  */
-export const createBooking = async ({ salonId, serviceIds, barberId, date, time }) => {
+export const createBooking = async ({ salonId, serviceIds, barberAssignments, barberId, date, time }) => {
   try {
     const payload = {
       salon_id: salonId,
       service_ids: serviceIds,
-      barber_id: barberId,
       date,
       time,
     };
+
+    // Si barberAssignments est fourni (coiffeur par service), l'envoyer
+    if (barberAssignments && Object.keys(barberAssignments).length > 0) {
+      payload.barber_assignments = barberAssignments;
+    } else if (barberId) {
+      // Fallback ancien format
+      payload.barber_id = barberId;
+    }
+
     console.log(`📤 ${TAG} POST /bookings`, JSON.stringify(payload));
     const response = await api.post('/bookings', payload);
 
@@ -147,6 +214,7 @@ export const createBooking = async ({ salonId, serviceIds, barberId, date, time 
 export default {
   getSalonServices,
   getSalonBarbers,
+  getBarbersByServices,
   getAvailableSlots,
   createBooking,
 };

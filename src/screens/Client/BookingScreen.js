@@ -222,10 +222,10 @@ const BookingScreen = ({ navigation, route }) => {
   const [services, setServices] = useState([]);
   const [selectedServices, setSelectedServices] = useState([]);
 
-  // Step 2 — Staff
-  const [barbers, setBarbers] = useState([]);
-  const [selectedBarber, setSelectedBarber] = useState(null); // null = auto
-  const [autoBarber, setAutoBarber] = useState(true);
+  // Step 2 — Staff (coiffeurs par service)
+  const [barbersByService, setBarbersByService] = useState({}); // { serviceId: [barber, ...] }
+  const [selectedBarbers, setSelectedBarbers] = useState({}); // { serviceId: barber | 'auto' }
+  const [barbersLoading, setBarbersLoading] = useState(false);
 
   // Step 3 — Date & Time
   const [dates] = useState(generateDates());
@@ -263,16 +263,45 @@ const BookingScreen = ({ navigation, route }) => {
         }
       }
 
-      // Load barbers
-      const barbResult = await clientBookingService.getSalonBarbers(salonId);
-      if (barbResult.success) {
-        setBarbers(barbResult.data);
-      }
-
       setLoading(false);
     };
     if (salonId) init();
   }, [salonId]);
+
+  // ── Load barbers by services when entering step 2 ──
+  const loadBarbersByServices = useCallback(async () => {
+    if (!salonId || selectedServices.length === 0) return;
+    setBarbersLoading(true);
+
+    const serviceIds = selectedServices.map((s) => s.id);
+    console.log(`👥 [Booking] Load barbers by services: ${serviceIds}`);
+    const result = await clientBookingService.getBarbersByServices(salonId, serviceIds);
+
+    if (result.success) {
+      setBarbersByService(result.data);
+      // Initialiser avec un coiffeur aléatoire pour chaque service
+      const initialSelection = {};
+      selectedServices.forEach((s) => {
+        const available = result.data[String(s.id)] || [];
+        if (available.length > 0) {
+          const random = available[Math.floor(Math.random() * available.length)];
+          initialSelection[s.id] = { ...random, isAuto: true };
+        } else {
+          initialSelection[s.id] = null;
+        }
+      });
+      setSelectedBarbers(initialSelection);
+    } else {
+      setBarbersByService({});
+    }
+    setBarbersLoading(false);
+  }, [salonId, selectedServices]);
+
+  useEffect(() => {
+    if (step === 1) {
+      loadBarbersByServices();
+    }
+  }, [step, loadBarbersByServices]);
 
   // ── Load slots when date changes ──────────────────────
   const loadSlots = useCallback(async (dateObj) => {
@@ -280,11 +309,11 @@ const BookingScreen = ({ navigation, route }) => {
     setSlotsLoading(true);
     setSelectedSlot(null);
 
-    const barbId = autoBarber ? null : selectedBarber?.id;
+    // On envoie les service IDs dans l'ordre de sélection
     const serviceIds = selectedServices.map((s) => s.id);
 
-    console.log(`🕐 [Booking] Load slots: date=${dateObj.ymd}, barber=${barbId}, services=${serviceIds}`);
-    const result = await clientBookingService.getAvailableSlots(salonId, dateObj.ymd, barbId, serviceIds);
+    console.log(`🕐 [Booking] Load slots: date=${dateObj.ymd}, services=${serviceIds}, interval=${totalDuration}`);
+    const result = await clientBookingService.getAvailableSlots(salonId, dateObj.ymd, serviceIds, totalDuration);
 
     if (result.success) {
       setSlots(result.data);
@@ -292,7 +321,7 @@ const BookingScreen = ({ navigation, route }) => {
       setSlots([]);
     }
     setSlotsLoading(false);
-  }, [salonId, autoBarber, selectedBarber, selectedServices]);
+  }, [salonId, selectedServices, totalDuration]);
 
   // Load slots when reaching step 3
   useEffect(() => {
@@ -313,17 +342,18 @@ const BookingScreen = ({ navigation, route }) => {
     });
   }, []);
 
-  const handleSelectBarber = useCallback((barber) => {
+  const handleSelectBarber = useCallback((serviceId, barber) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setAutoBarber(false);
-    setSelectedBarber(barber);
+    setSelectedBarbers((prev) => ({ ...prev, [serviceId]: barber }));
   }, []);
 
-  const handleAutoBarber = useCallback(() => {
+  const handleAutoBarberForService = useCallback((serviceId) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setAutoBarber(true);
-    setSelectedBarber(null);
-  }, []);
+    const available = barbersByService[String(serviceId)] || [];
+    if (available.length === 0) return;
+    const random = available[Math.floor(Math.random() * available.length)];
+    setSelectedBarbers((prev) => ({ ...prev, [serviceId]: { ...random, isAuto: true } }));
+  }, [barbersByService]);
 
   const handleSelectDate = useCallback((dateObj) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -353,10 +383,17 @@ const BookingScreen = ({ navigation, route }) => {
     setSubmitting(true);
 
     try {
+      // Construire les assignments coiffeur par service
+      const barberAssignments = {};
+      selectedServices.forEach((s) => {
+        const sel = selectedBarbers[s.id];
+        barberAssignments[s.id] = sel?.id || null;
+      });
+
       const payload = {
         salonId,
         serviceIds: selectedServices.map((s) => s.id),
-        barberId: autoBarber ? null : selectedBarber?.id,
+        barberAssignments, // { serviceId: barberId | null }
         date: selectedDate?.ymd,
         time: selectedSlot?.time,
       };
@@ -375,18 +412,27 @@ const BookingScreen = ({ navigation, route }) => {
       Alert.alert('Erreur', 'Impossible de confirmer la réservation');
     }
     setSubmitting(false);
-  }, [salonId, selectedServices, autoBarber, selectedBarber, selectedDate, selectedSlot]);
+  }, [salonId, selectedServices, selectedBarbers, selectedDate, selectedSlot]);
 
   // ── Can proceed ────────────────────────────────────────
   const canProceed = useMemo(() => {
     switch (step) {
       case 0: return selectedServices.length > 0;
-      case 1: return autoBarber || selectedBarber !== null;
+      case 1: {
+        // Chaque service doit avoir un coiffeur assigné
+        // Si aucun coiffeur n'est disponible pour un service, on laisse passer
+        return selectedServices.every((s) => {
+          const available = barbersByService[String(s.id)] || [];
+          if (available.length === 0) return true; // pas de coiffeur = on ignore
+          const sel = selectedBarbers[s.id];
+          return sel && sel.id;
+        });
+      }
       case 2: return selectedSlot !== null;
       case 3: return true;
       default: return false;
     }
-  }, [step, selectedServices, autoBarber, selectedBarber, selectedSlot]);
+  }, [step, selectedServices, selectedBarbers, barbersByService, selectedSlot]);
 
   // ═════════════════════════════════════════════════════════
   // ── STEP 1: SERVICES ─────────────────────────────────
@@ -446,80 +492,123 @@ const BookingScreen = ({ navigation, route }) => {
   );
 
   // ═════════════════════════════════════════════════════════
-  // ── STEP 2: STAFF ────────────────────────────────────
+  // ── STEP 2: STAFF (groupé par service) ───────────────
   // ═════════════════════════════════════════════════════════
   const renderStaff = () => (
     <Animatable.View animation="fadeIn" duration={300} useNativeDriver style={{ flex: 1 }}>
-      <Text style={styles.stepTitle}>Choisissez votre coiffeur</Text>
-      <Text style={styles.stepSubtitle}>Ou laissez-nous choisir pour vous</Text>
+      <Text style={styles.stepTitle}>Choisissez vos coiffeurs</Text>
+      <Text style={styles.stepSubtitle}>
+        {selectedServices.length > 1
+          ? 'Sélectionnez un coiffeur pour chaque service'
+          : 'Sélectionnez un coiffeur ou laissez-nous choisir'}
+      </Text>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
-        {/* Auto option */}
-        <Animatable.View animation="fadeInUp" delay={60} duration={300} useNativeDriver>
-          <TouchableOpacity
-            style={[styles.staffCard, autoBarber && styles.staffCardSelected]}
-            onPress={handleAutoBarber}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.staffAvatar, styles.staffAvatarAuto]}>
-              <Feather name="zap" size={22} color={autoBarber ? COLORS.white : COLORS.primary} />
-            </View>
-            <View style={styles.staffInfo}>
-              <Text style={[styles.staffName, autoBarber && styles.staffNameSelected]}>Choix automatique</Text>
-              <Text style={styles.staffSpec}>Recommandé — Le premier disponible</Text>
-            </View>
-            <View style={[styles.staffRadio, autoBarber && styles.staffRadioSelected]}>
-              {autoBarber && <View style={styles.staffRadioDot} />}
-            </View>
-          </TouchableOpacity>
-        </Animatable.View>
+      {barbersLoading ? (
+        <View style={{ padding: 20, gap: 12 }}>
+          {[1, 2, 3].map((i) => (
+            <SkeletonBox key={i} width={SCREEN_WIDTH - 40} height={70} borderRadius={14} />
+          ))}
+        </View>
+      ) : (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+          {selectedServices.map((service, svcIndex) => {
+            const serviceBarbersArr = barbersByService[String(service.id)] || [];
+            const selectedForService = selectedBarbers[service.id];
+            const isAuto = selectedForService?.isAuto === true;
 
-        {/* Barbers */}
-        {barbers.map((barber, index) => {
-          const isSelected = !autoBarber && selectedBarber?.id === barber.id;
-          return (
-            <Animatable.View key={barber.id} animation="fadeInUp" delay={120 + index * 60} duration={300} useNativeDriver>
-              <TouchableOpacity
-                style={[styles.staffCard, isSelected && styles.staffCardSelected]}
-                onPress={() => handleSelectBarber(barber)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.staffAvatar}>
-                  {barber.photo ? (
-                    <Image source={{ uri: barber.photo }} style={styles.staffAvatarImg} />
-                  ) : (
-                    <Feather name="user" size={22} color={COLORS.textSecondary} />
-                  )}
-                </View>
-                <View style={styles.staffInfo}>
-                  <Text style={[styles.staffName, isSelected && styles.staffNameSelected]}>{barber.name}</Text>
-                  <View style={styles.staffRatingRow}>
-                    {barber.rating > 0 && (
-                      <>
-                        <Feather name="star" size={12} color={COLORS.secondary} />
-                        <Text style={styles.staffRating}>{barber.rating.toFixed(1)}</Text>
-                      </>
-                    )}
-                    {barber.speciality ? (
-                      <Text style={styles.staffSpec}>{barber.speciality}</Text>
-                    ) : null}
+            return (
+              <Animatable.View key={service.id} animation="fadeInUp" delay={svcIndex * 100} duration={300} useNativeDriver>
+                {/* Section header pour le service */}
+                <View style={styles.serviceSectionHeader}>
+                  <View style={styles.serviceSectionIcon}>
+                    <Feather name="scissors" size={14} color={COLORS.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.serviceSectionTitle}>{service.name}</Text>
+                    <Text style={styles.serviceSectionMeta}>
+                      {formatDuration(service.duration)} · {formatPrice(service.price)}
+                    </Text>
                   </View>
                 </View>
-                <View style={[styles.staffRadio, isSelected && styles.staffRadioSelected]}>
-                  {isSelected && <View style={styles.staffRadioDot} />}
-                </View>
-              </TouchableOpacity>
-            </Animatable.View>
-          );
-        })}
 
-        {barbers.length === 0 && (
-          <View style={[styles.emptyState, { marginTop: 20 }]}>  
-            <Feather name="users" size={36} color={COLORS.surfaceLight} />
-            <Text style={styles.emptyText}>Aucun coiffeur disponible</Text>
-          </View>
-        )}
-      </ScrollView>
+                {/* Auto option — masqué si aucun coiffeur disponible */}
+                {serviceBarbersArr.length > 0 && (
+                  <TouchableOpacity
+                    style={[styles.staffCard, isAuto && styles.staffCardSelected, { marginTop: 6 }]}
+                    onPress={() => handleAutoBarberForService(service.id)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.staffAvatar, styles.staffAvatarAuto]}>
+                      <Feather name="zap" size={20} color={isAuto ? COLORS.white : COLORS.primary} />
+                    </View>
+                    <View style={styles.staffInfo}>
+                      <Text style={[styles.staffName, isAuto && styles.staffNameSelected]}>Automatique</Text>
+                      <Text style={styles.staffSpec}>
+                        {isAuto && selectedForService?.name
+                          ? `${selectedForService.name} sera assigné`
+                          : 'Choisir aléatoirement'}
+                      </Text>
+                    </View>
+                    <View style={[styles.staffRadio, isAuto && styles.staffRadioSelected]}>
+                      {isAuto && <View style={styles.staffRadioDot} />}
+                    </View>
+                  </TouchableOpacity>
+                )}
+
+                {/* Barbers pour ce service */}
+                {serviceBarbersArr.map((barber, index) => {
+                  const isSel = selectedForService && !selectedForService.isAuto && selectedForService.id === barber.id;
+                  return (
+                    <TouchableOpacity
+                      key={barber.id}
+                      style={[styles.staffCard, isSel && styles.staffCardSelected]}
+                      onPress={() => handleSelectBarber(service.id, barber)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={styles.staffAvatar}>
+                        {barber.photo ? (
+                          <Image source={{ uri: barber.photo }} style={styles.staffAvatarImg} />
+                        ) : (
+                          <Feather name="user" size={20} color={COLORS.textSecondary} />
+                        )}
+                      </View>
+                      <View style={styles.staffInfo}>
+                        <Text style={[styles.staffName, isSel && styles.staffNameSelected]}>{barber.name}</Text>
+                        <View style={styles.staffRatingRow}>
+                          {barber.rating > 0 && (
+                            <>
+                              <Feather name="star" size={12} color={COLORS.secondary} />
+                              <Text style={styles.staffRating}>{barber.rating.toFixed(1)}</Text>
+                            </>
+                          )}
+                          {barber.speciality ? (
+                            <Text style={styles.staffSpec}>{barber.speciality}</Text>
+                          ) : null}
+                        </View>
+                      </View>
+                      <View style={[styles.staffRadio, isSel && styles.staffRadioSelected]}>
+                        {isSel && <View style={styles.staffRadioDot} />}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                {serviceBarbersArr.length === 0 && (
+                  <View style={[styles.emptyState, { paddingVertical: 16 }]}>
+                    <Feather name="users" size={24} color={COLORS.surfaceLight} />
+                    <Text style={[styles.emptyText, { fontSize: 13 }]}>Aucun coiffeur pour ce service</Text>
+                  </View>
+                )}
+
+                {/* Séparateur entre services */}
+                {svcIndex < selectedServices.length - 1 && (
+                  <View style={styles.serviceSectionDivider} />
+                )}
+              </Animatable.View>
+            );
+          })}
+        </ScrollView>
+      )}
     </Animatable.View>
   );
 
@@ -582,6 +671,11 @@ const BookingScreen = ({ navigation, route }) => {
                       <Text style={[styles.slotText, isSelected && styles.slotTextSelected, isDisabled && styles.slotTextDisabled]}>
                         {slot.time}
                       </Text>
+                      {slot.end_time ? (
+                        <Text style={[styles.slotEndTime, isSelected && styles.slotEndTimeSelected, isDisabled && styles.slotTextDisabled]}>
+                          → {slot.end_time}
+                        </Text>
+                      ) : null}
                     </TouchableOpacity>
                   </Animatable.View>
                 );
@@ -661,12 +755,20 @@ const BookingScreen = ({ navigation, route }) => {
 
             <View style={styles.recapDivider} />
 
-            {/* Coiffeur */}
+            {/* Coiffeurs par service */}
             <View style={styles.recapRow}>
               <View style={styles.recapIcon}><Feather name="user" size={16} color={COLORS.primary} /></View>
               <View style={styles.recapContent}>
-                <Text style={styles.recapLabel}>Coiffeur</Text>
-                <Text style={styles.recapValue}>{autoBarber ? 'Automatique' : selectedBarber?.name}</Text>
+                <Text style={styles.recapLabel}>Coiffeur{selectedServices.length > 1 ? 's' : ''}</Text>
+                {selectedServices.map((s) => {
+                  const sel = selectedBarbers[s.id];
+                  const barberName = sel?.name || 'Non assigné';
+                  return (
+                    <Text key={s.id} style={styles.recapValue}>
+                      {selectedServices.length > 1 ? `${s.name}: ` : ''}{barberName}
+                    </Text>
+                  );
+                })}
               </View>
             </View>
 
@@ -906,6 +1008,33 @@ const styles = StyleSheet.create({
   totalPrice: { fontSize: 20, fontWeight: '800', color: COLORS.primary },
 
   // ── Step 2: Staff ───────────────────────
+  serviceSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 20,
+    marginTop: 16,
+    marginBottom: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: 12,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+  },
+  serviceSectionIcon: {
+    width: 30, height: 30, borderRadius: 8,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center', alignItems: 'center',
+    marginRight: 10,
+  },
+  serviceSectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.primaryLight },
+  serviceSectionMeta: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  serviceSectionDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginHorizontal: 30,
+    marginVertical: 16,
+  },
   staffCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -963,7 +1092,7 @@ const styles = StyleSheet.create({
   slotSectionTitle: { fontSize: 15, fontWeight: '600', color: COLORS.text, marginBottom: 12 },
   slotsGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   slotChip: {
-    paddingVertical: 14,
+    paddingVertical: 10,
     paddingHorizontal: 8,
     borderRadius: 12,
     backgroundColor: COLORS.card,
@@ -978,9 +1107,11 @@ const styles = StyleSheet.create({
   },
   slotChipSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.surfaceElevated },
   slotChipDisabled: { backgroundColor: COLORS.surfaceLight, opacity: 0.5 },
-  slotText: { fontSize: 15, fontWeight: '600', color: COLORS.text },
+  slotText: { fontSize: 14, fontWeight: '700', color: COLORS.text },
   slotTextSelected: { color: COLORS.primary },
   slotTextDisabled: { color: COLORS.textSecondary },
+  slotEndTime: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  slotEndTimeSelected: { color: COLORS.primaryLight },
 
   // ── Step 4: Recap ───────────────────────
   recapCard: {
