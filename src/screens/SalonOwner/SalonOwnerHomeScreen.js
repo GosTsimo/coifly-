@@ -352,6 +352,112 @@ const DrawerMenu = ({ visible, onClose, salon, activeItem, onNavigate, onLogout 
 };
 
 // ═══════════════════════════════════════════════════════════════
+// ── PENDING VALIDATION SCREEN ───────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const PendingValidationScreen = () => {
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const rotateAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.1, duration: 1000, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+      ])
+    );
+    
+    const rotate = Animated.loop(
+      Animated.timing(rotateAnim, {
+        toValue: 1,
+        duration: 3000,
+        useNativeDriver: true,
+      })
+    );
+
+    pulse.start();
+    rotate.start();
+    
+    return () => {
+      pulse.stop();
+      rotate.stop();
+    };
+  }, []);
+
+  const spin = rotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  return (
+    <View style={styles.pendingContainer}>
+      <Animatable.View
+        animation="fadeIn"
+        duration={800}
+        style={styles.pendingContent}
+      >
+        {/* Animated rings */}
+        <View style={styles.pendingRingsContainer}>
+          <Animated.View
+            style={[
+              styles.pendingRingOuter,
+              { transform: [{ rotate: spin }, { scale: pulseAnim }] },
+            ]}
+          />
+          <View style={styles.pendingRingMiddle} />
+          <View style={styles.pendingIconCircle}>
+            <Feather name="clock" size={40} color={COLORS.primary} />
+          </View>
+        </View>
+
+        {/* Text content */}
+        <Animatable.Text
+          animation="fadeInUp"
+          delay={400}
+          style={styles.pendingTitle}
+        >
+          En attente de validation
+        </Animatable.Text>
+        
+        <Animatable.Text
+          animation="fadeInUp"
+          delay={600}
+          style={styles.pendingSubtitle}
+        >
+          Votre salon est en cours de vérification par notre équipe.
+        </Animatable.Text>
+
+        <Animatable.View
+          animation="fadeInUp"
+          delay={800}
+          style={styles.pendingInfoBox}
+        >
+          <View style={styles.pendingInfoIcon}>
+            <Feather name="info" size={16} color={COLORS.info} />
+          </View>
+          <Text style={styles.pendingInfoText}>
+            Vous recevrez une notification dès que votre salon sera approuvé. Cela prend généralement 24-48 heures.
+          </Text>
+        </Animatable.View>
+
+        {/* Loading dots */}
+        <View style={styles.pendingDotsContainer}>
+          {[0, 1, 2].map((i) => (
+            <Animatable.View
+              key={i}
+              animation="pulse"
+              iterationCount="infinite"
+              delay={i * 200}
+              duration={1200}
+              style={styles.pendingDot}
+            />
+          ))}
+        </View>
+      </Animatable.View>
+    </View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
 // ── SKELETON COMPONENTS ─────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const SkeletonBox = ({ width, height, borderRadius = 8, style }) => {
@@ -867,6 +973,16 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
     );
   }
 
+  // Vérifier si le salon n'existe pas (en attente de validation)
+  if (error && (error.includes('salon_not_found') || error.includes('n\'existe pas') || error.includes('Le salon n\'existe pas'))) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
+        <PendingValidationScreen />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
@@ -1101,6 +1217,106 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+
+  // ── Pending Validation ─────────────────────────────
+  pendingContainer: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 30,
+  },
+  pendingContent: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  pendingRingsContainer: {
+    width: 180,
+    height: 180,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 40,
+  },
+  pendingRingOuter: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    borderWidth: 2,
+    borderColor: `${COLORS.primary}40`,
+    borderStyle: 'dashed',
+  },
+  pendingRingMiddle: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    borderWidth: 2,
+    borderColor: `${COLORS.primary}30`,
+    backgroundColor: `${COLORS.primary}05`,
+  },
+  pendingIconCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: `${COLORS.primary}15`,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: `${COLORS.primary}40`,
+  },
+  pendingTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 12,
+    letterSpacing: 0.3,
+  },
+  pendingSubtitle: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 30,
+  },
+  pendingInfoBox: {
+    flexDirection: 'row',
+    backgroundColor: `${COLORS.info}10`,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: `${COLORS.info}30`,
+    gap: 12,
+    width: '100%',
+  },
+  pendingInfoIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: `${COLORS.info}20`,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pendingInfoText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '500',
+    color: COLORS.textSecondary,
+    lineHeight: 19,
+  },
+  pendingDotsContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 30,
+  },
+  pendingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
   },
 
   // ── Header ─────────────────────────────────────────

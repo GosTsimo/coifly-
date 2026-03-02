@@ -160,6 +160,10 @@ const TIME_OPTIONS = [
   '19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00',
 ];
 
+const DURATION_OPTIONS = [
+  15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240,
+];
+
 // ═══════════════════════════════════════════════════════════════
 // ── PROGRESS STEPPER ────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
@@ -307,6 +311,68 @@ const TimePicker = ({ value, onSelect, label }) => {
                   style={[styles.timeOptionText, time === value && styles.timeOptionTextActive]}
                 >
                   {time}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </Animatable.View>
+      )}
+    </View>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── DURATION PICKER ─────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const DurationPicker = ({ value, onSelect, enabled = true, onOpenChange }) => {
+  const [showPicker, setShowPicker] = useState(false);
+
+  const togglePicker = () => {
+    const newState = !showPicker;
+    setShowPicker(newState);
+    if (onOpenChange) {
+      onOpenChange(newState);
+    }
+  };
+
+  const handleSelect = (duration) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onSelect(String(duration));
+    setShowPicker(false);
+    if (onOpenChange) {
+      onOpenChange(false);
+    }
+  };
+
+  return (
+    <View>
+      <TouchableOpacity
+        style={[styles.durationButton, !enabled && styles.durationButtonDisabled]}
+        onPress={() => {
+          if (!enabled) return;
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          togglePicker();
+        }}
+        disabled={!enabled}
+      >
+        <Text style={[styles.durationButtonText, !enabled && styles.durationButtonTextDisabled]}>
+          {value}
+        </Text>
+        <Feather name="chevron-down" size={12} color={enabled ? COLORS.textMuted : COLORS.textDisabled} />
+      </TouchableOpacity>
+      {showPicker && enabled && (
+        <Animatable.View animation="fadeIn" duration={200} style={styles.durationDropdown}>
+          <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+            {DURATION_OPTIONS.map((duration) => (
+              <TouchableOpacity
+                key={duration}
+                style={[styles.durationOption, duration === parseInt(value) && styles.durationOptionActive]}
+                onPress={() => handleSelect(duration)}
+              >
+                <Text
+                  style={[styles.durationOptionText, duration === parseInt(value) && styles.durationOptionTextActive]}
+                >
+                  {duration} min
                 </Text>
               </TouchableOpacity>
             ))}
@@ -555,6 +621,7 @@ const MapPlaceholder = ({ address, onUseMyPosition }) => {
 // ═══════════════════════════════════════════════════════════════
 const ServiceListItem = ({ service, onToggle, onDurationChange, onPriceChange, delay }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const handlePress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -566,8 +633,8 @@ const ServiceListItem = ({ service, onToggle, onDurationChange, onPriceChange, d
   };
 
   return (
-    <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver>
-      <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+    <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver style={{ overflow: 'visible', zIndex: isDropdownOpen ? 1000 : 1 }}>
+      <Animated.View style={{ transform: [{ scale: scaleAnim }], overflow: 'visible' }}>
         <View style={[styles.serviceListItem, service.selected && styles.serviceListItemSelected]}>
           {/* Gold accent bar when selected */}
           {service.selected && <View style={styles.serviceAccentBar} />}
@@ -596,19 +663,15 @@ const ServiceListItem = ({ service, onToggle, onDurationChange, onPriceChange, d
             </View>
           </View>
 
-          {/* Duration Input */}
+          {/* Duration Picker */}
           <View style={styles.serviceListField}>
             <Text style={styles.serviceFieldLabel}>Durée</Text>
-            <TextInput
-              style={styles.serviceFieldInput}
+            <DurationPicker
               value={String(service.duration)}
-              onChangeText={(text) => onDurationChange(service.id, text)}
-              keyboardType="numeric"
-              maxLength={3}
-              placeholder="30"
-              editable={service.selected}
+              onSelect={(duration) => onDurationChange(service.id, duration)}
+              enabled={service.selected}
+              onOpenChange={setIsDropdownOpen}
             />
-            <Text style={styles.serviceFieldUnit}>min</Text>
           </View>
 
           {/* Price Input */}
@@ -2289,6 +2352,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     gap: 10,
     marginBottom: 16,
+    overflow: 'visible',
   },
   serviceListItem: {
     flexDirection: 'row',
@@ -2301,7 +2365,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.04)',
     gap: 12,
     position: 'relative',
-    overflow: 'hidden',
+    overflow: 'visible',
   },
   serviceListItemSelected: {
     borderColor: 'rgba(195,156,86,0.3)',
@@ -2372,6 +2436,8 @@ const styles = StyleSheet.create({
   serviceListField: {
     alignItems: 'center',
     gap: 3,
+    position: 'relative',
+    zIndex: 1,
   },
   serviceFieldLabel: {
     fontSize: 10,
@@ -2548,6 +2614,64 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   timeOptionTextActive: {
+    color: COLORS.primary,
+    fontWeight: '800',
+  },
+
+  // ── Duration Picker ────────────────────────────────
+  durationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(195,156,86,0.06)',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minWidth: 70,
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.12)',
+  },
+  durationButtonDisabled: {
+    backgroundColor: 'rgba(255,255,255,0.02)',
+    borderColor: 'rgba(255,255,255,0.04)',
+  },
+  durationButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  durationButtonTextDisabled: {
+    color: COLORS.textDisabled,
+  },
+  durationDropdown: {
+    position: 'absolute',
+    top: 32,
+    right: 0,
+    width: 100,
+    backgroundColor: '#1a1a28',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    elevation: 10,
+    zIndex: 9999,
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.15)',
+  },
+  durationOption: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  durationOptionActive: {
+    backgroundColor: 'rgba(195,156,86,0.1)',
+  },
+  durationOptionText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+  },
+  durationOptionTextActive: {
     color: COLORS.primary,
     fontWeight: '800',
   },

@@ -119,8 +119,8 @@ export const addSalonServices = async (salonId, services) => {
   try {
     const servicesPayload = services.map((s) => ({
       name: s.name,
-      price: s.price,
-      duration: s.duration,
+      price: parseFloat(s.price),
+      duration: parseInt(s.duration),
     }));
 
     console.log(`📤 [API] POST /salons/${salonId}/services - Données envoyées:`, {
@@ -129,9 +129,7 @@ export const addSalonServices = async (salonId, services) => {
       services: servicesPayload,
     });
 
-    const response = await api.post(`/salons/${salonId}/services`, {
-      services: servicesPayload,
-    });
+    const response = await api.post(`/salons/${salonId}/services`, servicesPayload);
 
     console.log(`📥 [API] POST /salons/${salonId}/services - Réponse reçue:`, {
       success: true,
