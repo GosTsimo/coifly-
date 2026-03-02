@@ -303,16 +303,23 @@ const DrawerMenu = ({
 
       {/* Drawer */}
       <SafeAreaView style={styles.drawer}>
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {/* Header avec profil */}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }}>
+          {/* Header avec profil - Design premium */}
           <View style={styles.drawerHeader}>
-            {/* Avatar */}
+            {/* Decorative accent line */}
+            <View style={styles.headerAccentLine} />
+
+            {/* Avatar avec anneau doré */}
             <View style={styles.avatarWrapper}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarInitial}>
-                  {user?.name?.charAt(0).toUpperCase()}
-                </Text>
+              <View style={styles.avatarRing}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarInitial}>
+                    {user?.name?.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
               </View>
+              {/* Status indicator */}
+              <View style={styles.onlineIndicator} />
             </View>
 
             {/* Infos utilisateur */}
@@ -320,66 +327,122 @@ const DrawerMenu = ({
             <Text style={styles.userEmail}>
               {user?.email || user?.phone || 'contact@example.com'}
             </Text>
+
+            {/* Role badge */}
+            <View style={styles.roleBadge}>
+              <MaterialCommunityIcons name="crown" size={12} color={COLORS.primaryDark} />
+              <Text style={styles.roleBadgeText}>Client</Text>
+            </View>
           </View>
 
-          {/* Role Switch Buttons */}
+          {/* Role Switch Buttons - Design amélioré */}
           <View style={styles.roleSwitchSection}>
+            <Text style={styles.roleSwitchTitle}>Changer de mode</Text>
             <TouchableOpacity
               style={styles.roleSwitchBtn}
               onPress={() => handleSwitchRole('salonOwner')}
-              activeOpacity={0.8}
+              activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="store" size={18} color={COLORS.white} />
-              <Text style={styles.roleSwitchBtnText}>Propriétaire Salon</Text>
+              <View style={styles.roleSwitchIconWrapper}>
+                <MaterialCommunityIcons name="store" size={20} color={COLORS.white} />
+              </View>
+              <View style={styles.roleSwitchTextWrapper}>
+                <Text style={styles.roleSwitchBtnText}>Propriétaire Salon</Text>
+                <Text style={styles.roleSwitchBtnSubtext}>Gérez votre établissement</Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={22} color="rgba(255,255,255,0.5)" />
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.roleSwitchBtn, styles.roleSwitchBtnSecondary]}
               onPress={() => handleSwitchRole('barber')}
-              activeOpacity={0.8}
+              activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="scissors-cutting" size={18} color={COLORS.primary} />
-              <Text style={styles.roleSwitchBtnTextSecondary}>Barber/Coiffeur</Text>
+              <View style={[styles.roleSwitchIconWrapper, styles.roleSwitchIconSecondary]}>
+                <MaterialCommunityIcons name="scissors-cutting" size={20} color={COLORS.primary} />
+              </View>
+              <View style={styles.roleSwitchTextWrapper}>
+                <Text style={styles.roleSwitchBtnTextSecondary}>Barber / Coiffeur</Text>
+                <Text style={styles.roleSwitchBtnSubtextSecondary}>Accédez à votre planning</Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={22} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
 
-          {/* Divider */}
-          <View style={styles.divider} />
-
-          {/* Menu items */}
-          <View style={styles.menuList}>
-            {menuItems.map((item, index) => (
-              <TouchableOpacity
-                key={item.id}
-                style={[
-                  styles.menuItem,
-                  index === 0 && styles.menuItemActive,
-                ]}
-                onPress={() => handleNavigate(item.id)}
-              >
-                <MaterialIcons name={item.icon} size={24} color={index === 0 ? COLORS.primary : COLORS.textMuted} />
-                <Text style={[styles.menuLabel, index === 0 && { color: COLORS.primary }]}>
-                  {item.label}
-                </Text>
-                {item.badge && item.badge > 0 && (
-                  <View style={styles.menuBadge}>
-                    <Text style={styles.menuBadgeText}>{item.badge}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            ))}
+          {/* Divider élégant */}
+          <View style={styles.dividerWrapper}>
+            <View style={styles.dividerLine} />
+            <View style={styles.dividerDot} />
+            <View style={styles.dividerLine} />
           </View>
 
-          {/* Divider */}
-          <View style={styles.divider} />
+          {/* Menu items - Design amélioré */}
+          <View style={styles.menuList}>
+            {menuItems.map((item, index) => {
+              const isActive = index === 0;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[
+                    styles.menuItem,
+                    isActive && styles.menuItemActive,
+                  ]}
+                  onPress={() => handleNavigate(item.id)}
+                  activeOpacity={0.6}
+                >
+                  <View style={[
+                    styles.menuIconWrapper,
+                    isActive && styles.menuIconWrapperActive,
+                  ]}>
+                    <MaterialIcons
+                      name={item.icon}
+                      size={22}
+                      color={isActive ? COLORS.white : COLORS.textMuted}
+                    />
+                  </View>
+                  <Text style={[
+                    styles.menuLabel,
+                    isActive && styles.menuLabelActive,
+                  ]}>
+                    {item.label}
+                  </Text>
+                  {item.badge && item.badge > 0 ? (
+                    <View style={styles.menuBadge}>
+                      <Text style={styles.menuBadgeText}>{item.badge}</Text>
+                    </View>
+                  ) : (
+                    !isActive && (
+                      <MaterialIcons name="chevron-right" size={18} color={COLORS.surfaceElevated} />
+                    )
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-          {/* Logout */}
+          {/* Divider élégant */}
+          <View style={styles.dividerWrapper}>
+            <View style={styles.dividerLine} />
+            <View style={styles.dividerDot} />
+            <View style={styles.dividerLine} />
+          </View>
+
+          {/* Logout - Design amélioré */}
           <TouchableOpacity
             style={styles.logoutButton}
             onPress={() => handleNavigate('logout')}
+            activeOpacity={0.6}
           >
-            <MaterialIcons name="logout" size={24} color={COLORS.red} />
+            <View style={styles.logoutIconWrapper}>
+              <MaterialIcons name="logout" size={20} color={COLORS.error} />
+            </View>
             <Text style={styles.logoutText}>Déconnexion</Text>
           </TouchableOpacity>
+
+          {/* Footer branding */}
+          <View style={styles.drawerFooter}>
+            <Text style={styles.footerBrand}>Coifly</Text>
+            <Text style={styles.footerVersion}>v1.0.0</Text>
+          </View>
         </ScrollView>
       </SafeAreaView>
     </>
@@ -393,7 +456,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
     zIndex: 98,
   },
   drawer: {
@@ -403,133 +466,311 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '85%',
     maxWidth: 320,
-    backgroundColor: COLORS.surface,
+    backgroundColor: '#111118',
     zIndex: 99,
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 2, height: 0 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    elevation: 10,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 4, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
   },
+
+  // ── Header ────────────────────────────────────────────
   drawerHeader: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#161622',
     paddingHorizontal: 24,
-    paddingVertical: 24,
+    paddingTop: 50,
+    paddingBottom: 24,
     alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(195, 156, 86, 0.15)',
+    overflow: 'hidden',
+  },
+  headerAccentLine: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 3,
+    backgroundColor: COLORS.primary,
   },
   avatarWrapper: {
     marginBottom: 16,
+    position: 'relative',
+  },
+  avatarRing: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    borderWidth: 2.5,
+    borderColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: COLORS.primaryDark,
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#1E1E2E',
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarInitial: {
-    fontSize: 32,
+    fontSize: 34,
     fontWeight: '700',
-    color: COLORS.white,
+    color: COLORS.primary,
+  },
+  onlineIndicator: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: COLORS.success,
+    borderWidth: 3,
+    borderColor: '#161622',
   },
   userName: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '700',
     color: COLORS.white,
     marginBottom: 4,
+    letterSpacing: 0.3,
   },
   userEmail: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
+    fontSize: 13,
+    color: 'rgba(255, 255, 255, 0.5)',
+    marginBottom: 12,
   },
-  menuList: {
-    paddingVertical: 8,
-  },
-  menuItem: {
+  roleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    marginHorizontal: 12,
-    marginVertical: 2,
-    borderRadius: 12,
+    backgroundColor: 'rgba(195, 156, 86, 0.15)',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
+    gap: 5,
   },
-  menuItemActive: {
-    backgroundColor: COLORS.card,
+  roleBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.primaryLight,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
-  menuLabel: {
-    fontSize: 16,
-    color: COLORS.text,
-    fontWeight: '500',
-    flex: 1,
-    marginLeft: 16,
+
+  // ── Role Switch ────────────────────────────────────────
+  roleSwitchSection: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 8,
   },
-  menuBadge: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    minWidth: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  menuBadgeText: {
+  roleSwitchTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.white,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    marginVertical: 8,
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    marginHorizontal: 12,
-    marginVertical: 8,
-    borderRadius: 12,
-  },
-  logoutText: {
-    fontSize: 16,
-    color: COLORS.error,
-    fontWeight: '600',
-    marginLeft: 16,
-  },
-  roleSwitchSection: {
-    paddingHorizontal: 12,
-    paddingVertical: 16,
+    color: COLORS.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+    marginBottom: 12,
+    marginLeft: 4,
   },
   roleSwitchBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(195, 156, 86, 0.12)',
     marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.25)',
   },
   roleSwitchBtnSecondary: {
-    backgroundColor: COLORS.surfaceLight,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    backgroundColor: 'rgba(44, 44, 46, 0.5)',
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.18)',
     marginBottom: 0,
+  },
+  roleSwitchIconWrapper: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  roleSwitchIconSecondary: {
+    backgroundColor: 'rgba(195, 156, 86, 0.15)',
+  },
+  roleSwitchTextWrapper: {
+    flex: 1,
+    marginLeft: 12,
   },
   roleSwitchBtnText: {
     fontSize: 14,
     fontWeight: '700',
     color: COLORS.white,
-    marginLeft: 8,
+  },
+  roleSwitchBtnSubtext: {
+    fontSize: 11,
+    fontWeight: '400',
+    color: 'rgba(255, 255, 255, 0.45)',
+    marginTop: 2,
   },
   roleSwitchBtnTextSecondary: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.primary,
-    marginLeft: 8,
+    color: COLORS.primaryLight,
+  },
+  roleSwitchBtnSubtextSecondary: {
+    fontSize: 11,
+    fontWeight: '400',
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+
+  // ── Divider ────────────────────────────────────────────
+  dividerWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    marginVertical: 10,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+  },
+  dividerDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(195, 156, 86, 0.3)',
+    marginHorizontal: 10,
+  },
+
+  // ── Menu Items ─────────────────────────────────────────
+  menuList: {
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginVertical: 2,
+    borderRadius: 14,
+  },
+  menuItemActive: {
+    backgroundColor: 'rgba(195, 156, 86, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.2)',
+  },
+  menuIconWrapper: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  menuIconWrapperActive: {
+    backgroundColor: COLORS.primary,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  menuLabel: {
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+    flex: 1,
+    marginLeft: 14,
+  },
+  menuLabelActive: {
+    color: COLORS.white,
+    fontWeight: '600',
+  },
+  menuBadge: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    minWidth: 26,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  menuBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.white,
+  },
+
+  // ── Logout ─────────────────────────────────────────────
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    marginHorizontal: 12,
+    marginVertical: 4,
+    borderRadius: 14,
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.12)',
+  },
+  logoutIconWrapper: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoutText: {
+    fontSize: 15,
+    color: COLORS.error,
+    fontWeight: '600',
+    marginLeft: 14,
+  },
+
+  // ── Footer ─────────────────────────────────────────────
+  drawerFooter: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    marginTop: 10,
+  },
+  footerBrand: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: 'rgba(195, 156, 86, 0.3)',
+    letterSpacing: 3,
+    textTransform: 'uppercase',
+  },
+  footerVersion: {
+    fontSize: 10,
+    color: 'rgba(255, 255, 255, 0.15)',
+    marginTop: 4,
   },
 });
 

@@ -14,12 +14,16 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Image,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { MaterialIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
 import MapView, { Marker, PROVIDER_OPENSTREETMAP } from 'react-native-maps';
 import * as Location from 'expo-location';
+import { pickImage, takePhoto, imageToFormData } from '../../services/imageUploadService';
 import { useAuthStore } from '../../store/authStore';
 import {
   createSalon,
@@ -29,7 +33,22 @@ import {
   assignSalonOwnerRole,
 } from '../../services/salonOnboardingService';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// ═══════════════════════════════════════════════════════════════
+// ── MOROCCO CITIES (fallback) ───────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const MOROCCO_CITIES_FALLBACK = [
+  'Agadir', 'Al Hoceima', 'Azrou', 'Beni Mellal', 'Berkane',
+  'Berrechid', 'Casablanca', 'Chefchaouen', 'Dakhla', 'El Jadida',
+  'Errachidia', 'Essaouira', 'Fès', 'Fnideq', 'Guelmim',
+  'Ifrane', 'Kénitra', 'Khemisset', 'Khouribga', 'Ksar El Kebir',
+  'Laâyoune', 'Larache', 'Marrakech', 'Meknès', 'Midelt',
+  'Mohammedia', 'Nador', 'Ouarzazate', 'Oujda', 'Rabat',
+  'Safi', 'Salé', 'Settat', 'Sidi Bennour', 'Sidi Kacem',
+  'Sidi Slimane', 'Tanger', 'Tan-Tan', 'Taounate', 'Taourirt',
+  'Taroudant', 'Taza', 'Tétouan', 'Tiznit', 'Zagora',
+].sort();
 
 // ═══════════════════════════════════════════════════════════════
 // ── PALETTE ─────────────────────────────────────────────────
@@ -168,40 +187,51 @@ const ProgressStepper = ({ currentStep, totalSteps }) => {
         {STEPS.map((step, index) => {
           const isActive = index <= currentStep;
           const isCurrent = index === currentStep;
+          const isCompleted = index < currentStep;
           return (
-            <View key={step.key} style={styles.stepItem}>
-              <Animatable.View
-                animation={isCurrent ? 'pulse' : undefined}
-                iterationCount="infinite"
-                duration={2000}
-              >
-                <View
+            <React.Fragment key={step.key}>
+              <View style={styles.stepItem}>
+                <Animatable.View
+                  animation={isCurrent ? 'pulse' : undefined}
+                  iterationCount="infinite"
+                  duration={2000}
+                >
+                  {/* Glow ring for current */}
+                  {isCurrent && <View style={styles.stepGlowRing} />}
+                  <View
+                    style={[
+                      styles.stepCircle,
+                      isActive && styles.stepCircleActive,
+                      isCurrent && styles.stepCircleCurrent,
+                      isCompleted && styles.stepCircleCompleted,
+                    ]}
+                  >
+                    {isCompleted ? (
+                      <Feather name="check" size={14} color={COLORS.white} />
+                    ) : (
+                      <Feather
+                        name={step.icon}
+                        size={14}
+                        color={isActive ? COLORS.white : COLORS.textMuted}
+                      />
+                    )}
+                  </View>
+                </Animatable.View>
+                <Text
                   style={[
-                    styles.stepCircle,
-                    isActive && styles.stepCircleActive,
-                    isCurrent && styles.stepCircleCurrent,
+                    styles.stepLabel,
+                    isActive && styles.stepLabelActive,
+                    isCurrent && styles.stepLabelCurrent,
                   ]}
                 >
-                  {index < currentStep ? (
-                    <Feather name="check" size={14} color={COLORS.white} />
-                  ) : (
-                    <Feather
-                      name={step.icon}
-                      size={14}
-                      color={isActive ? COLORS.white : COLORS.textMuted}
-                    />
-                  )}
-                </View>
-              </Animatable.View>
-              <Text
-                style={[
-                  styles.stepLabel,
-                  isActive && styles.stepLabelActive,
-                ]}
-              >
-                {step.label}
-              </Text>
-            </View>
+                  {step.label}
+                </Text>
+              </View>
+              {/* Connector line */}
+              {index < STEPS.length - 1 && (
+                <View style={[styles.stepConnector, isActive && index < currentStep && styles.stepConnectorActive]} />
+              )}
+            </React.Fragment>
           );
         })}
       </View>
@@ -220,18 +250,17 @@ const ProgressStepper = ({ currentStep, totalSteps }) => {
 const FormInput = ({ icon, label, placeholder, value, onChangeText, keyboardType, maxLength, multiline, delay }) => (
   <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver>
     <View style={styles.inputGroup}>
-      <Text style={styles.inputLabel}>{label}</Text>
+      <Text style={styles.inputLabel}>
+        <Feather name={icon} size={12} color={COLORS.primary} />{' '}{label}
+      </Text>
       <View style={[styles.inputWrapper, multiline && { height: 80, alignItems: 'flex-start' }]}>
-        <Feather
-          name={icon}
-          size={18}
-          color={COLORS.primary}
-          style={[styles.inputIcon, multiline && { marginTop: 14 }]}
-        />
+        <View style={[styles.inputIconWrap, multiline && { marginTop: 10 }]}>
+          <Feather name={icon} size={16} color={COLORS.primary} />
+        </View>
         <TextInput
           style={[styles.textInput, multiline && { height: 70, textAlignVertical: 'top' }]}
           placeholder={placeholder}
-          placeholderTextColor={COLORS.border}
+          placeholderTextColor={COLORS.textDisabled}
           value={value}
           onChangeText={onChangeText}
           keyboardType={keyboardType || 'default'}
@@ -540,7 +569,10 @@ const ServiceListItem = ({ service, onToggle, onDurationChange, onPriceChange, d
     <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver>
       <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
         <View style={[styles.serviceListItem, service.selected && styles.serviceListItemSelected]}>
-          {/* Checkbox & Icon */}
+          {/* Gold accent bar when selected */}
+          {service.selected && <View style={styles.serviceAccentBar} />}
+
+          {/* Checkbox */}
           <TouchableOpacity
             style={styles.serviceListCheckbox}
             onPress={handlePress}
@@ -554,11 +586,13 @@ const ServiceListItem = ({ service, onToggle, onDurationChange, onPriceChange, d
             )}
           </TouchableOpacity>
 
-          {/* Service Name */}
+          {/* Service Icon + Name */}
           <View style={styles.serviceListInfo}>
             <View style={styles.serviceListHeader}>
-              <Feather name={service.icon} size={18} color={COLORS.primary} />
-              <Text style={styles.serviceListName}>{service.name}</Text>
+              <View style={[styles.serviceIconBubble, service.selected && styles.serviceIconBubbleActive]}>
+                <Feather name={service.icon} size={16} color={service.selected ? COLORS.primary : COLORS.textMuted} />
+              </View>
+              <Text style={[styles.serviceListName, service.selected && { color: COLORS.primary }]}>{service.name}</Text>
             </View>
           </View>
 
@@ -640,12 +674,15 @@ const ReviewRow = ({ icon, label, value, delay }) => (
   <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver>
     <View style={styles.reviewRow}>
       <View style={styles.reviewIconWrap}>
-        <Feather name={icon} size={16} color={COLORS.primary} />
+        <View style={styles.reviewIconInner}>
+          <Feather name={icon} size={14} color={COLORS.primary} />
+        </View>
       </View>
       <View style={styles.reviewContent}>
         <Text style={styles.reviewLabel}>{label}</Text>
-        <Text style={styles.reviewValue}>{value}</Text>
+        <Text style={styles.reviewValue}>{value || '—'}</Text>
       </View>
+      <Feather name="chevron-right" size={14} color={COLORS.textDisabled} />
     </View>
   </Animatable.View>
 );
@@ -656,20 +693,30 @@ const ReviewRow = ({ icon, label, value, delay }) => (
 const SuccessOverlay = ({ onDone }) => (
   <Animatable.View animation="fadeIn" duration={400} style={styles.successOverlay}>
     <Animatable.View animation="bounceIn" delay={200} duration={800}>
-      <View style={styles.successCircle}>
-        <Feather name="check" size={48} color={COLORS.white} />
+      <View style={styles.successRingOuter}>
+        <View style={styles.successRingInner}>
+          <View style={styles.successCircle}>
+            <Feather name="check" size={44} color={COLORS.white} />
+          </View>
+        </View>
       </View>
     </Animatable.View>
     <Animatable.Text animation="fadeInUp" delay={600} style={styles.successTitle}>
-      Votre salon est créé 🎉
+      Votre salon est créé !
+    </Animatable.Text>
+    <Animatable.Text animation="fadeInUp" delay={700} style={styles.successSubLabel}>
+      Félicitations
     </Animatable.Text>
     <Animatable.Text animation="fadeInUp" delay={800} style={styles.successSubtitle}>
-      Il sera visible par les clientes après validation.
+      Il sera visible par les clientes après validation par notre équipe.
     </Animatable.Text>
     <Animatable.View animation="fadeInUp" delay={1000}>
       <TouchableOpacity style={styles.successButton} onPress={onDone}>
+        <Feather name="home" size={18} color={COLORS.white} />
         <Text style={styles.successButtonText}>Voir mon salon</Text>
-        <Feather name="arrow-right" size={18} color={COLORS.white} />
+        <View style={styles.successBtnArrow}>
+          <Feather name="arrow-right" size={14} color={COLORS.primary} />
+        </View>
       </TouchableOpacity>
     </Animatable.View>
   </Animatable.View>
@@ -688,10 +735,14 @@ const SalonOnboardingScreen = ({ navigation }) => {
   const [salonName, setSalonName] = useState('');
   const [salonDesc, setSalonDesc] = useState('');
   const [salonPhone, setSalonPhone] = useState('');
+  const [salonPhoto, setSalonPhoto] = useState(null);
 
   // ── Step 2: Location ────────────────────────────────────
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
+  const [showCityDropdown, setShowCityDropdown] = useState(false);
+  const [citiesList, setCitiesList] = useState(MOROCCO_CITIES_FALLBACK);
+  const [citySearch, setCitySearch] = useState('');
   const [latitude, setLatitude] = useState(33.5731);
   const [longitude, setLongitude] = useState(-7.5898);
   const [locationSet, setLocationSet] = useState(false);
@@ -711,6 +762,41 @@ const SalonOnboardingScreen = ({ navigation }) => {
       return acc;
     }, {})
   );
+
+  // ── Fetch Morocco cities from API ──────────────────────
+  useEffect(() => {
+    const fetchCities = async () => {
+      try {
+        const response = await fetch(
+          'https://countriesnow.space/api/v0.1/countries/cities',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ country: 'morocco' }),
+          }
+        );
+        const json = await response.json();
+        if (!json.error && json.data?.length > 0) {
+          setCitiesList(json.data.sort());
+        }
+      } catch (e) {
+        // fallback list is already loaded
+        console.log('[Cities] Using fallback list');
+      }
+    };
+    fetchCities();
+  }, []);
+
+  const filteredCities = citiesList.filter((c) =>
+    c.toLowerCase().includes(citySearch.toLowerCase())
+  );
+
+  const handleSelectCity = (selectedCity) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setCity(selectedCity);
+    setShowCityDropdown(false);
+    setCitySearch('');
+  };
 
   // ── Helpers ─────────────────────────────────────────────
   const selectedServices = services.filter((s) => s.selected);
@@ -833,6 +919,28 @@ const SalonOnboardingScreen = ({ navigation }) => {
     setAddress('Maarif, Casablanca');
   };
 
+  // ── Photo picker ────────────────────────────────────────
+  const handlePickPhoto = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert('Photo du salon', 'Choisissez la source', [
+      {
+        text: 'Galerie',
+        onPress: async () => {
+          const image = await pickImage({ aspect: [16, 9], quality: 0.8 });
+          if (image) setSalonPhoto(image);
+        },
+      },
+      {
+        text: 'Caméra',
+        onPress: async () => {
+          const image = await takePhoto({ aspect: [16, 9], quality: 0.8 });
+          if (image) setSalonPhoto(image);
+        },
+      },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
+
   // ── Publish ─────────────────────────────────────────────
   const handlePublish = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -855,6 +963,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
         address,
         latitude,
         longitude,
+        photo: salonPhoto ? imageToFormData(salonPhoto) : null,
       });
 
       if (!salonRes.success) {
@@ -949,11 +1058,14 @@ const SalonOnboardingScreen = ({ navigation }) => {
       {/* ── HEADER ──────────────────────────────────────── */}
       <Animatable.View animation="fadeInDown" duration={400} useNativeDriver>
         <View style={styles.header}>
+          {/* Gold accent line */}
+          <View style={styles.headerAccent} />
+
           <TouchableOpacity style={styles.backButton} onPress={goBack}>
             <Feather
               name={currentStep === 0 ? 'x' : 'arrow-left'}
-              size={22}
-              color={COLORS.text}
+              size={20}
+              color={COLORS.primary}
             />
           </TouchableOpacity>
 
@@ -964,7 +1076,10 @@ const SalonOnboardingScreen = ({ navigation }) => {
             </Text>
           </View>
 
-          <View style={{ width: 40 }} />
+          {/* Step counter badge */}
+          <View style={styles.headerStepBadge}>
+            <Text style={styles.headerStepBadgeText}>{currentStep + 1}/{STEPS.length}</Text>
+          </View>
         </View>
       </Animatable.View>
 
@@ -987,8 +1102,10 @@ const SalonOnboardingScreen = ({ navigation }) => {
           {currentStep === 0 && (
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
-                <View style={styles.stepIconCircle}>
-                  <Feather name="edit-3" size={24} color={COLORS.primary} />
+                <View style={styles.stepIconGlow}>
+                  <View style={styles.stepIconCircle}>
+                    <Feather name="edit-3" size={22} color={COLORS.primary} />
+                  </View>
                 </View>
                 <Text style={styles.stepTitle}>Informations du salon</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1026,11 +1143,41 @@ const SalonOnboardingScreen = ({ navigation }) => {
                 delay={300}
               />
 
-              {/* Photo placeholder */}
+              {/* Photo salon */}
               <Animatable.View animation="fadeInUp" delay={400} duration={400} useNativeDriver>
-                <TouchableOpacity style={styles.photoUpload}>
-                  <Feather name="camera" size={28} color={COLORS.textMuted} />
-                  <Text style={styles.photoUploadText}>Ajouter une photo (optionnel)</Text>
+                <TouchableOpacity
+                  style={[styles.photoUpload, salonPhoto && styles.photoUploadFilled]}
+                  onPress={handlePickPhoto}
+                  activeOpacity={0.8}
+                >
+                  {salonPhoto ? (
+                    <View style={styles.photoPreviewContainer}>
+                      <Image
+                        source={{ uri: salonPhoto.uri }}
+                        style={styles.photoPreviewImage}
+                        resizeMode="cover"
+                      />
+                      {/* Overlay gradient */}
+                      <View style={styles.photoOverlay} />
+                      {/* Edit badge */}
+                      <View style={styles.photoEditBadge}>
+                        <Feather name="edit-2" size={14} color={COLORS.white} />
+                      </View>
+                      {/* Label */}
+                      <View style={styles.photoLabelRow}>
+                        <Feather name="check-circle" size={14} color={COLORS.success} />
+                        <Text style={styles.photoLabelText}>Photo ajoutée</Text>
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={styles.photoIconCircle}>
+                        <Feather name="camera" size={24} color={COLORS.primary} />
+                      </View>
+                      <Text style={styles.photoUploadTitle}>Ajouter une photo</Text>
+                      <Text style={styles.photoUploadText}>Galerie ou caméra · JPG, PNG · 5 MB max</Text>
+                    </>
+                  )}
                 </TouchableOpacity>
               </Animatable.View>
             </Animatable.View>
@@ -1040,8 +1187,10 @@ const SalonOnboardingScreen = ({ navigation }) => {
           {currentStep === 1 && (
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
-                <View style={styles.stepIconCircle}>
-                  <Feather name="map-pin" size={24} color={COLORS.primary} />
+                <View style={styles.stepIconGlow}>
+                  <View style={styles.stepIconCircle}>
+                    <Feather name="map-pin" size={22} color={COLORS.primary} />
+                  </View>
                 </View>
                 <Text style={styles.stepTitle}>Où se situe votre salon ?</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1056,14 +1205,123 @@ const SalonOnboardingScreen = ({ navigation }) => {
                 onUseMyPosition={handleUseMyPosition}
               />
 
-              <FormInput
-                icon="map"
-                label="Ville *"
-                placeholder="Ex: Casablanca"
-                value={city}
-                onChangeText={setCity}
-                delay={100}
-              />
+              <Animatable.View animation="fadeInUp" delay={100} duration={400} useNativeDriver>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>
+                    <Feather name="map" size={12} color={COLORS.primary} />{' '}Ville *
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.dropdownTrigger}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setShowCityDropdown(true);
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.inputIconWrap}>
+                      <Feather name="map" size={16} color={COLORS.primary} />
+                    </View>
+                    <Text style={[styles.dropdownTriggerText, !city && { color: COLORS.textDisabled }]}>
+                      {city || 'Sélectionner une ville'}
+                    </Text>
+                    <View style={styles.dropdownChevron}>
+                      <Feather name="chevron-down" size={18} color={COLORS.primary} />
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              </Animatable.View>
+
+              {/* ── City Dropdown Modal ── */}
+              <Modal
+                visible={showCityDropdown}
+                transparent
+                animationType="slide"
+                onRequestClose={() => setShowCityDropdown(false)}
+              >
+                <View style={styles.dropdownOverlay}>
+                  <TouchableOpacity
+                    style={styles.dropdownOverlayBg}
+                    activeOpacity={1}
+                    onPress={() => setShowCityDropdown(false)}
+                  />
+                  <View style={styles.dropdownContainer}>
+                    {/* Handle */}
+                    <View style={styles.dropdownHandle} />
+
+                    {/* Header */}
+                    <View style={styles.dropdownHeader}>
+                      <View style={styles.dropdownHeaderIcon}>
+                        <Feather name="map-pin" size={18} color={COLORS.primary} />
+                      </View>
+                      <Text style={styles.dropdownTitle}>Choisir une ville</Text>
+                      <TouchableOpacity
+                        onPress={() => setShowCityDropdown(false)}
+                        style={styles.dropdownCloseBtn}
+                      >
+                        <Feather name="x" size={20} color={COLORS.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Search */}
+                    <View style={styles.dropdownSearchRow}>
+                      <Feather name="search" size={16} color={COLORS.textMuted} />
+                      <TextInput
+                        style={styles.dropdownSearchInput}
+                        placeholder="Rechercher une ville..."
+                        placeholderTextColor={COLORS.textDisabled}
+                        value={citySearch}
+                        onChangeText={setCitySearch}
+                        autoFocus
+                      />
+                      {citySearch.length > 0 && (
+                        <TouchableOpacity onPress={() => setCitySearch('')}>
+                          <Feather name="x-circle" size={16} color={COLORS.textMuted} />
+                        </TouchableOpacity>
+                      )}
+                    </View>
+
+                    {/* Cities list */}
+                    <FlatList
+                      data={filteredCities}
+                      keyExtractor={(item) => item}
+                      style={styles.dropdownList}
+                      keyboardShouldPersistTaps="handled"
+                      ListEmptyComponent={
+                        <View style={styles.dropdownEmpty}>
+                          <Feather name="map" size={32} color={COLORS.textDisabled} />
+                          <Text style={styles.dropdownEmptyText}>Aucune ville trouvée</Text>
+                        </View>
+                      }
+                      renderItem={({ item }) => {
+                        const isSelected = item === city;
+                        return (
+                          <TouchableOpacity
+                            style={[styles.dropdownItem, isSelected && styles.dropdownItemSelected]}
+                            onPress={() => handleSelectCity(item)}
+                            activeOpacity={0.6}
+                          >
+                            <View style={[styles.dropdownItemIcon, isSelected && styles.dropdownItemIconSelected]}>
+                              <Feather
+                                name={isSelected ? 'check' : 'map-pin'}
+                                size={14}
+                                color={isSelected ? COLORS.primary : COLORS.textMuted}
+                              />
+                            </View>
+                            <Text style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextSelected]}>
+                              {item}
+                            </Text>
+                            {isSelected && (
+                              <View style={styles.dropdownItemCheck}>
+                                <Feather name="check-circle" size={16} color={COLORS.primary} />
+                              </View>
+                            )}
+                          </TouchableOpacity>
+                        );
+                      }}
+                    />
+                  </View>
+                </View>
+              </Modal>
               <FormInput
                 icon="navigation"
                 label="Adresse / Quartier *"
@@ -1088,8 +1346,10 @@ const SalonOnboardingScreen = ({ navigation }) => {
           {currentStep === 2 && (
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
-                <View style={styles.stepIconCircle}>
-                  <Feather name="scissors" size={24} color={COLORS.primary} />
+                <View style={styles.stepIconGlow}>
+                  <View style={styles.stepIconCircle}>
+                    <Feather name="scissors" size={22} color={COLORS.primary} />
+                  </View>
                 </View>
                 <Text style={styles.stepTitle}>Quels services proposez-vous ?</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1101,7 +1361,9 @@ const SalonOnboardingScreen = ({ navigation }) => {
               {selectedServices.length > 0 && (
                 <Animatable.View animation="fadeIn" duration={300}>
                   <View style={styles.selectedBadge}>
-                    <Feather name="check-circle" size={14} color={COLORS.success} />
+                    <View style={styles.selectedBadgeIcon}>
+                      <Feather name="check" size={12} color={COLORS.success} />
+                    </View>
                     <Text style={styles.selectedBadgeText}>
                       {selectedServices.length} service{selectedServices.length > 1 ? 's' : ''} sélectionné{selectedServices.length > 1 ? 's' : ''}
                     </Text>
@@ -1155,8 +1417,10 @@ const SalonOnboardingScreen = ({ navigation }) => {
           {currentStep === 3 && (
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
-                <View style={styles.stepIconCircle}>
-                  <Feather name="clock" size={24} color={COLORS.primary} />
+                <View style={styles.stepIconGlow}>
+                  <View style={styles.stepIconCircle}>
+                    <Feather name="clock" size={22} color={COLORS.primary} />
+                  </View>
                 </View>
                 <Text style={styles.stepTitle}>Horaires d'ouverture</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1186,8 +1450,10 @@ const SalonOnboardingScreen = ({ navigation }) => {
           {currentStep === 4 && (
             <Animatable.View animation="fadeIn" duration={400}>
               <View style={styles.stepHeader}>
-                <View style={[styles.stepIconCircle, { backgroundColor: COLORS.successLight }]}>
-                  <Feather name="check-circle" size={24} color={COLORS.success} />
+                <View style={styles.stepIconGlow}>
+                  <View style={[styles.stepIconCircle, { backgroundColor: 'rgba(16,185,129,0.12)' }]}>
+                    <Feather name="check-circle" size={22} color={COLORS.success} />
+                  </View>
                 </View>
                 <Text style={styles.stepTitle}>Vérifiez et publiez</Text>
                 <Text style={styles.stepSubtitle}>
@@ -1199,7 +1465,9 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={100} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="home" size={16} color={COLORS.primary} />
+                    <View style={styles.reviewCardIconWrap}>
+                      <Feather name="home" size={14} color={COLORS.primary} />
+                    </View>
                     <Text style={styles.reviewCardTitle}>Salon</Text>
                   </View>
                   <ReviewRow icon="tag" label="Nom" value={salonName} delay={150} />
@@ -1212,7 +1480,9 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={200} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="map-pin" size={16} color={COLORS.primary} />
+                    <View style={styles.reviewCardIconWrap}>
+                      <Feather name="map-pin" size={14} color={COLORS.primary} />
+                    </View>
                     <Text style={styles.reviewCardTitle}>Localisation</Text>
                   </View>
                   <ReviewRow icon="map" label="Ville" value={city} delay={250} />
@@ -1224,7 +1494,9 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={300} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="scissors" size={16} color={COLORS.primary} />
+                    <View style={styles.reviewCardIconWrap}>
+                      <Feather name="scissors" size={14} color={COLORS.primary} />
+                    </View>
                     <Text style={styles.reviewCardTitle}>
                       Services ({selectedServices.length})
                     </Text>
@@ -1232,6 +1504,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
                   <View style={styles.reviewServiceTags}>
                     {selectedServices.map((s) => (
                       <View key={s.id} style={styles.reviewServiceTag}>
+                        <Feather name="check" size={12} color={COLORS.primary} />
                         <Text style={styles.reviewServiceTagText}>{s.name}</Text>
                       </View>
                     ))}
@@ -1243,7 +1516,9 @@ const SalonOnboardingScreen = ({ navigation }) => {
               <Animatable.View animation="fadeInUp" delay={400} duration={400} useNativeDriver>
                 <View style={styles.reviewCard}>
                   <View style={styles.reviewCardHeader}>
-                    <Feather name="clock" size={16} color={COLORS.primary} />
+                    <View style={styles.reviewCardIconWrap}>
+                      <Feather name="clock" size={14} color={COLORS.primary} />
+                    </View>
                     <Text style={styles.reviewCardTitle}>Horaires</Text>
                   </View>
                   {DAYS.map((day) => {
@@ -1274,9 +1549,12 @@ const SalonOnboardingScreen = ({ navigation }) => {
       {/* ── BOTTOM ACTION BAR ───────────────────────────── */}
       <Animatable.View animation="fadeInUp" duration={400} useNativeDriver>
         <View style={styles.bottomBar}>
+          <View style={styles.bottomBarAccent} />
           {currentStep > 0 && (
             <TouchableOpacity style={styles.backBtn} onPress={goBack}>
-              <Feather name="arrow-left" size={18} color={COLORS.text} />
+              <View style={styles.backBtnIconWrap}>
+                <Feather name="arrow-left" size={16} color={COLORS.text} />
+              </View>
               <Text style={styles.backBtnText}>Retour</Text>
             </TouchableOpacity>
           )}
@@ -1289,6 +1567,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
             ]}
             onPress={currentStep === 4 ? handlePublish : goNext}
             disabled={publishing}
+            activeOpacity={0.85}
           >
             {publishing ? (
               <ActivityIndicator color={COLORS.white} size="small" />
@@ -1297,11 +1576,13 @@ const SalonOnboardingScreen = ({ navigation }) => {
                 <Text style={styles.continueBtnText}>
                   {currentStep === 4 ? 'Publier mon salon' : 'Continuer'}
                 </Text>
-                <Feather
-                  name={currentStep === 4 ? 'check' : 'arrow-right'}
-                  size={18}
-                  color={COLORS.white}
-                />
+                <View style={styles.continueBtnArrow}>
+                  <Feather
+                    name={currentStep === 4 ? 'check' : 'arrow-right'}
+                    size={16}
+                    color={currentStep === 4 ? COLORS.white : COLORS.primary}
+                  />
+                </View>
               </>
             )}
           </TouchableOpacity>
@@ -1326,15 +1607,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 12,
-    backgroundColor: COLORS.card,
+    paddingTop: 52,
+    paddingBottom: 14,
+    backgroundColor: '#111118',
+  },
+  headerAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2.5,
+    backgroundColor: COLORS.primary,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.background,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: 'rgba(195,156,86,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1344,39 +1635,58 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
+    letterSpacing: 0.3,
   },
   headerSubtitle: {
-    fontSize: 12,
+    fontSize: 11,
     color: COLORS.textMuted,
     marginTop: 2,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  headerStepBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: 'rgba(195,156,86,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerStepBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
 
   // ── Stepper ────────────────────────────────────────
   stepperContainer: {
-    backgroundColor: COLORS.card,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    backgroundColor: '#111118',
+    paddingHorizontal: 12,
+    paddingBottom: 18,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: 'rgba(255,255,255,0.04)',
   },
   stepperRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 14,
   },
   stepItem: {
     alignItems: 'center',
-    flex: 1,
+    width: 52,
   },
   stepCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceLight,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#1a1a24',
     borderWidth: 2,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.06)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1385,26 +1695,56 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   stepCircleCurrent: {
-    borderColor: COLORS.primaryDark,
+    borderColor: COLORS.primaryLight,
     shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  stepCircleCompleted: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primaryDark,
+  },
+  stepGlowRing: {
+    position: 'absolute',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1.5,
+    borderColor: 'rgba(195,156,86,0.25)',
+    top: -6,
+    left: -6,
+  },
+  stepConnector: {
+    height: 2,
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 1,
+    marginHorizontal: 2,
+    marginTop: -12,
+  },
+  stepConnectorActive: {
+    backgroundColor: COLORS.primary,
   },
   stepLabel: {
-    fontSize: 10,
-    color: COLORS.textMuted,
-    marginTop: 4,
-    fontWeight: '500',
+    fontSize: 9,
+    color: COLORS.textDisabled,
+    marginTop: 5,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   stepLabelActive: {
     color: COLORS.primary,
-    fontWeight: '700',
+    fontWeight: '800',
+  },
+  stepLabelCurrent: {
+    color: COLORS.primaryLight,
   },
   progressBarBg: {
     height: 3,
-    backgroundColor: COLORS.border,
+    backgroundColor: 'rgba(255,255,255,0.04)',
     borderRadius: 2,
     overflow: 'hidden',
   },
@@ -1412,6 +1752,10 @@ const styles = StyleSheet.create({
     height: 3,
     backgroundColor: COLORS.primary,
     borderRadius: 2,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 4,
   },
 
   // ── Body ───────────────────────────────────────────
@@ -1420,31 +1764,45 @@ const styles = StyleSheet.create({
   },
   bodyContent: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 20,
   },
 
   // ── Step header ────────────────────────────────────
   stepHeader: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 28,
+  },
+  stepIconGlow: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1.5,
+    borderColor: 'rgba(195,156,86,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
   },
   stepIconCircle: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: 'rgba(195,156,86,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
   stepTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 21,
+    fontWeight: '800',
     color: COLORS.text,
     textAlign: 'center',
+    letterSpacing: 0.2,
   },
   stepSubtitle: {
-    fontSize: 14,
+    fontSize: 13,
     color: COLORS.textMuted,
     textAlign: 'center',
     marginTop: 6,
@@ -1454,51 +1812,286 @@ const styles = StyleSheet.create({
 
   // ── Form input ─────────────────────────────────────
   inputGroup: {
-    marginBottom: 16,
+    marginBottom: 18,
   },
   inputLabel: {
     fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginBottom: 6,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginBottom: 8,
     marginLeft: 2,
+    letterSpacing: 0.2,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: '#151520',
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
-    height: 52,
+    borderColor: 'rgba(255,255,255,0.05)',
+    height: 54,
     paddingHorizontal: 14,
   },
-  inputIcon: {
-    marginRight: 10,
+  inputIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(195,156,86,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   textInput: {
     flex: 1,
     fontSize: 15,
     color: COLORS.text,
-    height: 50,
+    height: 52,
+  },
+
+  // ── City dropdown ──────────────────────────────────
+  dropdownTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#151520',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.05)',
+    height: 54,
+    paddingHorizontal: 14,
+  },
+  dropdownTriggerText: {
+    flex: 1,
+    fontSize: 15,
+    color: COLORS.text,
+  },
+  dropdownChevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: 'rgba(195,156,86,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropdownOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  dropdownOverlayBg: {
+    flex: 1,
+  },
+  dropdownContainer: {
+    backgroundColor: '#111118',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: SCREEN_HEIGHT * 0.7,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+    borderTopWidth: 2,
+    borderColor: 'rgba(195,156,86,0.15)',
+  },
+  dropdownHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  dropdownHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+  },
+  dropdownHeaderIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(195,156,86,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  dropdownTitle: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.text,
+    letterSpacing: 0.2,
+  },
+  dropdownCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropdownSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#151520',
+    marginHorizontal: 16,
+    marginVertical: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 48,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.12)',
+  },
+  dropdownSearchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text,
+    height: 46,
+  },
+  dropdownList: {
+    paddingHorizontal: 12,
+  },
+  dropdownEmpty: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    gap: 10,
+  },
+  dropdownEmptyText: {
+    fontSize: 14,
+    color: COLORS.textDisabled,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    marginVertical: 2,
+  },
+  dropdownItemSelected: {
+    backgroundColor: 'rgba(195,156,86,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.15)',
+  },
+  dropdownItemIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  dropdownItemIconSelected: {
+    backgroundColor: 'rgba(195,156,86,0.12)',
+  },
+  dropdownItemText: {
+    flex: 1,
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+  },
+  dropdownItemTextSelected: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  dropdownItemCheck: {
+    marginLeft: 8,
   },
 
   // ── Photo upload ───────────────────────────────────
   photoUpload: {
-    height: 100,
-    borderRadius: 14,
+    height: 150,
+    borderRadius: 16,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: COLORS.border,
+    borderColor: 'rgba(195,156,86,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.surfaceLight,
-    marginTop: 4,
+    backgroundColor: 'rgba(195,156,86,0.04)',
+    marginTop: 8,
     gap: 6,
+    overflow: 'hidden',
+  },
+  photoUploadFilled: {
+    borderStyle: 'solid',
+    borderColor: COLORS.primary,
+    borderWidth: 1.5,
+    padding: 0,
+  },
+  photoIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(195,156,86,0.1)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(195,156,86,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+  },
+  photoUploadTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
   },
   photoUploadText: {
-    fontSize: 13,
+    fontSize: 11,
     color: COLORS.textMuted,
+    letterSpacing: 0.2,
+  },
+  photoPreviewContainer: {
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+  },
+  photoPreviewImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+  },
+  photoOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(11,11,15,0.2)',
+    borderRadius: 14,
+  },
+  photoEditBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(195,156,86,0.3)',
+  },
+  photoLabelRow: {
+    position: 'absolute',
+    bottom: 10,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(16,185,129,0.2)',
+  },
+  photoLabelText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.white,
   },
 
   // ── Map ────────────────────────────────────────────
@@ -1506,11 +2099,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderRadius: 16,
     overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(195,156,86,0.15)',
   },
   mapReal: {
     height: 250,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   customMarker: {
     alignItems: 'center',
@@ -1533,19 +2126,18 @@ const styles = StyleSheet.create({
     borderRadius: 23,
     backgroundColor: COLORS.primary,
     opacity: 0.5,
-
   },
   markerIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#ffffff00',
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.primaryDark,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
     elevation: 6,
     zIndex: 2,
   },
@@ -1558,37 +2150,39 @@ const styles = StyleSheet.create({
   mapControlButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 14,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.primaryDark,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
     elevation: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   mapGrid: {
     height: 200,
     borderRadius: 16,
-    backgroundColor: '#EAF2E8',
+    backgroundColor: '#1a2018',
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.06)',
   },
   mapGridLine: {
     position: 'absolute',
-    backgroundColor: '#D4E4CF',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
   mapGridLineV: {
     position: 'absolute',
-    backgroundColor: '#D4E4CF',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
   mapDistrictLabel: {
     position: 'absolute',
     fontSize: 11,
-    color: '#8BA888',
+    color: 'rgba(195,156,86,0.4)',
     fontWeight: '600',
   },
   mapPinContainer: {
@@ -1605,24 +2199,24 @@ const styles = StyleSheet.create({
     width: 16,
     height: 6,
     borderRadius: 8,
-    backgroundColor: 'rgba(0,0,0,0.15)',
+    backgroundColor: 'rgba(195,156,86,0.25)',
     marginTop: -4,
   },
   mapAddressBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: '#151520',
     borderRadius: 12,
     padding: 12,
     marginTop: 10,
     gap: 8,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.05)',
   },
   mapAddressText: {
     fontSize: 14,
     color: COLORS.text,
-    fontWeight: '500',
+    fontWeight: '600',
     flex: 1,
   },
   myPositionButton: {
@@ -1630,27 +2224,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 14,
+    paddingVertical: 14,
     marginTop: 10,
     gap: 8,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
   },
   myPositionText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.white,
   },
   locationConfirm: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
+    gap: 8,
+    paddingVertical: 10,
     marginTop: 4,
+    backgroundColor: 'rgba(16,185,129,0.08)',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(16,185,129,0.15)',
   },
   locationConfirmText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.success,
   },
 
@@ -1659,122 +2262,98 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
     marginBottom: 16,
-    paddingVertical: 8,
-    backgroundColor: COLORS.successLight,
-    borderRadius: 10,
+    paddingVertical: 10,
+    backgroundColor: 'rgba(16,185,129,0.08)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(16,185,129,0.15)',
   },
-  selectedBadgeText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.success,
-  },
-  servicesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  serviceCard: {
-    width: (SCREEN_WIDTH - 50) / 2,
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    position: 'relative',
-  },
-  serviceCardSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-  },
-  serviceIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  serviceIconWrapSelected: {
-    backgroundColor: COLORS.primary,
-  },
-  serviceName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-    marginBottom: 2,
-  },
-  serviceNameSelected: {
-    color: COLORS.primaryDark,
-  },
-  servicePrice: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  serviceDuration: {
-    fontSize: 11,
-    color: COLORS.textMuted,
-    marginTop: 1,
-  },
-  serviceCheck: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
+  selectedBadgeIcon: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: COLORS.success,
+    backgroundColor: 'rgba(16,185,129,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  selectedBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.success,
   },
 
   // ── Services List ────────────────────────────────
   servicesList: {
     flexDirection: 'column',
-    gap: 12,
+    gap: 10,
     marginBottom: 16,
   },
   serviceListItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    backgroundColor: '#151520',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.04)',
     gap: 12,
+    position: 'relative',
+    overflow: 'hidden',
   },
   serviceListItemSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
+    borderColor: 'rgba(195,156,86,0.3)',
+    backgroundColor: 'rgba(195,156,86,0.05)',
+  },
+  serviceAccentBar: {
+    position: 'absolute',
+    left: 0,
+    top: 6,
+    bottom: 6,
+    width: 3,
+    borderRadius: 2,
+    backgroundColor: COLORS.primary,
+  },
+  serviceIconBubble: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  serviceIconBubbleActive: {
+    backgroundColor: 'rgba(195,156,86,0.12)',
   },
   serviceListCheckbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkboxChecked: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.success,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
   },
   checkboxUnchecked: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 2,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.02)',
   },
   serviceListInfo: {
     flex: 1,
@@ -1792,30 +2371,32 @@ const styles = StyleSheet.create({
   },
   serviceListField: {
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   serviceFieldLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
     color: COLORS.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   serviceFieldInput: {
-    width: 60,
-    height: 40,
-    borderRadius: 8,
+    width: 58,
+    height: 38,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.card,
+    borderColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
     paddingHorizontal: 8,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'center',
   },
   serviceFieldUnit: {
     fontSize: 10,
-    fontWeight: '500',
-    color: COLORS.textMuted,
+    fontWeight: '600',
+    color: COLORS.textDisabled,
   },
 
   // ── Add service ────────────────────────────────────
@@ -1823,18 +2404,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 16,
-    gap: 8,
+    gap: 10,
   },
   addServiceInput: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
+    backgroundColor: '#151520',
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
-    paddingHorizontal: 12,
-    height: 46,
+    borderColor: 'rgba(255,255,255,0.05)',
+    paddingHorizontal: 14,
+    height: 48,
     gap: 8,
   },
   addServiceTextInput: {
@@ -1844,38 +2425,46 @@ const styles = StyleSheet.create({
   },
   addServiceButton: {
     backgroundColor: COLORS.primary,
-    paddingHorizontal: 16,
-    height: 46,
-    borderRadius: 12,
+    paddingHorizontal: 18,
+    height: 48,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
   },
   addServiceButtonText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.white,
+    letterSpacing: 0.3,
   },
 
   // ── Schedule ───────────────────────────────────────
   scheduleCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: '#151520',
     borderRadius: 16,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.04)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 3,
   },
   dayRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
   },
   dayRowClosed: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   dayLeft: {
     flexDirection: 'row',
@@ -1883,10 +2472,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dayLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
     color: COLORS.text,
-    width: 80,
+    width: 82,
   },
   dayLabelClosed: {
     color: COLORS.textMuted,
@@ -1898,107 +2487,127 @@ const styles = StyleSheet.create({
   },
   dayTimeSep: {
     fontSize: 14,
-    color: COLORS.textMuted,
+    color: COLORS.primary,
+    fontWeight: '600',
   },
   dayClosedText: {
     fontSize: 13,
-    color: COLORS.textMuted,
+    color: COLORS.textDisabled,
     fontStyle: 'italic',
+    fontWeight: '500',
   },
   scheduleDivider: {
     height: 1,
-    backgroundColor: COLORS.border,
-    marginHorizontal: 12,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    marginHorizontal: 14,
   },
 
   // ── Time picker ────────────────────────────────────
   timeButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceLight,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    backgroundColor: 'rgba(195,156,86,0.06)',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     gap: 4,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(195,156,86,0.12)',
   },
   timeButtonText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   timeDropdown: {
     position: 'absolute',
-    top: 36,
+    top: 38,
     right: 0,
-    width: 90,
-    backgroundColor: COLORS.card,
-    borderRadius: 10,
+    width: 94,
+    backgroundColor: '#1a1a28',
+    borderRadius: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    elevation: 8,
     zIndex: 100,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(195,156,86,0.15)',
   },
   timeOption: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
   },
   timeOptionActive: {
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: 'rgba(195,156,86,0.1)',
   },
   timeOptionText: {
     fontSize: 13,
-    color: COLORS.text,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
   },
   timeOptionTextActive: {
     color: COLORS.primary,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // ── Review ─────────────────────────────────────────
   reviewCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: '#151520',
     borderRadius: 16,
     padding: 16,
-    marginBottom: 12,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.04)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 3,
   },
   reviewCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-    paddingBottom: 10,
+    gap: 10,
+    marginBottom: 14,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: 'rgba(255,255,255,0.04)',
+  },
+  reviewCardIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(195,156,86,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   reviewCardTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.text,
+    letterSpacing: 0.2,
   },
   reviewRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   reviewIconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: COLORS.primaryLight,
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: 'rgba(195,156,86,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    marginRight: 12,
+  },
+  reviewIconInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   reviewContent: {
     flex: 1,
@@ -2006,43 +2615,53 @@ const styles = StyleSheet.create({
   reviewLabel: {
     fontSize: 11,
     color: COLORS.textMuted,
-    fontWeight: '500',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
   reviewValue: {
     fontSize: 14,
     color: COLORS.text,
-    fontWeight: '600',
+    fontWeight: '700',
+    marginTop: 1,
   },
   reviewServiceTags: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
   },
   reviewServiceTag: {
-    backgroundColor: COLORS.primaryLight,
-    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(195,156,86,0.08)',
+    borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(195,156,86,0.12)',
   },
   reviewServiceTagText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.primary,
   },
   reviewScheduleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 5,
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.02)',
   },
   reviewDayName: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: COLORS.text,
   },
   reviewDayTime: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '800',
     color: COLORS.primary,
   },
 
@@ -2052,26 +2671,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 14,
-    paddingBottom: 30,
-    backgroundColor: COLORS.card,
+    paddingBottom: 32,
+    backgroundColor: '#111118',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: 'rgba(255,255,255,0.04)',
     gap: 10,
+    position: 'relative',
+  },
+  bottomBarAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 20,
+    right: 20,
+    height: 1.5,
+    backgroundColor: 'rgba(195,156,86,0.15)',
+    borderRadius: 1,
   },
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: 'rgba(255,255,255,0.04)',
     borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 6,
+    borderColor: 'rgba(255,255,255,0.06)',
+    gap: 8,
+  },
+  backBtnIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backBtnText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.text,
   },
   continueBtn: {
@@ -2082,20 +2719,29 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingVertical: 16,
     borderRadius: 14,
-    gap: 8,
-    shadowColor: COLORS.primaryDark,
+    gap: 10,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 5,
   },
   continueBtnDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
   continueBtnText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.white,
+    letterSpacing: 0.3,
+  },
+  continueBtnArrow: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   // ── Success overlay ────────────────────────────────
@@ -2104,55 +2750,91 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 40,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
+  },
+  successRingOuter: {
+    width: 130,
+    height: 130,
+    borderRadius: 65,
+    borderWidth: 1.5,
+    borderColor: 'rgba(16,185,129,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 28,
+  },
+  successRingInner: {
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    borderWidth: 1.5,
+    borderColor: 'rgba(16,185,129,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   successCircle: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     backgroundColor: COLORS.success,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 24,
     shadowColor: COLORS.success,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 8,
   },
   successTitle: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '800',
     color: COLORS.text,
     textAlign: 'center',
+    letterSpacing: 0.3,
+  },
+  successSubLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginTop: 4,
     marginBottom: 8,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   successSubtitle: {
-    fontSize: 15,
+    fontSize: 14,
     color: COLORS.textMuted,
     textAlign: 'center',
     lineHeight: 22,
-    marginBottom: 32,
+    marginBottom: 36,
   },
   successButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.primary,
-    paddingHorizontal: 32,
+    paddingHorizontal: 28,
     paddingVertical: 16,
     borderRadius: 16,
-    gap: 8,
-    shadowColor: COLORS.primaryDark,
+    gap: 10,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 5,
   },
   successButtonText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.white,
+    flex: 1,
+  },
+  successBtnArrow: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 

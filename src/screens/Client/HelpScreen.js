@@ -106,7 +106,7 @@ const QUICK_ACTIONS = [
     label: 'Envoyer un message',
     sublabel: 'Réponse sous 24h',
     color: COLORS.info,
-    bgColor: COLORS.infoLight,
+    bgColor: 'rgba(59, 130, 246, 0.12)',
   },
   {
     id: 'booking_issue',
@@ -114,7 +114,7 @@ const QUICK_ACTIONS = [
     label: 'Problème avec un RDV',
     sublabel: 'Gérer une réservation',
     color: COLORS.warning,
-    bgColor: COLORS.warningLight,
+    bgColor: 'rgba(245, 158, 11, 0.12)',
   },
   {
     id: 'modify',
@@ -122,15 +122,15 @@ const QUICK_ACTIONS = [
     label: 'Modifier date/heure',
     sublabel: 'Jusqu\'à 4h avant le RDV',
     color: COLORS.success,
-    bgColor: COLORS.successLight,
+    bgColor: 'rgba(16, 185, 129, 0.12)',
   },
   {
     id: 'cancel',
     icon: 'cancel',
     label: 'Annuler une réservation',
     sublabel: 'Selon conditions',
-    color: COLORS.primary,
-    bgColor: COLORS.errorLight,
+    color: COLORS.error,
+    bgColor: 'rgba(239, 68, 68, 0.12)',
   },
 ];
 
@@ -180,14 +180,16 @@ const QuickActionCard = ({ action, onPress, delay }) => (
       }}
       activeOpacity={0.7}
     >
-      <View style={[styles.quickActionIcon, { backgroundColor: action.bgColor }]}>
-        <MaterialIcons name={action.icon} size={22} color={action.color} />
+      <View style={[styles.quickActionIcon, { backgroundColor: action.bgColor, shadowColor: action.color, shadowOpacity: 0.3, shadowRadius: 6 }]}>
+        <MaterialIcons name={action.icon} size={20} color={action.color} />
       </View>
       <View style={styles.quickActionText}>
         <Text style={styles.quickActionLabel}>{action.label}</Text>
         <Text style={styles.quickActionSublabel}>{action.sublabel}</Text>
       </View>
-      <MaterialIcons name="chevron-right" size={22} color={COLORS.border} />
+      <View style={styles.quickActionArrow}>
+        <Feather name="chevron-right" size={16} color={COLORS.primary} />
+      </View>
     </TouchableOpacity>
   </Animatable.View>
 );
@@ -206,17 +208,19 @@ const FAQItem = ({ item, isOpen, onToggle, delay }) => (
       activeOpacity={0.7}
     >
       <View style={styles.faqQuestionRow}>
-        <View style={styles.faqQuestionIcon}>
-          <Text style={styles.faqQuestionMark}>?</Text>
+        <View style={[styles.faqQuestionIcon, isOpen && styles.faqQuestionIconOpen]}>
+          <Feather name={isOpen ? 'minus' : 'help-circle'} size={14} color={isOpen ? COLORS.white : COLORS.primary} />
         </View>
         <Text style={[styles.faqQuestion, isOpen && styles.faqQuestionOpen]}>
           {item.question}
         </Text>
-        <MaterialIcons
-          name={isOpen ? 'keyboard-arrow-up' : 'keyboard-arrow-down'}
-          size={24}
-          color={isOpen ? COLORS.primary : COLORS.textMuted}
-        />
+        <View style={[styles.faqChevron, isOpen && styles.faqChevronOpen]}>
+          <Feather
+            name={isOpen ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={isOpen ? COLORS.primary : COLORS.textMuted}
+          />
+        </View>
       </View>
       {isOpen && (
         <Animatable.View animation="fadeIn" duration={300}>
@@ -329,31 +333,32 @@ const HelpScreen = ({ navigation }) => {
 
       {/* ── HEADER ─────────────────────────── */}
       <View style={styles.header}>
+        <View style={styles.headerAccent} />
         <View style={styles.headerTopRow}>
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
           >
-            <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
+            <Feather name="arrow-left" size={20} color={COLORS.primary} />
           </TouchableOpacity>
           <View style={styles.headerTitleBlock}>
             <Text style={styles.headerTitle}>Aide & Support</Text>
             <Text style={styles.headerSubtitle}>Nous sommes là pour vous aider</Text>
           </View>
           <View style={styles.headerIconWrapper}>
-            <MaterialIcons name="support-agent" size={24} color={COLORS.primary} />
+            <MaterialIcons name="support-agent" size={22} color={COLORS.primary} />
           </View>
         </View>
 
         {/* Barre recherche */}
         <View style={styles.searchBarWrapper}>
           <View style={styles.searchBar}>
-            <MaterialIcons name="search" size={20} color={COLORS.textMuted} />
+            <Feather name="search" size={18} color={COLORS.primary} />
             <TextInput
               ref={searchInputRef}
               style={styles.searchInput}
-              placeholder="Rechercher une question"
+              placeholder="Rechercher une question..."
               placeholderTextColor={COLORS.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -361,8 +366,8 @@ const HelpScreen = ({ navigation }) => {
               onSubmitEditing={Keyboard.dismiss}
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={handleClearSearch}>
-                <MaterialIcons name="close" size={18} color={COLORS.textMuted} />
+              <TouchableOpacity onPress={handleClearSearch} style={styles.searchClearBtn}>
+                <Feather name="x" size={14} color={COLORS.textMuted} />
               </TouchableOpacity>
             )}
           </View>
@@ -421,7 +426,11 @@ const HelpScreen = ({ navigation }) => {
             </View>
           ) : (
             <Animatable.View animation="fadeIn" style={styles.emptyContainer}>
-              <MaterialIcons name="search-off" size={48} color={COLORS.border} />
+              <View style={styles.emptyIconRing}>
+                <View style={styles.emptyIconWrap}>
+                  <Feather name="search" size={32} color={COLORS.primary} />
+                </View>
+              </View>
               <Text style={styles.emptyTitle}>Aucune question trouvée</Text>
               <Text style={styles.emptyText}>
                 Essayez un autre terme ou contactez le support
@@ -431,6 +440,7 @@ const HelpScreen = ({ navigation }) => {
                 onPress={handleClearSearch}
                 activeOpacity={0.8}
               >
+                <Feather name="x" size={14} color={COLORS.primary} />
                 <Text style={styles.emptyClearBtnText}>Effacer la recherche</Text>
               </TouchableOpacity>
             </Animatable.View>
@@ -446,12 +456,14 @@ const HelpScreen = ({ navigation }) => {
         >
           <Text style={styles.sectionTitle}>Nous contacter</Text>
           <View style={styles.contactCard}>
-            <View style={styles.contactIconBig}>
-              <MaterialIcons name="headset-mic" size={32} color={COLORS.primary} />
+            <View style={styles.contactIconRing}>
+              <View style={styles.contactIconBig}>
+                <MaterialIcons name="headset-mic" size={28} color={COLORS.primary} />
+              </View>
             </View>
             <Text style={styles.contactTitle}>Besoin d'aide ?</Text>
             <Text style={styles.contactSubtitle}>
-              Notre équipe est disponible pour vous aider
+              Notre équipe est disponible 7j/7 pour vous accompagner
             </Text>
 
             {/* Email */}
@@ -463,14 +475,16 @@ const HelpScreen = ({ navigation }) => {
               }}
               activeOpacity={0.7}
             >
-              <View style={[styles.contactRowIcon, { backgroundColor: COLORS.infoLight }]}>
-                <MaterialIcons name="email" size={18} color={COLORS.info} />
+              <View style={[styles.contactRowIcon, { backgroundColor: 'rgba(59, 130, 246, 0.1)' }]}>
+                <Feather name="mail" size={16} color={COLORS.info} />
               </View>
               <View style={styles.contactRowText}>
                 <Text style={styles.contactRowLabel}>Email</Text>
-                <Text style={styles.contactRowValue}>support@beautyapp.com</Text>
+                <Text style={styles.contactRowValue}>support@coifly.ma</Text>
               </View>
-              <Feather name="external-link" size={16} color={COLORS.textMuted} />
+              <View style={styles.contactRowArrow}>
+                <Feather name="external-link" size={14} color={COLORS.primary} />
+              </View>
             </TouchableOpacity>
 
             {/* Téléphone */}
@@ -482,15 +496,23 @@ const HelpScreen = ({ navigation }) => {
               }}
               activeOpacity={0.7}
             >
-              <View style={[styles.contactRowIcon, { backgroundColor: COLORS.successLight }]}>
-                <MaterialIcons name="phone" size={18} color={COLORS.success} />
+              <View style={[styles.contactRowIcon, { backgroundColor: 'rgba(16, 185, 129, 0.1)' }]}>
+                <Feather name="phone" size={16} color={COLORS.success} />
               </View>
               <View style={styles.contactRowText}>
                 <Text style={styles.contactRowLabel}>Téléphone</Text>
                 <Text style={styles.contactRowValue}>+212 600 000 000</Text>
               </View>
-              <Feather name="external-link" size={16} color={COLORS.textMuted} />
+              <View style={styles.contactRowArrow}>
+                <Feather name="external-link" size={14} color={COLORS.primary} />
+              </View>
             </TouchableOpacity>
+
+            {/* Horaires */}
+            <View style={styles.contactHoursRow}>
+              <Feather name="clock" size={13} color={COLORS.textMuted} />
+              <Text style={styles.contactHoursText}>Lun - Dim : 9h00 - 21h00</Text>
+            </View>
 
             {/* Bouton message */}
             <TouchableOpacity
@@ -519,78 +541,103 @@ const HelpScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
 
   // ── Header ────────────────────────────
   header: {
-    backgroundColor: COLORS.card,
+    backgroundColor: '#111118',
     paddingTop: 48,
-    paddingBottom: 14,
+    paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+    borderBottomColor: 'rgba(195, 156, 86, 0.12)',
+    overflow: 'hidden',
+  },
+  headerAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2.5,
+    backgroundColor: COLORS.primary,
   },
   headerTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 14,
+    paddingHorizontal: 18,
+    marginBottom: 16,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: 'rgba(195, 156, 86, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.15)',
   },
   headerTitleBlock: {
     flex: 1,
-    marginLeft: 8,
+    marginLeft: 12,
   },
   headerTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: COLORS.text,
+    fontSize: 21,
+    fontWeight: '800',
+    color: COLORS.white,
     letterSpacing: -0.3,
   },
   headerSubtitle: {
-    fontSize: 13,
+    fontSize: 12,
     color: COLORS.textMuted,
-    marginTop: 2,
+    marginTop: 3,
+    fontWeight: '500',
   },
   headerIconWrapper: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: `${COLORS.primary}15`,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.18)',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
   // ── Search ────────────────────────────
   searchBarWrapper: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 44,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
+    height: 46,
+    backgroundColor: 'rgba(195, 156, 86, 0.06)',
+    borderRadius: 14,
     paddingHorizontal: 14,
-    gap: 8,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.1)',
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    color: COLORS.text,
+    fontSize: 14,
+    color: COLORS.white,
     fontWeight: '500',
     paddingVertical: 0,
+  },
+  searchClearBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   // ── Scroll ────────────────────────────
@@ -601,29 +648,31 @@ const styles = StyleSheet.create({
 
   // ── Sections ──────────────────────────
   section: {
-    marginTop: 20,
-    paddingHorizontal: 16,
+    marginTop: 24,
+    paddingHorizontal: 18,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
-    color: COLORS.textMuted,
+    color: COLORS.primary,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: 10,
-    marginLeft: 4,
+    letterSpacing: 0.8,
+    marginBottom: 12,
+    marginLeft: 2,
   },
 
   // ── Quick Actions ─────────────────────
   actionsGroup: {
-    backgroundColor: COLORS.card,
-    borderRadius: 18,
+    backgroundColor: '#151520',
+    borderRadius: 20,
     overflow: 'hidden',
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.04)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 4,
   },
   quickActionCard: {
     flexDirection: 'row',
@@ -631,15 +680,17 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
+    borderBottomColor: 'rgba(255,255,255,0.04)',
   },
   quickActionIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 2,
   },
   quickActionText: {
     flex: 1,
@@ -647,120 +698,166 @@ const styles = StyleSheet.create({
   quickActionLabel: {
     fontSize: 15,
     fontWeight: '600',
-    color: COLORS.text,
+    color: COLORS.white,
   },
   quickActionSublabel: {
     fontSize: 12,
     color: COLORS.textMuted,
-    marginTop: 2,
+    marginTop: 3,
+  },
+  quickActionArrow: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(195, 156, 86, 0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   // ── FAQ ───────────────────────────────
   faqGroup: {
-    gap: 8,
+    gap: 10,
   },
   faqItem: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
+    backgroundColor: '#151520',
+    borderRadius: 18,
     padding: 16,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.04)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 3,
   },
   faqItemOpen: {
-    borderWidth: 1.5,
-    borderColor: `${COLORS.primary}30`,
+    borderColor: 'rgba(195, 156, 86, 0.2)',
+    backgroundColor: '#18182A',
+    shadowColor: COLORS.primary,
+    shadowOpacity: 0.06,
   },
   faqQuestionRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   faqQuestionIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: `${COLORS.primary}12`,
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  faqQuestionMark: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.primary,
+  faqQuestionIconOpen: {
+    backgroundColor: COLORS.primary,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 3,
   },
   faqQuestion: {
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text,
+    color: COLORS.white,
     lineHeight: 20,
   },
   faqQuestionOpen: {
     color: COLORS.primary,
   },
+  faqChevron: {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
+  },
+  faqChevronOpen: {
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+  },
   faqDivider: {
     height: 1,
-    backgroundColor: COLORS.border,
-    marginVertical: 12,
-    marginLeft: 40,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+    marginVertical: 13,
+    marginLeft: 42,
   },
   faqAnswer: {
     fontSize: 13,
-    color: COLORS.textMuted,
-    lineHeight: 20,
-    marginLeft: 40,
+    color: COLORS.textSecondary,
+    lineHeight: 21,
+    marginLeft: 42,
   },
 
   // ── Contact ───────────────────────────
   contactCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    padding: 24,
+    backgroundColor: '#151520',
+    borderRadius: 22,
+    padding: 26,
     alignItems: 'center',
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.1)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  contactIconRing: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
+    borderColor: 'rgba(195, 156, 86, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
   },
   contactIconBig: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: `${COLORS.primary}12`,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
   },
   contactTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: COLORS.text,
-    marginBottom: 4,
+    fontSize: 19,
+    fontWeight: '800',
+    color: COLORS.white,
+    marginBottom: 6,
   },
   contactSubtitle: {
     fontSize: 13,
     color: COLORS.textMuted,
     textAlign: 'center',
-    marginBottom: 20,
+    lineHeight: 19,
+    marginBottom: 22,
   },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    backgroundColor: COLORS.surface,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.03)',
     marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.04)',
   },
   contactRowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -769,17 +866,42 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contactRowLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
     color: COLORS.textMuted,
     textTransform: 'uppercase',
-    letterSpacing: 0.3,
+    letterSpacing: 0.5,
   },
   contactRowValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text,
-    marginTop: 1,
+    color: COLORS.white,
+    marginTop: 2,
+  },
+  contactRowArrow: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(195, 156, 86, 0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contactHoursRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+    marginBottom: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(195, 156, 86, 0.05)',
+    borderRadius: 10,
+    alignSelf: 'center',
+  },
+  contactHoursText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
   },
   contactBtn: {
     flexDirection: 'row',
@@ -788,9 +910,14 @@ const styles = StyleSheet.create({
     gap: 8,
     width: '100%',
     backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    borderRadius: 14,
-    marginTop: 12,
+    paddingVertical: 15,
+    borderRadius: 16,
+    marginTop: 14,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 5,
   },
   contactBtnText: {
     fontSize: 15,
@@ -801,28 +928,56 @@ const styles = StyleSheet.create({
   // ── Empty ─────────────────────────────
   emptyContainer: {
     alignItems: 'center',
-    paddingVertical: 40,
+    paddingVertical: 44,
     paddingHorizontal: 24,
   },
+  emptyIconRing: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    borderWidth: 2,
+    borderColor: 'rgba(195, 156, 86, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 18,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  emptyIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(195, 156, 86, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emptyTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
-    color: COLORS.text,
-    marginTop: 14,
+    color: COLORS.white,
+    marginTop: 4,
   },
   emptyText: {
     fontSize: 13,
     color: COLORS.textMuted,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 6,
+    lineHeight: 19,
   },
   emptyClearBtn: {
-    marginTop: 16,
-    paddingVertical: 10,
+    marginTop: 18,
+    paddingVertical: 11,
     paddingHorizontal: 22,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderRadius: 14,
+    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(195, 156, 86, 0.2)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   emptyClearBtnText: {
     fontSize: 13,
@@ -833,16 +988,18 @@ const styles = StyleSheet.create({
   // ── Skeleton ──────────────────────────
   skeletonCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
+    backgroundColor: '#151520',
+    borderRadius: 18,
     padding: 16,
     marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.04)',
   },
   skeletonIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: COLORS.border,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(195, 156, 86, 0.08)',
     marginRight: 14,
   },
   skeletonLines: {
@@ -852,7 +1009,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 12,
     borderRadius: 6,
-    backgroundColor: COLORS.border,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
 });
 
