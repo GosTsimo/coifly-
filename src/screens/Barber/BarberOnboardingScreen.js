@@ -21,6 +21,7 @@ import * as Animatable from 'react-native-animatable';
 import { useAuthStore } from '../../store/authStore';
 import {
   assignBarberRole,
+  createBarberRecord,
   joinSalon,
   setBarberAvailability,
   setBarberProfile,
@@ -688,11 +689,38 @@ const BarberOnboardingScreen = ({ navigation }) => {
         console.log('[BarberOnboarding] ✅ Rôle barber assigné avec succès');
       }
 
+      // 1.5️⃣ Créer l'enregistrement barber dans la DB
+      console.log('[BarberOnboarding] Étape 1.5: Création du profil barber...');
+      const createRes = await createBarberRecord(userId, selectedSalon.id, description, 15);
+      if (!createRes.success) {
+        // Vérifier si le profil existe déjà
+        const alreadyExists = createRes.message?.toLowerCase().includes('existe déjà') ||
+                             createRes.message?.toLowerCase().includes('already exists');
+        if (alreadyExists) {
+          console.warn('[BarberOnboarding] ⚠️ Profil barber existe déjà, on continue...');
+          console.log('[BarberOnboarding] ✅ Profil barber: OK (existe déjà)');
+        } else {
+          throw new Error(createRes.message || 'Impossible de créer le profil barber');
+        }
+      } else {
+        console.log('[BarberOnboarding] ✅ Profil barber créé avec succès');
+      }
+
       // 2️⃣ Rejoindre le salon
       console.log('[BarberOnboarding] Étape 2: Candidature au salon...');
       const joinRes = await joinSalon(userId, selectedSalon.id);
       if (!joinRes.success) {
-        throw new Error(joinRes.message || 'Impossible de rejoindre le salon');
+        // Vérifier si l'utilisateur est déjà assigné à ce salon
+        const alreadyAssigned = joinRes.message?.toLowerCase().includes('déjà assigné') || 
+                               joinRes.message?.toLowerCase().includes('already assigned');
+        if (alreadyAssigned) {
+          console.warn('[BarberOnboarding] ⚠️ Utilisateur déjà assigné au salon, on continue...');
+          console.log('[BarberOnboarding] ✅ Candidature salon: OK (déjà assigné)');
+        } else {
+          throw new Error(joinRes.message || 'Impossible de rejoindre le salon');
+        }
+      } else {
+        console.log('[BarberOnboarding] ✅ Candidature au salon envoyée');
       }
 
       // 3️⃣ Mettre à jour le profil (spécialités, expérience, description)
@@ -703,14 +731,33 @@ const BarberOnboardingScreen = ({ navigation }) => {
         description: description,
       });
       if (!profileRes.success) {
-        console.warn('[BarberOnboarding] Profil non mis à jour:', profileRes.message);
+        console.warn('[BarberOnboarding] ⚠️ Profil non mis à jour:', profileRes.message);
+        // Ne pas bloquer si le profil barber n'existe pas encore
+        const barberNotExists = profileRes.message?.toLowerCase().includes('n\'existe pas') ||
+                               profileRes.message?.toLowerCase().includes('does not exist');
+        if (barberNotExists) {
+          console.warn('[BarberOnboarding] Le profil barber sera créé ultérieurement par le backend');
+        }
+      } else {
+        console.log('[BarberOnboarding] ✅ Profil mis à jour');
       }
 
       // 4️⃣ Définir les disponibilités
       console.log('[BarberOnboarding] Étape 4: Disponibilités...');
       const availRes = await setBarberAvailability(userId, schedule);
       if (!availRes.success) {
-        throw new Error(availRes.message || 'Impossible de définir les disponibilités');
+        console.warn('[BarberOnboarding] ⚠️ Disponibilités non définies:', availRes.message);
+        // Ne pas bloquer si le profil barber n'existe pas encore
+        const barberNotExists = availRes.message?.toLowerCase().includes('n\'existe pas') ||
+                               availRes.message?.toLowerCase().includes('does not exist');
+        if (barberNotExists) {
+          console.warn('[BarberOnboarding] Les disponibilités seront définies ultérieurement');
+        } else {
+          // Si c'est une autre erreur, on la lance
+          throw new Error(availRes.message || 'Impossible de définir les disponibilités');
+        }
+      } else {
+        console.log('[BarberOnboarding] ✅ Disponibilités définies');
       }
 
       console.log('[BarberOnboarding] Demande envoyée avec succès !');

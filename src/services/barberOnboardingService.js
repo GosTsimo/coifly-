@@ -94,6 +94,53 @@ export const assignBarberRole = async (userId) => {
 };
 
 /**
+ * Crée l'enregistrement barber dans la base de données
+ * @param {number} userId - ID utilisateur
+ * @param {number} salonId - ID du salon
+ * @param {string} bio - Bio du barber (optionnel)
+ * @param {number} bufferMinutes - Minutes de buffer entre rendez-vous (optionnel)
+ * @returns {Promise<Object>}
+ */
+export const createBarberRecord = async (userId, salonId, bio = '', bufferMinutes = 15) => {
+  try {
+    console.log('📤 [API] POST /barbers/profile - Données:', {
+      userId,
+      salonId,
+      bio: bio || 'Pas de bio',
+      bufferMinutes,
+    });
+
+    const response = await api.post('/barbers/profile', {
+      user_id: userId,
+      salon_id: salonId,
+      bio: bio,
+      buffer_minutes: bufferMinutes,
+    });
+
+    console.log('📥 [API] POST /barbers/profile - Réponse:', {
+      success: true,
+      barberId: response.data.data?.barber_id,
+      status: response.data.data?.status,
+    });
+
+    return {
+      success: true,
+      data: response.data.data,
+      message: response.data.message || 'Profil barber créé avec succès',
+    };
+  } catch (error) {
+    console.error('❌ [API] POST /barbers/profile - ERREUR:', {
+      status: error.response?.status,
+      message: error.response?.data?.message,
+    });
+    return {
+      success: false,
+      message: error.response?.data?.message || 'Erreur lors de la création du profil barber',
+    };
+  }
+};
+
+/**
  * Rejoint un salon existant
  * @param {number} barberId - ID du barber
  * @param {number} salonId - ID du salon
