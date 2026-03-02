@@ -141,7 +141,7 @@ const MENU_ITEMS = [
   { id: 'hours', label: 'Mes horaires', icon: 'clock', screen: 'BarberHours' },
   { id: 'clients', label: 'Clients', icon: 'users', screen: 'BarberClients' },
   { id: 'reviews', label: 'Avis', icon: 'star', screen: 'BarberReviews' },
-  { id: 'notifications', label: 'Notifications', icon: 'bell', screen: 'BarberNotifications' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', screen: 'Notifications' },
   { id: 'settings', label: 'Paramètres', icon: 'settings', screen: 'BarberSettings' },
 ];
 
@@ -749,7 +749,7 @@ export default function BarberHomeScreen({ navigation }) {
 
   const handleNotificationPress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.navigate('BarberNotifications');
+    navigation.navigate('Notifications');
   }, [navigation]);
 
   // ── Drawer handlers ─────────────────────────────────────
