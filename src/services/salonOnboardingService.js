@@ -127,6 +127,8 @@ export const addSalonServices = async (salonId, services) => {
       name: s.name || 'Service',
       price: parseFloat(s.price) || 0,
       duration: parseInt(s.duration) || 30,
+      description: s.description || '',
+      category: s.category || 'Coiffure',
     }));
 
     const requestBody = { services: servicesPayload };

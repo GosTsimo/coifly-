@@ -1016,9 +1016,16 @@ const SalonOnboardingScreen = ({ navigation }) => {
         throw new Error('Utilisateur non identifié');
       }
 
+      console.log('🚀 [Onboarding] ═══ DÉBUT DU PROCESSUS DE CRÉATION ═══');
+      console.log('👤 [Onboarding] Utilisateur:', {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+      });
+
       // 1️⃣ Créer le salon
-      console.log('[Onboarding] Étape 1: Création du salon...');
-      const salonRes = await createSalon({
+      console.log('📝 [Onboarding] Étape 1: Création du salon...');
+      const salonData = {
         name: salonName,
         description: salonDesc,
         phone: salonPhone,
@@ -1027,6 +1034,19 @@ const SalonOnboardingScreen = ({ navigation }) => {
         latitude,
         longitude,
         photo: salonPhoto ? imageToFormData(salonPhoto) : null,
+      };
+      console.log('📤 [Onboarding] Données salon à envoyer:', {
+        ...salonData,
+        photo: salonPhoto ? 'Photo présente' : 'Pas de photo',
+      });
+
+      const salonRes = await createSalon(salonData);
+      
+      console.log('📥 [Onboarding] Réponse createSalon complète:', {
+        success: salonRes.success,
+        data: salonRes.data,
+        message: salonRes.message,
+        errors: salonRes.errors,
       });
 
       if (!salonRes.success) {
@@ -1034,47 +1054,104 @@ const SalonOnboardingScreen = ({ navigation }) => {
       }
 
       const salonId = salonRes.data.id;
-      console.log('[Onboarding] Salon créé:', salonId);
+      console.log('✅ [Onboarding] Salon créé avec ID:', salonId);
 
       // 2️⃣ Assigner le rôle Salon Owner
-      console.log('[Onboarding] Étape 2: Assignation du rôle Salon Owner...');
+      console.log('👑 [Onboarding] Étape 2: Assignation du rôle Salon Owner...');
+      console.log('📤 [Onboarding] Assignation pour userId:', user.id);
+      
       const roleRes = await assignSalonOwnerRole(user.id);
+      
+      console.log('📥 [Onboarding] Réponse assignSalonOwnerRole complète:', {
+        success: roleRes.success,
+        data: roleRes.data,
+        message: roleRes.message,
+        errors: roleRes.errors,
+      });
+
       if (!roleRes.success) {
         console.warn('[Onboarding] Attention: Rôle non assigné, mais on continue:', roleRes.message);
         // On ne lance pas une erreur, on continue avec un warning
       } else {
-        console.log('[Onboarding] Rôle Salon Owner assigné');
+        console.log('✅ [Onboarding] Rôle Salon Owner assigné');
       }
 
       // 3️⃣ Ajouter les services
-      console.log('[Onboarding] Étape 3: Ajout des services...');
+      console.log('✂️ [Onboarding] Étape 3: Ajout des services...');
+      console.log('📤 [Onboarding] Services sélectionnés:', selectedServices.map(s => ({
+        id: s.id,
+        name: s.name,
+        price: s.price,
+        duration: s.duration,
+        selected: s.selected,
+      })));
+      
       const servicesRes = await addSalonServices(salonId, selectedServices);
+      
+      console.log('📥 [Onboarding] Réponse addSalonServices complète:', {
+        success: servicesRes.success,
+        data: servicesRes.data,
+        dataLength: servicesRes.data?.length,
+        message: servicesRes.message,
+        errors: servicesRes.errors,
+      });
+
       if (!servicesRes.success) {
         throw new Error(servicesRes.message);
       }
-      console.log('[Onboarding] Services ajoutés:', servicesRes.data.length);
+      console.log('✅ [Onboarding] Services ajoutés, nombre:', servicesRes.data?.length);
 
       // 4️⃣ Définir les horaires
-      console.log('[Onboarding] Étape 4: Définition des horaires...');
+      console.log('🕐 [Onboarding] Étape 4: Définition des horaires...');
+      console.log('📤 [Onboarding] Horaires à envoyer:', Object.entries(schedule).map(([day, times]) => ({
+        day,
+        open: times.open,
+        from: times.from,
+        to: times.to,
+      })));
+      
       const scheduleRes = await setSalonSchedule(salonId, schedule);
+      
+      console.log('📥 [Onboarding] Réponse setSalonSchedule complète:', {
+        success: scheduleRes.success,
+        data: scheduleRes.data,
+        message: scheduleRes.message,
+        errors: scheduleRes.errors,
+      });
+
       if (!scheduleRes.success) {
         throw new Error(scheduleRes.message);
       }
-      console.log('[Onboarding] Horaires définis');
+      console.log('✅ [Onboarding] Horaires définis');
 
       // 5️⃣ Publier le salon
-      console.log('[Onboarding] Étape 5: Publication du salon...');
+      console.log('🚀 [Onboarding] Étape 5: Publication du salon...');
+      console.log('📤 [Onboarding] Publication pour salonId:', salonId);
+      
       const publishRes = await publishSalon(salonId);
+      
+      console.log('📥 [Onboarding] Réponse publishSalon complète:', {
+        success: publishRes.success,
+        data: publishRes.data,
+        message: publishRes.message,
+        errors: publishRes.errors,
+      });
+
       if (!publishRes.success) {
         throw new Error(publishRes.message);
       }
-      console.log('[Onboarding] Salon publié avec succès');
+      console.log('🎉 [Onboarding] Salon publié avec succès!');
+      console.log('🏁 [Onboarding] ═══ FIN DU PROCESSUS DE CRÉATION ═══');
 
       setPublishing(false);
       setPublished(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
-      console.error('[Onboarding] Erreur:', error.message);
+      console.error('💥 [Onboarding] ═══ ERREUR LORS DE LA CRÉATION ═══');
+      console.error('❌ [Onboarding] Type d\'erreur:', error.constructor.name);
+      console.error('❌ [Onboarding] Message d\'erreur:', error.message);
+      console.error('❌ [Onboarding] Stack trace:', error.stack);
+      
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert(
         'Erreur lors de la création',
