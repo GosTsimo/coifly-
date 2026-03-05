@@ -217,7 +217,7 @@ const RegisterScreen = ({ navigation }) => {
               <Text style={styles.label}>Nom complet *</Text>
               <TextInput
                 style={[styles.input, formErrors.name && styles.inputError]}
-                placeholder="Jean Dupont"
+                placeholder="Votre nom complet"
                 placeholderTextColor={colors.textMuted}
                 value={fullName}
                 onChangeText={setFullName}
@@ -234,7 +234,7 @@ const RegisterScreen = ({ navigation }) => {
               <Text style={styles.label}>Téléphone *</Text>
               <TextInput
                 style={[styles.input, formErrors.phone && styles.inputError]}
-                placeholder="+33 6 12 34 56 78"
+                placeholder="06 12 34 56 78"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="phone-pad"
                 value={phoneNumber}

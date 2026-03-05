@@ -117,11 +117,19 @@ export const createSalon = async (salonData) => {
  */
 export const addSalonServices = async (salonId, services) => {
   try {
+    console.log('🔍 [addSalonServices] Input validation:', {
+      salonId,
+      servicesCount: services?.length,
+      rawServices: JSON.stringify(services, null, 2),
+    });
+
     const servicesPayload = services.map((s) => ({
-      name: s.name,
-      price: parseFloat(s.price),
-      duration: parseInt(s.duration),
+      name: s.name || 'Service',
+      price: parseFloat(s.price) || 0,
+      duration: parseInt(s.duration) || 30,
     }));
+
+    const requestBody = { services: servicesPayload };
 
     console.log(`📤 [API] POST /salons/${salonId}/services - Données envoyées:`, {
       salonId,
@@ -129,7 +137,7 @@ export const addSalonServices = async (salonId, services) => {
       services: servicesPayload,
     });
 
-    const response = await api.post(`/salons/${salonId}/services`, servicesPayload);
+    const response = await api.post(`/salons/${salonId}/services`, requestBody);
 
     console.log(`📥 [API] POST /salons/${salonId}/services - Réponse reçue:`, {
       success: true,
