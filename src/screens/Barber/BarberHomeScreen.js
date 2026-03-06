@@ -974,7 +974,7 @@ const EmptyState = ({ onAddSlot }) => (
 export default function BarberHomeScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [bookings, setBookings] = useState(MOCK_BOOKINGS);
+  const [bookings, setBookings] = useState([]);
   const [stats, setStats] = useState(MOCK_STATS);
   const [barber, setBarber] = useState(MOCK_BARBER);
   const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
@@ -1474,7 +1474,7 @@ export default function BarberHomeScreen({ navigation }) {
                       onPress={handleCancelNext}
                       activeOpacity={0.7}
                     >
-                      <Feather name="x" size={16} color={COLORS.error} />
+                      <Feather name="x" size={15} color={COLORS.error} />
                       <Text style={styles.cancelBtnText}>Annuler</Text>
                     </TouchableOpacity>
 
@@ -1483,8 +1483,8 @@ export default function BarberHomeScreen({ navigation }) {
                       onPress={() => navigation.navigate('BarberBookings')}
                       activeOpacity={0.7}
                     >
-                      <Feather name="eye" size={16} color={COLORS.primary} />
-                      <Text style={styles.detailBtnText}>Détail</Text>
+                      <Feather name="eye" size={15} color={COLORS.primary} />
+                      <Text style={styles.detailBtnText}>Voir détail</Text>
                     </TouchableOpacity>
 
                     {nextBooking.status !== 'confirmed' && (
@@ -1493,7 +1493,7 @@ export default function BarberHomeScreen({ navigation }) {
                         onPress={handleConfirmNext}
                         activeOpacity={0.7}
                       >
-                        <Feather name="check" size={16} color={COLORS.white} />
+                        <Feather name="check" size={15} color={COLORS.white} />
                         <Text style={styles.confirmBtnText}>Confirmer</Text>
                       </TouchableOpacity>
                     )}
@@ -1524,51 +1524,51 @@ export default function BarberHomeScreen({ navigation }) {
                 delay={500 + index * 80}
               />
             ))}
-
-            {/* ── ACTIONS RAPIDES ────────────────────────── */}
-            <Animatable.View animation="fadeInUp" delay={700} duration={400} useNativeDriver>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Actions rapides</Text>
-              </View>
-            </Animatable.View>
-
-            <View style={styles.quickActionsGrid}>
-              {QUICK_ACTIONS.map((action, index) => (
-                <QuickAction
-                  key={action.id}
-                  action={action}
-                  onPress={handleQuickAction}
-                  delay={750 + index * 60}
-                />
-              ))}
-            </View>
-
-            {/* ── NOTIFICATIONS RAPIDES ──────────────────── */}
-            <Animatable.View animation="fadeInUp" delay={950} duration={400} useNativeDriver>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Activité récente</Text>
-                <TouchableOpacity
-                  onPress={handleNotificationPress}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.sectionLink}>Tout voir</Text>
-                </TouchableOpacity>
-              </View>
-            </Animatable.View>
-
-            {notifications.map((notif, index) => (
-              <NotifItem
-                key={notif.id}
-                notif={notif}
-                delay={1000 + index * 80}
-                onPress={handleNotificationPress}
-              />
-            ))}
-
-            {/* Bottom spacer */}
-            <View style={{ height: 40 }} />
           </>
         )}
+
+        {/* ── ACTIONS RAPIDES ──────────────────────────── */}
+        <Animatable.View animation="fadeInUp" delay={700} duration={400} useNativeDriver>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Actions rapides</Text>
+          </View>
+        </Animatable.View>
+
+        <View style={styles.quickActionsGrid}>
+          {QUICK_ACTIONS.map((action, index) => (
+            <QuickAction
+              key={action.id}
+              action={action}
+              onPress={handleQuickAction}
+              delay={750 + index * 60}
+            />
+          ))}
+        </View>
+
+        {/* ── NOTIFICATIONS RAPIDES ────────────────────── */}
+        <Animatable.View animation="fadeInUp" delay={950} duration={400} useNativeDriver>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Activité récente</Text>
+            <TouchableOpacity
+              onPress={handleNotificationPress}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.sectionLink}>Tout voir</Text>
+            </TouchableOpacity>
+          </View>
+        </Animatable.View>
+
+        {notifications.map((notif, index) => (
+          <NotifItem
+            key={notif.id}
+            notif={notif}
+            delay={1000 + index * 80}
+            onPress={handleNotificationPress}
+          />
+        ))}
+
+        {/* Bottom spacer */}
+        <View style={{ height: 100 }} />
       </ScrollView>
 
       {/* ── FAB: Ajouter un RDV ─────────────────────────── */}
@@ -1858,34 +1858,41 @@ const styles = StyleSheet.create({
   },
   nextActions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
+    marginTop: 4,
   },
   cancelBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: COLORS.errorLight,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1.5,
+    borderColor: COLORS.error,
   },
   cancelBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.error,
   },
   detailBtn: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingVertical: 12,
+    borderRadius: 14,
     backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
   },
   detailBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.primary,
   },
   confirmBtn: {
@@ -1894,14 +1901,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingVertical: 12,
+    borderRadius: 14,
     backgroundColor: COLORS.success,
   },
   confirmBtnText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.white,
   },
 
