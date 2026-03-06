@@ -131,15 +131,12 @@ export const addSalonServices = async (salonId, services) => {
       category: s.category || 'Coiffure',
     }));
 
-    const requestBody = { services: servicesPayload };
-
     console.log(`📤 [API] POST /salons/${salonId}/services - Données envoyées:`, {
-      salonId,
+      servicesPayload: servicesPayload,
       servicesCount: servicesPayload.length,
-      services: servicesPayload,
     });
 
-    const response = await api.post(`/salons/${salonId}/services`, requestBody);
+    const response = await api.post(`/salons/${salonId}/services`, servicesPayload);
 
     console.log(`📥 [API] POST /salons/${salonId}/services - Réponse reçue:`, {
       success: true,
