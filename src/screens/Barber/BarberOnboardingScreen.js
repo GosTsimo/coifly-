@@ -245,20 +245,31 @@ const SalonCard = ({ salon, isSelected, onSelect, delay }) => {
           {/* Info */}
           <View style={styles.salonInfo}>
             <Text style={[styles.salonName, isSelected && styles.salonNameSelected]}>{salon.name}</Text>
+            {salon.city ? (
+              <View style={styles.salonMeta}>
+                <Feather name="map-pin" size={12} color={COLORS.textMuted} />
+                <Text style={styles.salonAddress}>
+                  {salon.address ? `${salon.address}, ${salon.city}` : salon.city}
+                </Text>
+              </View>
+            ) : salon.address ? (
+              <View style={styles.salonMeta}>
+                <Feather name="map-pin" size={12} color={COLORS.textMuted} />
+                <Text style={styles.salonAddress}>{salon.address}</Text>
+              </View>
+            ) : null}
             <View style={styles.salonMeta}>
-              <Feather name="map-pin" size={12} color={COLORS.textMuted} />
-              <Text style={styles.salonAddress}>{salon.address || salon.city}</Text>
-            </View>
-            <View style={styles.salonMeta}>
-              <Feather name="navigation" size={12} color={COLORS.textMuted} />
-              <Text style={styles.salonDistance}>{salon.distance}</Text>
-              {salon.rating && (
+              {salon.distance ? (
                 <>
+                  <Feather name="navigation" size={12} color={COLORS.textMuted} />
+                  <Text style={styles.salonDistance}>{salon.distance}</Text>
                   <Text style={styles.salonDot}>•</Text>
-                  <Feather name="star" size={12} color={COLORS.warning} />
-                  <Text style={styles.salonRating}>{salon.rating}</Text>
                 </>
-              )}
+              ) : null}
+              <Feather name="star" size={12} color={COLORS.warning} />
+              <Text style={styles.salonRating}>
+                {salon.rating != null ? (salon.rating > 0 ? salon.rating : 'Nouveau') : '—'}
+              </Text>
             </View>
           </View>
 
