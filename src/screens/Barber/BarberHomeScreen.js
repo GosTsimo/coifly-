@@ -11,6 +11,10 @@ import {
   Alert,
   Animated,
   Platform,
+  Modal,
+  TextInput,
+  ActivityIndicator,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -451,6 +455,499 @@ const NotifItem = ({ notif, delay, onPress }) => (
 );
 
 // ═══════════════════════════════════════════════════════════════
+// ── DATE/TIME HELPERS ───────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const DAYS_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+const formatPrice = (p) => `${p} MAD`;
+const formatDuration = (min) => {
+  if (min >= 60) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m > 0 ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+  }
+  return `${min} min`;
+};
+const toYMD = (date) => {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const generateDates = () => {
+  const dates = [];
+  const now = new Date();
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(now);
+    d.setDate(now.getDate() + i);
+    dates.push({
+      date: d,
+      label: i === 0 ? "Aujourd'hui" : i === 1 ? 'Demain' : DAYS_FR[d.getDay()],
+      day: d.getDate(),
+      month: MONTHS_FR[d.getMonth()],
+      ymd: toYMD(d),
+    });
+  }
+  return dates;
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── ADD BOOKING MODAL ───────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const MODAL_STEPS = [
+  { key: 'services', label: 'Services', icon: 'scissors' },
+  { key: 'time', label: 'Horaire', icon: 'clock' },
+  { key: 'client', label: 'Client', icon: 'user' },
+];
+
+const ModalStepper = React.memo(({ currentStep }) => (
+  <View style={modalStyles.stepper}>
+    {MODAL_STEPS.map((step, index) => {
+      const isActive = index === currentStep;
+      const isDone = index < currentStep;
+      return (
+        <View key={step.key} style={modalStyles.stepItem}>
+          <View style={[modalStyles.stepCircle, isActive && modalStyles.stepCircleActive, isDone && modalStyles.stepCircleDone]}>
+            {isDone ? (
+              <Feather name="check" size={12} color={COLORS.white} />
+            ) : (
+              <Feather name={step.icon} size={12} color={isActive ? COLORS.white : COLORS.textSecondary} />
+            )}
+          </View>
+          <Text style={[modalStyles.stepLabel, isActive && modalStyles.stepLabelActive, isDone && modalStyles.stepLabelDone]}>
+            {step.label}
+          </Text>
+          {index < MODAL_STEPS.length - 1 && (
+            <View style={[modalStyles.stepLine, isDone && modalStyles.stepLineDone]} />
+          )}
+        </View>
+      );
+    })}
+  </View>
+));
+
+const AddBookingModal = ({ visible, onClose, barberId, salonId, onBookingCreated }) => {
+  const [step, setStep] = useState(0);
+  const [services, setServices] = useState([]);
+  const [selectedServices, setSelectedServices] = useState([]);
+  const [dates] = useState(generateDates());
+  const [selectedDate, setSelectedDate] = useState(generateDates()[0]);
+  const [slots, setSlots] = useState([]);
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [clientName, setClientName] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
+  const [loadingServices, setLoadingServices] = useState(false);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const totalPrice = selectedServices.reduce((sum, s) => sum + (s.price || 0), 0);
+  const totalDuration = selectedServices.reduce((sum, s) => sum + (s.duration || 0), 0);
+
+  // Reset when modal opens
+  useEffect(() => {
+    if (visible) {
+      setStep(0);
+      setSelectedServices([]);
+      setSelectedSlot(null);
+      setClientName('');
+      setClientPhone('');
+      loadServices();
+    }
+  }, [visible]);
+
+  // Load barber services
+  const loadServices = async () => {
+    if (!barberId) return;
+    setLoadingServices(true);
+    const res = await barberHomeService.getBarberServices(barberId);
+    if (res.success) {
+      setServices(res.data);
+    }
+    setLoadingServices(false);
+  };
+
+  // Load slots when date changes on step 1
+  const loadSlots = useCallback(async (dateObj) => {
+    if (!salonId) return;
+    setLoadingSlots(true);
+    setSelectedSlot(null);
+    const serviceIds = selectedServices.map((s) => s.id);
+    const slotInterval = totalDuration || 15;
+    const res = await barberHomeService.getAvailableSlots(salonId, serviceIds, dateObj.ymd, slotInterval);
+    if (res.success) {
+      setSlots(Array.isArray(res.data) ? res.data : []);
+    } else {
+      setSlots([]);
+    }
+    setLoadingSlots(false);
+  }, [salonId, selectedServices, totalDuration]);
+
+  useEffect(() => {
+    if (step === 1 && selectedDate) {
+      loadSlots(selectedDate);
+    }
+  }, [step, selectedDate]);
+
+  const handleToggleService = (service) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedServices((prev) => {
+      const exists = prev.find((s) => s.id === service.id);
+      if (exists) return prev.filter((s) => s.id !== service.id);
+      return [...prev, service];
+    });
+  };
+
+  const handleSelectDate = (dateObj) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedDate(dateObj);
+  };
+
+  const handleSelectSlot = (slot) => {
+    if (!slot.available) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelectedSlot(slot);
+  };
+
+  const handleNext = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (step < 2) setStep(step + 1);
+  };
+
+  const handleBack = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (step > 0) setStep(step - 1);
+    else onClose();
+  };
+
+  const canProceed = () => {
+    switch (step) {
+      case 0: return selectedServices.length > 0;
+      case 1: return selectedSlot !== null;
+      case 2: return clientName.trim().length >= 2 && clientPhone.trim().length >= 8;
+      default: return false;
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (!canProceed()) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setSubmitting(true);
+    try {
+      const payload = {
+        service_ids: selectedServices.map((s) => s.id),
+        date: selectedDate?.ymd,
+        time: selectedSlot?.time,
+        client_name: clientName.trim(),
+        client_phone: clientPhone.trim(),
+      };
+      const result = await barberHomeService.createManualBooking(barberId, payload);
+      if (result.success) {
+        Alert.alert('Succès', 'Rendez-vous ajouté avec succès !');
+        onBookingCreated?.();
+        onClose();
+      } else {
+        Alert.alert('Erreur', result.error || 'Impossible de créer le rendez-vous');
+      }
+    } catch (err) {
+      Alert.alert('Erreur', 'Impossible de créer le rendez-vous');
+    }
+    setSubmitting(false);
+  };
+
+  // ── Step 1: Services ─────────────────────────────────
+  const renderServicesStep = () => (
+    <Animatable.View animation="fadeIn" duration={300} useNativeDriver style={{ flex: 1 }}>
+      <Text style={modalStyles.stepTitle}>Choisissez les services</Text>
+      <Text style={modalStyles.stepSubtitle}>Sélectionnez un ou plusieurs services</Text>
+
+      {loadingServices ? (
+        <View style={{ padding: 20, gap: 12 }}>
+          {[1, 2, 3].map((i) => (
+            <SkeletonBox key={i} width={SCREEN_WIDTH - 80} height={70} borderRadius={14} />
+          ))}
+        </View>
+      ) : services.length === 0 ? (
+        <View style={modalStyles.emptyState}>
+          <Feather name="scissors" size={36} color={COLORS.surfaceElevated} />
+          <Text style={modalStyles.emptyText}>Aucun service disponible</Text>
+          <Text style={modalStyles.emptySubtext}>Ajoutez des services dans vos paramètres</Text>
+        </View>
+      ) : (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+          {services.map((service, index) => {
+            const isSelected = selectedServices.some((s) => s.id === service.id);
+            return (
+              <Animatable.View key={service.id} animation="fadeInUp" delay={index * 50} duration={250} useNativeDriver>
+                <TouchableOpacity
+                  style={[modalStyles.serviceCard, isSelected && modalStyles.serviceCardSelected]}
+                  onPress={() => handleToggleService(service)}
+                  activeOpacity={0.7}
+                >
+                  <View style={[modalStyles.serviceCheck, isSelected && modalStyles.serviceCheckSelected]}>
+                    {isSelected && <Feather name="check" size={13} color={COLORS.white} />}
+                  </View>
+                  <View style={modalStyles.serviceInfo}>
+                    <Text style={[modalStyles.serviceName, isSelected && modalStyles.serviceNameSelected]}>
+                      {service.name}
+                    </Text>
+                    <View style={modalStyles.serviceMeta}>
+                      <Feather name="clock" size={11} color={COLORS.textSecondary} />
+                      <Text style={modalStyles.serviceMetaText}>{formatDuration(service.duration)}</Text>
+                    </View>
+                  </View>
+                  <Text style={[modalStyles.servicePrice, isSelected && modalStyles.servicePriceSelected]}>
+                    {formatPrice(service.price)}
+                  </Text>
+                </TouchableOpacity>
+              </Animatable.View>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      {selectedServices.length > 0 && (
+        <Animatable.View animation="fadeInUp" duration={200} useNativeDriver style={modalStyles.totalBar}>
+          <View>
+            <Text style={modalStyles.totalLabel}>
+              {selectedServices.length} service{selectedServices.length > 1 ? 's' : ''}
+            </Text>
+            <Text style={modalStyles.totalDuration}>{formatDuration(totalDuration)}</Text>
+          </View>
+          <Text style={modalStyles.totalPrice}>{formatPrice(totalPrice)}</Text>
+        </Animatable.View>
+      )}
+    </Animatable.View>
+  );
+
+  // ── Step 2: Date & Time ──────────────────────────────
+  const renderTimeStep = () => (
+    <Animatable.View animation="fadeIn" duration={300} useNativeDriver style={{ flex: 1 }}>
+      <Text style={modalStyles.stepTitle}>Choisissez un créneau</Text>
+      <Text style={modalStyles.stepSubtitle}>Date et heure du rendez-vous</Text>
+
+      {/* Date strip */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={modalStyles.dateStrip}
+        contentContainerStyle={{ paddingHorizontal: 4, gap: 8 }}
+      >
+        {dates.map((d) => {
+          const isSelected = selectedDate?.ymd === d.ymd;
+          return (
+            <TouchableOpacity
+              key={d.ymd}
+              style={[modalStyles.dateChip, isSelected && modalStyles.dateChipSelected]}
+              onPress={() => handleSelectDate(d)}
+              activeOpacity={0.7}
+            >
+              <Text style={[modalStyles.dateChipLabel, isSelected && modalStyles.dateChipLabelActive]}>{d.label}</Text>
+              <Text style={[modalStyles.dateChipDay, isSelected && modalStyles.dateChipDayActive]}>{d.day}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      {/* Slots */}
+      <View style={{ flex: 1, marginTop: 16 }}>
+        <Text style={modalStyles.slotSectionTitle}>Créneaux disponibles</Text>
+        {loadingSlots ? (
+          <View style={modalStyles.slotsGrid}>
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <SkeletonBox key={i} width={(SCREEN_WIDTH - 100) / 3 - 8} height={44} borderRadius={12} style={{ margin: 4 }} />
+            ))}
+          </View>
+        ) : slots.filter((s) => s.available).length === 0 ? (
+          <View style={modalStyles.emptyState}>
+            <Feather name="calendar" size={32} color={COLORS.surfaceElevated} />
+            <Text style={modalStyles.emptyText}>Aucun créneau disponible</Text>
+            <Text style={modalStyles.emptySubtext}>Essayez une autre date</Text>
+          </View>
+        ) : (
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+            <View style={modalStyles.slotsGrid}>
+              {slots.map((slot, index) => {
+                const isSelected = selectedSlot?.time === slot.time;
+                const isDisabled = !slot.available;
+                return (
+                  <Animatable.View key={slot.time} animation="fadeIn" delay={index * 25} duration={200} useNativeDriver>
+                    <TouchableOpacity
+                      style={[modalStyles.slotChip, isSelected && modalStyles.slotChipSelected, isDisabled && modalStyles.slotChipDisabled]}
+                      onPress={() => handleSelectSlot(slot)}
+                      activeOpacity={isDisabled ? 1 : 0.7}
+                      disabled={isDisabled}
+                    >
+                      <Text style={[modalStyles.slotText, isSelected && modalStyles.slotTextSelected, isDisabled && modalStyles.slotTextDisabled]}>
+                        {slot.time}
+                      </Text>
+                    </TouchableOpacity>
+                  </Animatable.View>
+                );
+              })}
+            </View>
+          </ScrollView>
+        )}
+      </View>
+    </Animatable.View>
+  );
+
+  // ── Step 3: Client Info ──────────────────────────────
+  const renderClientStep = () => (
+    <Animatable.View animation="fadeIn" duration={300} useNativeDriver style={{ flex: 1 }}>
+      <Text style={modalStyles.stepTitle}>Infos client</Text>
+      <Text style={modalStyles.stepSubtitle}>Nom et numéro du client</Text>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+        {/* Client Name */}
+        <View style={modalStyles.inputGroup}>
+          <Text style={modalStyles.inputLabel}>Nom du client</Text>
+          <View style={modalStyles.inputWrapper}>
+            <Feather name="user" size={18} color={COLORS.textMuted} style={modalStyles.inputIcon} />
+            <TextInput
+              style={modalStyles.textInput}
+              placeholder="Ex: Mohammed"
+              placeholderTextColor={COLORS.textDisabled}
+              value={clientName}
+              onChangeText={setClientName}
+              autoCapitalize="words"
+            />
+          </View>
+        </View>
+
+        {/* Client Phone */}
+        <View style={modalStyles.inputGroup}>
+          <Text style={modalStyles.inputLabel}>Numéro de téléphone</Text>
+          <View style={modalStyles.inputWrapper}>
+            <Feather name="phone" size={18} color={COLORS.textMuted} style={modalStyles.inputIcon} />
+            <TextInput
+              style={modalStyles.textInput}
+              placeholder="Ex: 0612345678"
+              placeholderTextColor={COLORS.textDisabled}
+              value={clientPhone}
+              onChangeText={setClientPhone}
+              keyboardType="phone-pad"
+            />
+          </View>
+        </View>
+
+        {/* Recap */}
+        <View style={modalStyles.recapCard}>
+          <Text style={modalStyles.recapTitle}>Récapitulatif</Text>
+
+          <View style={modalStyles.recapRow}>
+            <View style={modalStyles.recapIconWrap}>
+              <Feather name="scissors" size={14} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={modalStyles.recapLabel}>Services</Text>
+              <Text style={modalStyles.recapValue}>{selectedServices.map((s) => s.name).join(', ')}</Text>
+            </View>
+          </View>
+
+          <View style={modalStyles.recapDivider} />
+
+          <View style={modalStyles.recapRow}>
+            <View style={modalStyles.recapIconWrap}>
+              <Feather name="calendar" size={14} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={modalStyles.recapLabel}>Date & Heure</Text>
+              <Text style={modalStyles.recapValue}>
+                {selectedDate ? `${selectedDate.day} ${selectedDate.month}` : ''} à {selectedSlot?.time || ''}
+              </Text>
+            </View>
+          </View>
+
+          <View style={modalStyles.recapDivider} />
+
+          <View style={modalStyles.recapRow}>
+            <View style={modalStyles.recapIconWrap}>
+              <Feather name="watch" size={14} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={modalStyles.recapLabel}>Durée</Text>
+              <Text style={modalStyles.recapValue}>{formatDuration(totalDuration)}</Text>
+            </View>
+          </View>
+
+          <View style={modalStyles.recapDivider} />
+
+          <View style={[modalStyles.recapRow, { marginBottom: 0 }]}>
+            <View style={modalStyles.recapIconWrap}>
+              <Feather name="tag" size={14} color={COLORS.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={modalStyles.recapLabel}>Total</Text>
+              <Text style={[modalStyles.recapValue, { color: COLORS.primary, fontWeight: '800' }]}>{formatPrice(totalPrice)}</Text>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </Animatable.View>
+  );
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent statusBarTranslucent>
+      <View style={modalStyles.overlay}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={modalStyles.container}
+        >
+          {/* Header */}
+          <View style={modalStyles.header}>
+            <TouchableOpacity style={modalStyles.headerBtn} onPress={handleBack} activeOpacity={0.7}>
+              <Feather name={step > 0 ? 'chevron-left' : 'x'} size={22} color={COLORS.text} />
+            </TouchableOpacity>
+            <Text style={modalStyles.headerTitle}>Ajouter un RDV</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          {/* Stepper */}
+          <ModalStepper currentStep={step} />
+
+          {/* Content */}
+          <View style={modalStyles.content}>
+            {step === 0 && renderServicesStep()}
+            {step === 1 && renderTimeStep()}
+            {step === 2 && renderClientStep()}
+          </View>
+
+          {/* Bottom CTA */}
+          <View style={modalStyles.bottomBar}>
+            {step < 2 ? (
+              <TouchableOpacity
+                style={[modalStyles.ctaBtn, !canProceed() && modalStyles.ctaBtnDisabled]}
+                onPress={handleNext}
+                activeOpacity={0.7}
+                disabled={!canProceed()}
+              >
+                <Text style={modalStyles.ctaBtnText}>Continuer</Text>
+                <Feather name="arrow-right" size={18} color={COLORS.white} />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={[modalStyles.ctaBtn, modalStyles.ctaBtnConfirm, (!canProceed() || submitting) && modalStyles.ctaBtnDisabled]}
+                onPress={handleConfirm}
+                activeOpacity={0.7}
+                disabled={!canProceed() || submitting}
+              >
+                {submitting ? (
+                  <ActivityIndicator color={COLORS.white} size="small" />
+                ) : (
+                  <>
+                    <Feather name="check" size={18} color={COLORS.white} />
+                    <Text style={modalStyles.ctaBtnText}>Confirmer — {formatPrice(totalPrice)}</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+    </Modal>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════
 // ── EMPTY STATE ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const EmptyState = ({ onAddSlot }) => (
@@ -483,7 +980,9 @@ export default function BarberHomeScreen({ navigation }) {
   const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
   const [showEmpty, setShowEmpty] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showAddBookingModal, setShowAddBookingModal] = useState(false);
   const [barberId, setBarberId] = useState(null);
+  const [salonId, setSalonId] = useState(null);
   const [error, setError] = useState(null);
 
   // Récupérer la fonction logout du store
@@ -529,6 +1028,9 @@ export default function BarberHomeScreen({ navigation }) {
             photo: null,
             status: dashData.barber.status || 'available',
           });
+          if (dashData.barber.salon_id) {
+            setSalonId(dashData.barber.salon_id);
+          }
         }
 
         // Mettre à jour les statistiques
@@ -921,9 +1423,7 @@ export default function BarberHomeScreen({ navigation }) {
 
         {showEmpty ? (
           <EmptyState
-            onAddSlot={() =>
-              Alert.alert('Disponibilité', 'Fonctionnalité à venir dans la prochaine version.')
-            }
+            onAddSlot={() => setShowAddBookingModal(true)}
           />
         ) : (
           <>
@@ -987,14 +1487,16 @@ export default function BarberHomeScreen({ navigation }) {
                       <Text style={styles.detailBtnText}>Détail</Text>
                     </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.confirmBtn}
-                      onPress={handleConfirmNext}
-                      activeOpacity={0.7}
-                    >
-                      <Feather name="check" size={16} color={COLORS.white} />
-                      <Text style={styles.confirmBtnText}>Confirmer</Text>
-                    </TouchableOpacity>
+                    {nextBooking.status !== 'confirmed' && (
+                      <TouchableOpacity
+                        style={styles.confirmBtn}
+                        onPress={handleConfirmNext}
+                        activeOpacity={0.7}
+                      >
+                        <Feather name="check" size={16} color={COLORS.white} />
+                        <Text style={styles.confirmBtnText}>Confirmer</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                 </View>
               </Animatable.View>
@@ -1068,6 +1570,27 @@ export default function BarberHomeScreen({ navigation }) {
           </>
         )}
       </ScrollView>
+
+      {/* ── FAB: Ajouter un RDV ─────────────────────────── */}
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setShowAddBookingModal(true);
+        }}
+        activeOpacity={0.8}
+      >
+        <Feather name="plus" size={24} color={COLORS.white} />
+      </TouchableOpacity>
+
+      {/* ── ADD BOOKING MODAL ───────────────────────────── */}
+      <AddBookingModal
+        visible={showAddBookingModal}
+        onClose={() => setShowAddBookingModal(false)}
+        barberId={barberId}
+        salonId={salonId}
+        onBookingCreated={() => loadDashboardData()}
+      />
 
       {/* ── DRAWER ──────────────────────────────────────── */}
       <DrawerMenu
@@ -1745,5 +2268,431 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 8,
     paddingBottom: 4,
+  },
+
+  // ── FAB ────────────────────────────────────────────────
+  fab: {
+    position: 'absolute',
+    bottom: Platform.OS === 'ios' ? 36 : 24,
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+    zIndex: 10,
+  },
+});
+
+// ═══════════════════════════════════════════════════════════════
+// ── MODAL STYLES ────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+const modalStyles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: COLORS.overlay,
+    justifyContent: 'flex-end',
+  },
+  container: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '92%',
+    minHeight: '80%',
+    overflow: 'hidden',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  headerBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text,
+    letterSpacing: -0.3,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+  },
+
+  // Stepper
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    gap: 0,
+  },
+  stepItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  stepCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.surfaceLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stepCircleActive: {
+    backgroundColor: COLORS.primary,
+  },
+  stepCircleDone: {
+    backgroundColor: COLORS.success,
+  },
+  stepLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.textMuted,
+    marginLeft: 6,
+  },
+  stepLabelActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  stepLabelDone: {
+    color: COLORS.success,
+    fontWeight: '600',
+  },
+  stepLine: {
+    width: 24,
+    height: 2,
+    backgroundColor: COLORS.surfaceLight,
+    marginHorizontal: 8,
+    borderRadius: 1,
+  },
+  stepLineDone: {
+    backgroundColor: COLORS.success,
+  },
+
+  // Step titles
+  stepTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: COLORS.text,
+    letterSpacing: -0.5,
+    marginBottom: 4,
+  },
+  stepSubtitle: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    marginBottom: 16,
+  },
+
+  // Service cards
+  serviceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 8,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+  },
+  serviceCardSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: 'rgba(195, 156, 86, 0.08)',
+  },
+  serviceCheck: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: COLORS.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  serviceCheckSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  serviceInfo: {
+    flex: 1,
+  },
+  serviceName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  serviceNameSelected: {
+    color: COLORS.primary,
+  },
+  serviceMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  serviceMetaText: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  servicePrice: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  servicePriceSelected: {
+    color: COLORS.primary,
+  },
+
+  // Total bar
+  totalBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  totalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  totalDuration: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  totalPrice: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.primary,
+  },
+
+  // Date chips
+  dateStrip: {
+    marginBottom: 4,
+    maxHeight: 80,
+  },
+  dateChip: {
+    width: 64,
+    height: 68,
+    borderRadius: 14,
+    backgroundColor: COLORS.card,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+  },
+  dateChipSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  dateChipLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.textMuted,
+    marginBottom: 4,
+  },
+  dateChipLabelActive: {
+    color: COLORS.white,
+    fontWeight: '600',
+  },
+  dateChipDay: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  dateChipDayActive: {
+    color: COLORS.white,
+  },
+
+  // Slots
+  slotSectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 12,
+  },
+  slotsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  slotChip: {
+    width: (SCREEN_WIDTH - 100) / 3 - 4,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.card,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+  },
+  slotChipSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  slotChipDisabled: {
+    opacity: 0.35,
+  },
+  slotText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  slotTextSelected: {
+    color: COLORS.white,
+  },
+  slotTextDisabled: {
+    color: COLORS.textDisabled,
+  },
+
+  // Empty
+  emptyState: {
+    alignItems: 'center',
+    paddingTop: 30,
+    gap: 8,
+  },
+  emptyText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  emptySubtext: {
+    fontSize: 12,
+    color: COLORS.textDisabled,
+  },
+
+  // Input fields
+  inputGroup: {
+    marginBottom: 20,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    height: 52,
+  },
+  inputIcon: {
+    marginRight: 10,
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+    color: COLORS.text,
+    paddingVertical: 0,
+  },
+
+  // Recap card
+  recapCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 18,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  recapTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 16,
+  },
+  recapRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  recapIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: COLORS.surfaceLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+    marginTop: 1,
+  },
+  recapLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.textMuted,
+    marginBottom: 2,
+  },
+  recapValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  recapDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: 8,
+  },
+
+  // Bottom bar
+  bottomBar: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 16,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  ctaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingVertical: 16,
+  },
+  ctaBtnConfirm: {
+    backgroundColor: COLORS.success,
+  },
+  ctaBtnDisabled: {
+    opacity: 0.4,
+  },
+  ctaBtnText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.white,
   },
 });

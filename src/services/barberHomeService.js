@@ -505,6 +505,99 @@ export const getBarberIdFromStorage = async () => {
   }
 };
 
+// ═══════════════════════════════════════════════════════════════
+// ── 8. GET BARBER SERVICES ──────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+/**
+ * Récupère les services du barber connecté
+ * GET /barber/{barberId}/services
+ * 
+ * @param {number} barberId - ID du coiffeur
+ * @returns {Promise<Object>}
+ */
+export const getBarberServices = async (barberId) => {
+  try {
+    console.log(`📤 [API] GET ${API_BASE}/${barberId}/services`);
+    const response = await api.get(`${API_BASE}/${barberId}/services`);
+    const data = response.data?.data || response.data;
+    const services = data?.services || data || [];
+    return { success: true, data: Array.isArray(services) ? services : [] };
+  } catch (error) {
+    console.error(`❌ [API] GET ${API_BASE}/${barberId}/services - Erreur:`, error.response?.data || error.message);
+    return { success: false, error: error.response?.data?.message || error.message, data: [] };
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── 9. GET AVAILABLE SLOTS ──────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+/**
+ * Récupère les créneaux disponibles pour un salon/date/services
+ * POST /reservations/available-slots
+ * Body: { salon_id, service_ids, date, slot_interval? }
+ *
+ * @param {number} salonId - ID du salon
+ * @param {number[]} serviceIds - IDs des services sélectionnés
+ * @param {string} date - Date (YYYY-MM-DD)
+ * @param {number} slotInterval - Intervalle en minutes (défaut: 15)
+ * @returns {Promise<Object>}
+ */
+export const getAvailableSlots = async (salonId, serviceIds = [], date, slotInterval = 15) => {
+  try {
+    const payload = {
+      salon_id: salonId,
+      service_ids: serviceIds,
+      date,
+      slot_interval: slotInterval,
+    };
+    console.log('📤 [API] POST /reservations/available-slots', JSON.stringify(payload));
+    const response = await api.post('/reservations/available-slots', payload);
+    const data = response.data?.data || response.data;
+    const slots = data?.slots || [];
+    const normalized = (Array.isArray(slots) ? slots : []).map((s) => ({
+      time: s.start_time || '',
+      end_time: s.end_time || '',
+      available: true,
+      total_duration: s.total_duration || 0,
+      services: Array.isArray(s.services) ? s.services : [],
+    }));
+    console.log(`📥 [API] Slots reçus: ${normalized.length}`);
+    return { success: true, data: normalized };
+  } catch (error) {
+    console.error('❌ [API] POST /reservations/available-slots - Erreur:', error.response?.data || error.message);
+    return { success: false, error: error.response?.data?.message || error.message };
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════
+// ── 10. CREATE MANUAL BOOKING ───────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+/**
+ * Crée un RDV manuel (ajouté par le barber)
+ * POST /barber/{barberId}/bookings/manual
+ * 
+ * @param {number} barberId - ID du coiffeur
+ * @param {Object} bookingData - Données du RDV
+ * @param {Array<number>} bookingData.service_ids - IDs des services
+ * @param {string} bookingData.date - Date (YYYY-MM-DD)
+ * @param {string} bookingData.time - Heure (HH:mm)
+ * @param {string} bookingData.client_name - Nom du client
+ * @param {string} bookingData.client_phone - Téléphone du client
+ * @returns {Promise<Object>}
+ */
+export const createManualBooking = async (barberId, bookingData) => {
+  try {
+    console.log(`📤 [API] POST ${API_BASE}/${barberId}/bookings/manual`, bookingData);
+    const response = await api.post(`${API_BASE}/${barberId}/bookings/manual`, bookingData);
+    const responseData = response.data?.data || response.data;
+    console.log(`✅ [API] Manual booking créé:`, responseData);
+    return { success: true, data: responseData };
+  } catch (error) {
+    console.error(`❌ [API] POST ${API_BASE}/${barberId}/bookings/manual - Erreur:`, error.response?.data || error.message);
+    return { success: false, error: error.response?.data?.message || error.message };
+  }
+};
+
 export default {
   getDashboardData,
   getBarberBookings,
@@ -513,4 +606,7 @@ export default {
   cancelBooking,
   markNotificationAsRead,
   getBarberIdFromStorage,
+  getBarberServices,
+  getAvailableSlots,
+  createManualBooking,
 };
