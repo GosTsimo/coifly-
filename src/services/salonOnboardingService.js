@@ -136,24 +136,30 @@ export const addSalonServices = async (salonId, services) => {
       servicesCount: servicesPayload.length,
     });
 
-    const response = await api.post(`/salons/${salonId}/services`, servicesPayload);
+    // Send services one by one — the API expects a flat object per request
+    const createdServices = [];
+    for (const serviceData of servicesPayload) {
+      console.log(`📤 [API] POST /salons/${salonId}/services - Envoi service:`, serviceData.name);
+      const response = await api.post(`/salons/${salonId}/services`, serviceData);
+      const created = response.data?.data?.service || response.data?.data || response.data?.service;
+      if (created) createdServices.push(created);
+    }
 
-    console.log(`📥 [API] POST /salons/${salonId}/services - Réponse reçue:`, {
+    console.log(`📥 [API] POST /salons/${salonId}/services - Réponse:`, {
       success: true,
-      servicesAddedCount: response.data.data.length,
-      services: response.data.data.map((s) => ({
+      servicesAddedCount: createdServices.length,
+      services: createdServices.map((s) => ({
         id: s.id,
         name: s.name,
         price: s.price,
         duration: s.duration,
       })),
-      message: response.data.message,
     });
 
     return {
       success: true,
-      data: response.data.data,
-      message: response.data.message,
+      data: createdServices,
+      message: `${createdServices.length} service(s) ajouté(s)`,
     };
   } catch (error) {
     console.error(`❌ [API] POST /salons/${salonId}/services - ERREUR:`, {
