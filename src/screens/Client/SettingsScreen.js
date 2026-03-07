@@ -20,64 +20,65 @@ import { useAuthStore } from '../../store/authStore';
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // Primary - Or Marocain
+  primary: '#D4A84B',
+  primaryLight: '#F0C96A',
+  primaryDark: '#B8893D',
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // Secondary - Or Clair
+  secondary: '#F0C96A',
+  secondaryLight: '#F5D990',
+  secondaryDark: '#D4A84B',
 
   // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  background: '#0B0B0F',       // Surface 1
+  surface: '#1E1E1E',          // Surface 2
+  surfaceLight: '#2A2A2A',     // Surface 3
+  surfaceElevated: '#383838',
+  card: '#1E1E1E',             // Surface 2
 
   // Text Colors
   white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  cream: '#F5ECD7',            // Crème Sable
+  text: '#F5ECD7',             // Crème Sable
+  textSecondary: '#9A8F88',    // Gris 2
+  textMuted: '#6B6460',        // Gris Chaud
+  textDisabled: '#4A4240',
 
   // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  black: '#0D0D0D',            // Noir Abyssal
+  gray50: '#F5ECD7',
+  gray100: '#E8DDD0',
+  gray200: '#CFC4B8',
+  gray300: '#B0A49A',
+  gray400: '#9A8F88',          // Gris 2
+  gray500: '#6B6460',          // Gris Chaud
+  gray600: '#50403A',
+  gray700: '#382C28',
+  gray800: '#1E1E1E',          // Surface 2
+  gray900: '#0D0D0D',          // Noir Abyssal
 
   // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  success: '#2ECC71',          // Vert Actif
+  successLight: 'rgba(46,204,113,0.15)',
+  successDark: '#1A6B6B',      // Vert Menthe
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
+  error: '#C44B2B',            // Cuivre Rouille
+  errorLight: 'rgba(196,75,43,0.15)',
+  errorDark: '#922015',
 
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
+  warning: '#D4A84B',          // Or Marocain
+  warningLight: 'rgba(212,168,75,0.15)',
+  warningDark: '#B8893D',
 
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
+  info: '#1A6B6B',             // Vert Menthe
+  infoLight: 'rgba(26,107,107,0.15)',
+  infoDark: '#0D3838',
 
   // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
+  border: '#2A2A2A',           // Surface 3
+  borderLight: '#383838',
+  divider: '#2A2A2A',
 
   // Transparent
   transparent: 'rgba(0, 0, 0, 0)',
@@ -85,8 +86,8 @@ const COLORS = {
   shadow: 'rgba(0, 0, 0, 0.25)',
 
   // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  gradientStart: '#D4A84B',
+  gradientEnd: '#F0C96A',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -167,7 +168,7 @@ const ToggleRow = ({ icon, iconFamily, label, sublabel, value, onValueChange, de
           onValueChange(v);
         }}
         trackColor={{ false: COLORS.border, true: `${COLORS.primary}60` }}
-        thumbColor={value ? COLORS.primary : '#CCCCCC'}
+        thumbColor={value ? COLORS.primary : COLORS.textMuted}
         ios_backgroundColor={COLORS.border}
       />
     </View>
@@ -188,7 +189,7 @@ const NavRow = ({ icon, iconFamily, label, sublabel, value, onPress, isDestructi
       activeOpacity={0.7}
     >
       <View style={styles.rowLeft}>
-        <View style={[styles.iconWrapper, isDestructive && { backgroundColor: COLORS.errorLight }]}>
+        <View style={[styles.iconWrapper, isDestructive && { backgroundColor: 'rgba(196,75,43,0.15)' }]}>
           {iconFamily === 'feather' ? (
             <Feather name={icon} size={18} color={isDestructive ? COLORS.error : COLORS.primary} />
           ) : (
@@ -539,7 +540,7 @@ const styles = StyleSheet.create({
   // ── Container ──────────────────────────────────────
   container: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
 
   // ── Header ─────────────────────────────────────────
@@ -601,21 +602,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textMuted,
+    color: COLORS.primary,
     textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    letterSpacing: 1.2,
+    opacity: 0.8,
   },
 
   // ── Section card ──────────────────────────────────
   sectionCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.12,
     shadowRadius: 8,
     elevation: 2,
   },
@@ -637,7 +641,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: 'rgba(212,168,75,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -679,7 +683,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.errorLight,
+    backgroundColor: 'rgba(196,75,43,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(196,75,43,0.3)',
     marginTop: 28,
     paddingVertical: 16,
     borderRadius: 16,

@@ -33,73 +33,47 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
 // ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // — Brand Core —
+  primary: '#D4A84B',        // Or Marocain
+  primaryLight: '#F0C96A',   // Or Clair
+  primaryDark: '#B8903A',    // Or Marocain profond
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // — Fonds & Surfaces —
+  background: '#0B0B0F',     // Surface 1
+  surface: '#1E1E1E',        // Surface 2
+  surfaceElevated: '#2A2A2A',// Surface 3
+  card: '#1E1E1E',           // Surface 2
 
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  // — Textes —
+  white: '#F5ECD7',          // Crème Sable
+  text: '#F5ECD7',           // Crème Sable — texte principal
+  textSecondary: '#9A8F88',  // Gris 2
+  textMuted: '#6B6460',      // Gris Chaud
+  textDisabled: '#4A4440',
 
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  // — Statuts —
+  success: '#2ECC71',        // Vert Actif
+  successLight: 'rgba(46, 204, 113, 0.14)',
+  error: '#C44B2B',          // Cuivre Rouille
+  errorLight: 'rgba(196, 75, 43, 0.14)',
+  warning: '#F0C96A',        // Or Clair
+  warningLight: 'rgba(240, 201, 106, 0.15)',
+  info: '#1A6B6B',           // Vert Menthe
 
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  // — Accents —
+  teal: '#1A6B6B',           // Vert Menthe
+  copper: '#C44B2B',         // Cuivre Rouille
+  black: '#0D0D0D',          // Noir Abyssal
 
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  // — Bordures & Séparateurs —
+  border: '#2A2A2A',         // Surface 3
+  borderLight: '#333333',
+  divider: '#2A2A2A',
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
+  // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
-
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  overlay: 'rgba(13, 13, 13, 0.85)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -737,7 +711,7 @@ const MyBookingsScreen = ({ navigation }) => {
     if (error && !isLoading) {
       return (
         <Animatable.View animation="fadeIn" duration={600} style={styles.emptyContainer}>
-          <View style={[styles.emptyIconWrapper, { backgroundColor: '#FDEDEC' }]}>
+          <View style={[styles.emptyIconWrapper, { backgroundColor: COLORS.errorLight }]}>
             <MaterialIcons name="error-outline" size={56} color={COLORS.error} />
           </View>
           <Text style={[styles.emptyTitle, { color: COLORS.error }]}>Erreur de chargement</Text>
@@ -987,7 +961,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   tabBadgeActive: {
-    backgroundColor: `rgba(195, 156, 86, 0.12)`,
+    backgroundColor: `rgba(212, 168, 75, 0.13)`,
   },
   tabBadgeText: {
     fontSize: 11,
@@ -1171,7 +1145,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: `rgba(195, 156, 86, 0.1)`,
+    backgroundColor: `rgba(212, 168, 75, 0.1)`,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -1233,7 +1207,7 @@ const styles = StyleSheet.create({
   // ── Review Modal ──────────────────────
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(13, 13, 13, 0.85)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
