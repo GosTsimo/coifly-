@@ -1064,15 +1064,7 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
             bgColor={COLORS.primaryLight}
             delay={100}
           />
-          <StatCard
-            icon="trending-up"
-            label="Revenus"
-            value={statRevenue}
-            suffix="MAD"
-            color={COLORS.success}
-            bgColor={COLORS.successLight}
-            delay={200}
-          />
+          
           <StatCard
             icon="clock"
             label="En attente"

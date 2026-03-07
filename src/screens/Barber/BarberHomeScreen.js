@@ -107,7 +107,6 @@ const MOCK_BARBER = {
 
 const MOCK_STATS = {
   today_clients: 5,
-  today_revenue: 700,
   pending: 2,
 };
 
@@ -325,9 +324,8 @@ const DashboardSkeleton = () => (
       <SkeletonBox width={44} height={44} borderRadius={22} />
     </View>
     <View style={styles.skeletonStatsRow}>
-      <SkeletonBox width={(SCREEN_WIDTH - 56) / 3} height={90} borderRadius={16} />
-      <SkeletonBox width={(SCREEN_WIDTH - 56) / 3} height={90} borderRadius={16} />
-      <SkeletonBox width={(SCREEN_WIDTH - 56) / 3} height={90} borderRadius={16} />
+      <SkeletonBox width={(SCREEN_WIDTH - 48) / 2} height={90} borderRadius={16} />
+      <SkeletonBox width={(SCREEN_WIDTH - 48) / 2} height={90} borderRadius={16} />
     </View>
     <SkeletonBox width={SCREEN_WIDTH - 40} height={150} borderRadius={16} style={{ marginTop: 24, alignSelf: 'center' }} />
     {[1, 2, 3].map((i) => (
@@ -1037,7 +1035,6 @@ export default function BarberHomeScreen({ navigation }) {
         if (dashData.stats) {
           setStats({
             today_clients: dashData.stats.today_clients || 0,
-            today_revenue: dashData.stats.today_revenue || 0,
             pending: dashData.stats.pending_count || 0,
           });
         }
@@ -1401,15 +1398,6 @@ export default function BarberHomeScreen({ navigation }) {
             color={COLORS.primary}
             bgColor={COLORS.surfaceLight}
             delay={100}
-          />
-          <StatCard
-            icon="trending-up"
-            label="Revenus"
-            value={stats.today_revenue}
-            suffix="MAD"
-            color={COLORS.success}
-            bgColor={COLORS.successLight}
-            delay={200}
           />
           <StatCard
             icon="clock"

@@ -128,9 +128,6 @@ const WelcomeScreen = ({ navigation }) => {
             />
           </View>
 
-          {/* Titre de l'app */}
-          <Text style={styles.title}>CoiFly</Text>
-
           {/* Slogan */}
           <Text style={styles.slogan}>
             Votre compagnon de coiffure pour des rendez-vous sans stress
