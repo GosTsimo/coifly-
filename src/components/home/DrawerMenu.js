@@ -13,73 +13,47 @@ import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { getCachedUserRoles } from '../../services/homeService';
 
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // — Brand Core —
+  primary: '#D4A84B',        // Or Marocain
+  primaryLight: '#F0C96A',   // Or Clair
+  primaryDark: '#B8903A',    // Or Marocain profond
+  transparentPrimary: 'rgba(0, 0, 0, 0)',
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // — Fonds & Surfaces —
+  background: '#000000',     // Surface 1
+  surface: '#1E1E1E',        // Surface 2
+  surfaceElevated: '#2A2A2A',// Surface 3
+  card: '#1E1E1E',           // Surface 2
 
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  // — Textes —
+  white: '#F5ECD7',          // Crème Sable
+  text: '#F5ECD7',           // Crème Sable — texte principal
+  textSecondary: '#9A8F88',  // Gris 2
+  textMuted: '#6B6460',      // Gris Chaud
+  textDisabled: '#4A4440',
 
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  // — Statuts —
+  success: '#2ECC71',        // Vert Actif
+  successLight: 'rgba(46, 204, 113, 0.12)',
+  error: '#C44B2B',          // Cuivre Rouille
+  errorLight: 'rgba(196, 75, 43, 0.12)',
+  warning: '#F0C96A',        // Or Clair
+  info: '#1A6B6B',           // Vert Menthe
 
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  // — Accents —
+  teal: '#1A6B6B',           // Vert Menthe
+  copper: '#C44B2B',         // Cuivre Rouille
+  black: '#0D0D0D',          // Noir Abyssal
 
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  // — Bordures & Séparateurs —
+  border: '#2A2A2A',         // Surface 3
+  borderLight: '#333333',
+  divider: '#2A2A2A',
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
+  // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
-
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  overlay: 'rgba(13, 13, 13, 0.82)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
 };
 
 /**
@@ -344,21 +318,21 @@ const DrawerMenu = ({
               activeOpacity={0.7}
             >
               <View style={styles.roleSwitchIconWrapper}>
-                <MaterialCommunityIcons name="store" size={20} color={COLORS.white} />
+                <MaterialCommunityIcons name="store" size={20} />
               </View>
               <View style={styles.roleSwitchTextWrapper}>
                 <Text style={styles.roleSwitchBtnText}>Propriétaire Salon</Text>
                 <Text style={styles.roleSwitchBtnSubtext}>Gérez votre établissement</Text>
               </View>
-              <MaterialIcons name="chevron-right" size={22} color="rgba(255,255,255,0.5)" />
+              <MaterialIcons name="chevron-right" size={22}  />
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.roleSwitchBtn, styles.roleSwitchBtnSecondary]}
+              style={[styles.roleSwitchBtn]}
               onPress={() => handleSwitchRole('barber')}
               activeOpacity={0.7}
             >
-              <View style={[styles.roleSwitchIconWrapper, styles.roleSwitchIconSecondary]}>
-                <MaterialCommunityIcons name="scissors-cutting" size={20} color={COLORS.primary} />
+              <View style={[styles.roleSwitchIconWrapper]}>
+                <MaterialCommunityIcons name="scissors-cutting" size={20}  />
               </View>
               <View style={styles.roleSwitchTextWrapper}>
                 <Text style={styles.roleSwitchBtnTextSecondary}>Barber / Coiffeur</Text>
@@ -456,7 +430,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    backgroundColor: 'rgba(13, 13, 13, 0.75)',
     zIndex: 98,
   },
   drawer: {
@@ -466,24 +440,24 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '85%',
     maxWidth: 320,
-    backgroundColor: '#111118',
+    backgroundColor: COLORS.background,
     zIndex: 99,
     elevation: 10,
     shadowColor: COLORS.primary,
     shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.2,
     shadowRadius: 20,
   },
 
   // ── Header ────────────────────────────────────────────
   drawerHeader: {
-    backgroundColor: '#161622',
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 24,
     paddingTop: 50,
     paddingBottom: 24,
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(195, 156, 86, 0.15)',
+    borderBottomColor: 'rgba(212, 168, 75, 0.18)',
     overflow: 'hidden',
   },
   headerAccentLine: {
@@ -517,7 +491,7 @@ const styles = StyleSheet.create({
     width: 78,
     height: 78,
     borderRadius: 39,
-    backgroundColor: '#1E1E2E',
+    backgroundColor: COLORS.surfaceElevated,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -535,7 +509,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: COLORS.success,
     borderWidth: 3,
-    borderColor: '#161622',
+    borderColor: COLORS.surface,
   },
   userName: {
     fontSize: 20,
@@ -546,13 +520,13 @@ const styles = StyleSheet.create({
   },
   userEmail: {
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: COLORS.textSecondary,
     marginBottom: 12,
   },
   roleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(195, 156, 86, 0.15)',
+    backgroundColor: 'rgba(212, 168, 75, 0.15)',
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
@@ -587,15 +561,15 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: 'rgba(195, 156, 86, 0.12)',
+    backgroundColor: 'rgba(212, 168, 75, 0.12)',
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: 'rgba(195, 156, 86, 0.25)',
+    borderColor: 'rgba(212, 168, 75, 0.28)',
   },
   roleSwitchBtnSecondary: {
-    backgroundColor: 'rgba(44, 44, 46, 0.5)',
+    backgroundColor: 'rgba(42, 42, 42, 0.7)',
     borderWidth: 1,
-    borderColor: 'rgba(195, 156, 86, 0.18)',
+    borderColor: 'rgba(212, 168, 75, 0.18)',
     marginBottom: 0,
   },
   roleSwitchIconWrapper: {
@@ -612,7 +586,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   roleSwitchIconSecondary: {
-    backgroundColor: 'rgba(195, 156, 86, 0.15)',
+    backgroundColor: 'rgba(212, 168, 75, 0.15)',
   },
   roleSwitchTextWrapper: {
     flex: 1,
@@ -626,7 +600,7 @@ const styles = StyleSheet.create({
   roleSwitchBtnSubtext: {
     fontSize: 11,
     fontWeight: '400',
-    color: 'rgba(255, 255, 255, 0.45)',
+    color: COLORS.textMuted,
     marginTop: 2,
   },
   roleSwitchBtnTextSecondary: {
@@ -651,13 +625,13 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+    backgroundColor: 'rgba(212, 168, 75, 0.12)',
   },
   dividerDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(195, 156, 86, 0.3)',
+    backgroundColor: 'rgba(212, 168, 75, 0.35)',
     marginHorizontal: 10,
   },
 
@@ -675,15 +649,15 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   menuItemActive: {
-    backgroundColor: 'rgba(195, 156, 86, 0.12)',
+    backgroundColor: 'rgba(212, 168, 75, 0.13)',
     borderWidth: 1,
-    borderColor: 'rgba(195, 156, 86, 0.2)',
+    borderColor: 'rgba(212, 168, 75, 0.25)',
   },
   menuIconWrapper: {
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(245, 236, 215, 0.05)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -735,15 +709,15 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
     marginVertical: 4,
     borderRadius: 14,
-    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    backgroundColor: 'rgba(68, 23, 10, 0.35)',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.12)',
+    borderColor: 'rgba(196, 75, 43, 0.18)',
   },
   logoutIconWrapper: {
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    backgroundColor: 'rgba(196, 75, 43, 0.14)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -763,13 +737,13 @@ const styles = StyleSheet.create({
   footerBrand: {
     fontSize: 15,
     fontWeight: '800',
-    color: 'rgba(195, 156, 86, 0.3)',
+    color: 'rgba(212, 169, 75, 0.64)',
     letterSpacing: 3,
     textTransform: 'uppercase',
   },
   footerVersion: {
     fontSize: 10,
-    color: 'rgba(255, 255, 255, 0.15)',
+    color: 'rgba(245, 236, 215, 0.2)',
     marginTop: 4,
   },
 });

@@ -29,73 +29,46 @@ import {
 } from '../../data/mockData';
 
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // — Brand Core —
+  primary: '#D4A84B',        // Or Marocain
+  primaryLight: '#F0C96A',   // Or Clair
+  primaryDark: '#B8903A',    // Or Marocain profond
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // — Fonds & Surfaces —
+  background: '#000000',     // Surface 1
+  surface: '#1E1E1E',        // Surface 2
+  surfaceElevated: '#2A2A2A',// Surface 3
+  card: '#1E1E1E',           // Surface 2
 
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  // — Textes —
+  white: '#F5ECD7',          // Crème Sable
+  text: '#F5ECD7',           // Crème Sable — texte principal
+  textSecondary: '#9A8F88',  // Gris 2
+  textMuted: '#6B6460',      // Gris Chaud
+  textDisabled: '#4A4440',
 
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  // — Statuts —
+  success: '#2ECC71',        // Vert Actif
+  successLight: 'rgba(46, 204, 113, 0.12)',
+  error: '#C44B2B',          // Cuivre Rouille
+  errorLight: 'rgba(196, 75, 43, 0.12)',
+  warning: '#F0C96A',        // Or Clair
+  info: '#1A6B6B',           // Vert Menthe
 
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  // — Accents —
+  teal: '#1A6B6B',           // Vert Menthe
+  copper: '#C44B2B',         // Cuivre Rouille
+  black: '#0D0D0D',          // Noir Abyssal
 
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  // — Bordures & Séparateurs —
+  border: '#2A2A2A',         // Surface 3
+  borderLight: '#333333',
+  divider: '#2A2A2A',
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
+  // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
-
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  overlay: 'rgba(13, 13, 13, 0.82)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
 };
 
 /**
@@ -559,7 +532,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: 'rgba(195, 156, 86, 0.12)',
+    backgroundColor: 'rgba(212, 168, 75, 0.13)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -591,10 +564,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(195, 156, 86, 0.15)',
+    borderColor: 'rgba(212, 168, 75, 0.18)',
     borderStyle: 'dashed',
     minHeight: 200,
   },
@@ -602,7 +575,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(195, 156, 86, 0.1)',
+    backgroundColor: 'rgba(212, 168, 75, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
