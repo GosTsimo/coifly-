@@ -182,7 +182,7 @@ const MOCK_NOTIFICATIONS = [
 ];
 
 const QUICK_ACTIONS = [
-  { id: 'slot', label: 'Ajouter\ncréneau', icon: 'plus-circle', color: COLORS.primary, bgColor: 'rgba(195, 156, 86, 0.15)', glowColor: 'rgba(195, 156, 86, 0.25)' },
+  { id: 'staff', label: 'Gestion\ndes staff', icon: 'users', color: COLORS.primary, bgColor: 'rgba(212,168,75,0.15)', glowColor: 'rgba(212,168,75,0.25)' },
   { id: 'services', label: 'Gérer\nservices', icon: 'scissors', color: COLORS.info, bgColor: 'rgba(59, 130, 246, 0.12)', glowColor: 'rgba(59, 130, 246, 0.2)' },
   { id: 'hours', label: 'Horaires', icon: 'clock', color: COLORS.warning, bgColor: 'rgba(245, 158, 11, 0.12)', glowColor: 'rgba(245, 158, 11, 0.2)' },
   { id: 'calendar', label: 'Voir\ncalendrier', icon: 'calendar', color: COLORS.success, bgColor: 'rgba(16, 185, 129, 0.12)', glowColor: 'rgba(16, 185, 129, 0.2)' },
@@ -894,8 +894,9 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
   const handleQuickAction = (actionId) => {
     console.log('👆 [SalonOwnerHomeScreen] Action rapide:', actionId);
     switch (actionId) {
-      case 'slot':
-        Alert.alert('Ajouter créneau', 'Fonctionnalité à venir dans la prochaine version.');
+      case 'staff':
+        console.log('   → Navigation vers SalonOwnerStaff');
+        navigation.navigate('SalonOwnerStaff', { salonId });
         break;
       case 'services':
         console.log('   → Navigation vers SalonServices');

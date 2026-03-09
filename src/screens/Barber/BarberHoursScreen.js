@@ -24,73 +24,20 @@ import barberHoursService from '../../services/barberHoursService';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
-
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
-
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
-
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
-
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
-
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
-
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
-  transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
-
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  primary: '#D4A84B', primaryLight: '#F0C96A', primaryDark: '#B8893D',
+  secondary: '#F0C96A', secondaryLight: '#F5D990', secondaryDark: '#D4A84B',
+  background: '#0B0B0F', surface: '#1E1E1E', surfaceLight: '#2A2A2A',
+  surfaceElevated: '#383838', card: '#1E1E1E',
+  white: '#FFFFFF', cream: '#F5ECD7', text: '#F5ECD7',
+  textSecondary: '#9A8F88', textMuted: '#6B6460', textDisabled: '#4A4240',
+  black: '#0D0D0D',
+  success: '#2ECC71', successLight: 'rgba(46,204,113,0.15)', successDark: '#1A6B6B',
+  error: '#C44B2B', errorLight: 'rgba(196,75,43,0.15)', errorDark: '#922015',
+  warning: '#D4A84B', warningLight: 'rgba(212,168,75,0.15)', warningDark: '#B8893D',
+  info: '#1A6B6B', infoLight: 'rgba(26,107,107,0.15)', infoDark: '#0D3838',
+  border: '#2A2A2A', borderLight: '#383838', divider: '#2A2A2A',
+  transparent: 'rgba(0,0,0,0)', overlay: 'rgba(0,0,0,0.7)', shadow: 'rgba(0,0,0,0.25)',
+  gradientStart: '#D4A84B', gradientEnd: '#F0C96A',
 };
 
 const DAYS_CONFIG = [

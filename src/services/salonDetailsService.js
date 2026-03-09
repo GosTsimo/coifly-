@@ -1,4 +1,5 @@
 import api from './api';
+import { imageAssetToBase64 } from './imageUploadService';
 
 // ═══════════════════════════════════════════════════════════════
 // ── SALON DETAILS SERVICE ───────────────────────────────────
@@ -21,12 +22,24 @@ export const getSalonDetails = async (salonId) => {
 
     // Extract data
     const data = response.data?.data || response.data;
-    const salon = data.salon || data;
+    const raw = data.salon || data;
+
+    // Normalize fields to match app expectations
+    const salon = {
+      ...raw,
+      // API uses latitude/longitude, app uses lat/lng
+      lat: raw.latitude ?? raw.lat ?? 0,
+      lng: raw.longitude ?? raw.lng ?? 0,
+      // API has no separate city field — extract from address
+      city: raw.city || (raw.address ? raw.address.split(',').pop().trim() : null),
+      // API has is_open boolean, map to status string
+      status: raw.status || (raw.is_open ? 'open' : 'closed'),
+    };
 
     console.log('✅ [SalonDetailsService] Salon details loaded');
-    console.log(`   Name: ${salon?.name || 'N/A'}`);
-    console.log(`   City: ${salon?.city || 'N/A'}`);
-    console.log(`   Status: ${salon?.status || 'N/A'}`);
+    console.log(`   Name: ${salon.name || 'N/A'}`);
+    console.log(`   City: ${salon.city || 'N/A'}`);
+    console.log(`   Status: ${salon.status || 'N/A'}`);
 
     return { salon };
   } catch (error) {
@@ -175,37 +188,63 @@ export const updateSalonLocation = async (salonId, location) => {
 export const uploadSalonPhoto = async (salonId, photoFile, placeholder = '', order = 1) => {
   try {
     console.log('\n✨ [SalonDetailsService] POST upload photo');
-    console.log(`   Salon: ${salonId}`);
-    console.log(`   Placeholder: "${placeholder}"`);
-    console.log(`   Order: ${order}`);
+    console.log(`   Salon ID : ${salonId}`);
+    console.log(`   Placeholder : "${placeholder}"`);
+    console.log(`   Order : ${order}`);
+    console.log(`   photoFile reçu :`, photoFile ? `{ uri: ...${photoFile.uri?.slice(-50)}, name: ${photoFile.name}, type: ${photoFile.type} }` : '⚠️ NULL / UNDEFINED');
 
-    const formData = new FormData();
-    formData.append('file', photoFile);
-    formData.append('placeholder', placeholder);
-    formData.append('order', order);
+    if (!photoFile) {
+      throw new Error('[uploadSalonPhoto] photoFile est null ou undefined — vérifier imageToFormData()');
+    }
 
-    const response = await api.post(`/salons/${salonId}/photos`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    // Convertir le fichier local en base64 (attendu par le backend)
+    console.log('   Conversion base64 en cours...');
+    const base64Image = await imageAssetToBase64(photoFile);
+    if (!base64Image) {
+      throw new Error('[uploadSalonPhoto] Échec de la conversion base64 — URI inaccessible');
+    }
+    const sizeKB = Math.round((base64Image.length * 3) / 4 / 1024);
+    console.log(`   Base64 prêt — taille estimée: ~${sizeKB} Ko`);
 
-    console.log('   Status:', response.status);
+    console.log('   Endpoint :', `/salons/${salonId}/photos`);
 
-    // Extract data
+    const response = await api.post(
+      `/salons/${salonId}/photos`,
+      { image: base64Image, placeholder, order },
+      { headers: { 'Content-Type': 'application/json' }, timeout: 60000 }
+    );
+
+    console.log('   ✅ Réponse HTTP status :', response.status);
+    console.log('   📦 Réponse data brute :', JSON.stringify(response.data, null, 2));
+
     const data = response.data?.data || response.data;
-    const message = data.message || 'Photo uploadée';
-    const photo = data.photo || data;
+    const message = data?.message || 'Photo uploadée';
+    const photo = data?.photo || data;
 
-    console.log('✅ [SalonDetailsService] Photo uploaded');
-    console.log(`   📊 Photo ID: ${photo?.id}`);
+    console.log('✅ [SalonDetailsService] Photo uploadée — ID:', photo?.id, '| URL:', photo?.url);
 
     return { message, photo };
   } catch (error) {
-    console.error('❌ [SalonDetailsService] Error uploading photo');
-    console.error('   Message:', error.message);
+    console.error('\n❌ [SalonDetailsService] ERREUR upload photo');
+    console.error('   Message JS :', error.message);
+    console.error('   Stack :', error.stack);
+
     if (error.response) {
-      console.error('   Status:', error.response.status);
-      console.error('   Data:', error.response.data);
+      // Erreur HTTP (4xx / 5xx)
+      console.error('   ─── RÉPONSE BACKEND ───────────────────');
+      console.error('   HTTP Status      :', error.response.status);
+      console.error('   HTTP StatusText  :', error.response.statusText);
+      console.error('   Headers          :', JSON.stringify(error.response.headers, null, 2));
+      console.error('   Body             :', JSON.stringify(error.response.data, null, 2));
+    } else if (error.request) {
+      // Requête envoyée mais pas de réponse (timeout, réseau)
+      console.error('   ─── PAS DE RÉPONSE (timeout / réseau) ─');
+      console.error('   Request :', error.request);
+    } else {
+      // Erreur avant même l'envoi
+      console.error('   ─── ERREUR AVANT ENVOI ─────────────────');
     }
+
     throw error;
   }
 };
@@ -262,11 +301,45 @@ export const getSalonHours = async (salonId) => {
 
     // Extract data
     const data = response.data?.data || response.data;
-    const schedule = data.schedule || {};
-    const formatted = data.formatted || {};
+    const rawSchedule = data.schedule || data.hours || [];
+
+    // API returns an array [{day: 'Lundi', hours_start, hours_end, is_closed}]
+    // Convert to object keyed by English day names for app compatibility
+    const DAY_MAP = {
+      'lundi': 'monday', 'mardi': 'tuesday', 'mercredi': 'wednesday',
+      'jeudi': 'thursday', 'vendredi': 'friday', 'samedi': 'saturday', 'dimanche': 'sunday',
+    };
+    const schedule = {};
+    if (Array.isArray(rawSchedule)) {
+      rawSchedule.forEach(item => {
+        const key = DAY_MAP[item.day?.toLowerCase()] || item.day?.toLowerCase();
+        if (key) {
+          schedule[key] = {
+            open: item.hours_start || item.open || null,
+            close: item.hours_end || item.close || null,
+            is_closed: item.is_closed ?? false,
+          };
+        }
+      });
+    } else if (rawSchedule && typeof rawSchedule === 'object') {
+      // API returns { sunday: { open: bool, start, end, pauseStart, pauseEnd }, ... }
+      // Normalize to { sunday: { open: "09:00", close: "19:00", is_closed: bool, ... }, ... }
+      Object.keys(rawSchedule).forEach(day => {
+        const item = rawSchedule[day];
+        schedule[day] = {
+          open: item.start || item.open_time || null,
+          close: item.end || item.close_time || null,
+          is_closed: !(item.open ?? true),
+          pauseStart: item.pauseStart || item.pause_start || '',
+          pauseEnd: item.pauseEnd || item.pause_end || '',
+        };
+      });
+    }
+
+    const formatted = data.formatted || formatScheduleDisplay(schedule);
 
     console.log('✅ [SalonDetailsService] Hours loaded');
-    console.log(`   📊 Schedule: ${formatted.weekdays || 'N/A'}`);
+    console.log(`   📊 Schedule days: ${Object.keys(schedule).join(', ') || 'N/A'}`);
 
     return { schedule, formatted };
   } catch (error) {

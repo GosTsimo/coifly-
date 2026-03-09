@@ -20,6 +20,7 @@ import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
 import { useSalonDetails } from '../../hooks/useSalonDetails';
 import * as salonDetailsService from '../../services/salonDetailsService';
+import * as imageUploadService from '../../services/imageUploadService';
 
 // ═══════════════════════════════════════════════════════════════
 // ── CONSTANTS ───────────────────────────────────────────────
@@ -194,49 +195,40 @@ const Toast = ({ visible, message, type = 'success' }) => {
 // ═══════════════════════════════════════════════════════════════
 // ── PHOTO PLACEHOLDER ───────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const PhotoCard = ({ photo, index, onAdd, onRemove }) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-
-  const handlePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.sequence([
-      Animated.timing(scaleAnim, { toValue: 0.95, duration: 80, useNativeDriver: true }),
-      Animated.spring(scaleAnim, { toValue: 1, friction: 4, useNativeDriver: true }),
-    ]).start();
-    onAdd(photo);
-  };
+const PhotoCard = ({ photo, index, onRemove }) => {
+  const photoUri = photo.url || photo.uri;
 
   return (
-    <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-      <TouchableOpacity style={styles.photoCard} onPress={handlePress} activeOpacity={0.8}>
-        {photo.uri ? (
-          <Image source={{ uri: photo.uri }} style={styles.photoImage} />
+    <View>
+      <View style={styles.photoCard}>
+        {photoUri ? (
+          <Image source={{ uri: photoUri }} style={styles.photoImage} />
         ) : (
           <View style={styles.photoPlaceholder}>
             <View style={styles.photoPlaceholderIcon}>
               <Feather name="image" size={28} color={COLORS.textMuted} />
             </View>
-            <Text style={styles.photoPlaceholderText}>{photo.placeholder}</Text>
+            <Text style={styles.photoPlaceholderText}>{photo.placeholder || 'Photo'}</Text>
           </View>
         )}
         {/* Remove button */}
         <TouchableOpacity
           style={styles.photoRemoveBtn}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             onRemove(photo);
           }}
           activeOpacity={0.7}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Feather name="x" size={14} color={COLORS.white} />
+          <Feather name="trash-2" size={13} color={COLORS.white} />
         </TouchableOpacity>
         {/* Photo index */}
         <View style={styles.photoIndex}>
           <Text style={styles.photoIndexText}>{index + 1}</Text>
         </View>
-      </TouchableOpacity>
-    </Animated.View>
+      </View>
+    </View>
   );
 };
 
@@ -529,9 +521,8 @@ const SalonDetailsScreen = ({ navigation, route }) => {
         { key: 'name', label: 'Nom du salon', placeholder: 'Ex: Beauty Luxe' },
         { key: 'description', label: 'Description', placeholder: 'Décrivez votre salon…', multiline: true },
         { key: 'phone', label: 'Téléphone', placeholder: '06...', keyboardType: 'phone-pad' },
-        { key: 'whatsapp', label: 'WhatsApp', placeholder: '06...', keyboardType: 'phone-pad' },
       ],
-      { name: salon.name, description: salon.description, phone: salon.phone, whatsapp: salon.whatsapp },
+      { name: salon.name, description: salon.description, phone: salon.phone },
       (values) => {
         updateSalonInfo(values).then(() => {
           setEditModalVisible(false);
@@ -566,37 +557,98 @@ const SalonDetailsScreen = ({ navigation, route }) => {
   }, [salon, openEditModal, showToast, updateSalonLocation]);
 
   // ── Photo actions ─────────────────────────────────────
-  const handleAddPhoto = useCallback((photo) => {
+  const handlePickAndUploadPhoto = useCallback(() => {
+    if (photos && photos.length >= 5) {
+      showToast('Maximum 5 photos autorisées', 'warning');
+      return;
+    }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert('Ajouter photo', 'Choisir la source', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Appareil photo', onPress: () => showToast('Fonction non disponible') },
-      { text: 'Galerie', onPress: () => showToast('Fonction non disponible') },
-    ]);
-  }, [showToast]);
+
+    const doUpload = async (asset) => {
+      if (!asset) {
+        console.warn('⚠️ [doUpload] asset null — sélection annulée ou permission refusée');
+        return;
+      }
+
+      console.log('\n📸 [doUpload] Asset reçu de ImagePicker :');
+      console.log('   uri      :', asset.uri);
+      console.log('   fileName :', asset.fileName);
+      console.log('   fileSize :', asset.fileSize ? `${Math.round(asset.fileSize / 1024)} Ko` : 'inconnu');
+      console.log('   width    :', asset.width, '| height:', asset.height);
+      console.log('   type     :', asset.type);
+
+      try {
+        // On passe l'asset brut { uri, name, type } — le service fait la conversion base64
+        const photoFile = imageUploadService.imageToFormData(asset);
+
+        console.log('🖼️ [doUpload] photoFile construit :',
+          photoFile ? `{ uri: ...${photoFile.uri?.slice(-40)}, name: ${photoFile.name}, type: ${photoFile.type} }` : '❌ NULL'
+        );
+
+        if (!photoFile) {
+          throw new Error('imageToFormData a retourné null — URI manquant dans l\'asset');
+        }
+
+        console.log(`📤 [doUpload] Appel uploadPhoto — salonId: ${salonId}, ordre: ${(photos?.length || 0) + 1}`);
+
+        await uploadPhoto(photoFile, `Photo ${(photos?.length || 0) + 1}`, (photos?.length || 0) + 1);
+
+        console.log('✅ [doUpload] Photo ajoutée avec succès');
+        showToast('Photo ajoutée avec succès');
+      } catch (err) {
+        console.error('\n❌ [doUpload] ERREUR lors de l\'upload :');
+        console.error('   Message :', err.message);
+        console.error('   Stack   :', err.stack);
+
+        // Réponse backend si disponible
+        if (err.response) {
+          console.error('   ─── RÉPONSE BACKEND ───────────────────');
+          console.error('   HTTP Status :', err.response.status);
+          console.error('   Body        :', JSON.stringify(err.response.data, null, 2));
+        }
+
+        showToast(`Erreur ajout photo : ${err.message}`, 'error');
+      }
+    };
+
+    Alert.alert(
+      'Ajouter une photo',
+      'Choisissez la source',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Galerie',
+          onPress: () => imageUploadService.pickImage({ aspect: [16, 9] }).then(doUpload),
+        },
+        {
+          text: 'Appareil photo',
+          onPress: () => imageUploadService.takePhoto({ aspect: [16, 9] }).then(doUpload),
+        },
+      ]
+    );
+  }, [photos, uploadPhoto, showToast]);
 
   const handleRemovePhoto = useCallback((photo) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert('Supprimer photo', 'Supprimer cette photo ?', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Supprimer',
-        style: 'destructive',
-        onPress: () => {
-          deletePhoto(photo.id).then(() => {
-            showToast('Photo supprimée');
-          }).catch((err) => {
-            showToast('Erreur lors de la suppression', 'error');
-          });
+    Alert.alert(
+      'Supprimer la photo',
+      'Voulez-vous supprimer cette photo ?',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Supprimer',
+          style: 'destructive',
+          onPress: () => {
+            deletePhoto(photo.id).then(() => {
+              showToast('Photo supprimée');
+            }).catch(() => {
+              showToast('Erreur lors de la suppression', 'error');
+            });
+          },
         },
-      },
-    ]);
+      ]
+    );
   }, [deletePhoto, showToast]);
-
-  const handleAddNewPhoto = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    showToast('Fonction d\'upload non disponible');
-  }, [showToast]);
 
   // ── Navigate to hours ─────────────────────────────────
   const handleGoToHours = useCallback(() => {
@@ -692,36 +744,53 @@ const SalonDetailsScreen = ({ navigation, route }) => {
           delay={150}
           editable={false}
         >
+          {/* Counter */}
+          <View style={styles.photoCountRow}>
+            <Text style={styles.photoCountText}>
+              {photos?.length || 0}/5 photos
+            </Text>
+            {saving && (
+              <Animatable.View animation="rotate" iterationCount="infinite" duration={900} useNativeDriver>
+                <Feather name="loader" size={13} color={COLORS.primary} />
+              </Animatable.View>
+            )}
+          </View>
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.photosRow}
           >
-            {photos && photos.length > 0 ? (
-              <>
-                {photos.map((photo, idx) => (
-                  <PhotoCard
-                    key={photo.id}
-                    photo={photo}
-                    index={idx}
-                    onAdd={handleAddPhoto}
-                    onRemove={handleRemovePhoto}
-                  />
-                ))}
-                {/* Add photo button */}
-                <TouchableOpacity
-                  style={styles.addPhotoBtn}
-                  onPress={handleAddNewPhoto}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.addPhotoInner}>
-                    <Feather name="plus" size={24} color={COLORS.primary} />
-                    <Text style={styles.addPhotoText}>Ajouter</Text>
-                  </View>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <Text style={{ padding: 20 }}>Aucune photo</Text>
+            {photos && photos.map((photo, idx) => (
+              <PhotoCard
+                key={photo.id || idx}
+                photo={photo}
+                index={idx}
+                onRemove={handleRemovePhoto}
+              />
+            ))}
+
+            {/* Add photo button — hidden when 5 photos reached */}
+            {(!photos || photos.length < 5) && (
+              <TouchableOpacity
+                style={[styles.addPhotoBtn, saving && styles.addPhotoBtnDisabled]}
+                onPress={handlePickAndUploadPhoto}
+                activeOpacity={0.7}
+                disabled={saving}
+              >
+                <View style={styles.addPhotoInner}>
+                  {saving ? (
+                    <Animatable.View animation="rotate" iterationCount="infinite" duration={900} useNativeDriver>
+                      <Feather name="loader" size={22} color={COLORS.primary} />
+                    </Animatable.View>
+                  ) : (
+                    <>
+                      <Feather name="plus" size={24} color={COLORS.primary} />
+                      <Text style={styles.addPhotoText}>Ajouter</Text>
+                    </>
+                  )}
+                </View>
+              </TouchableOpacity>
             )}
           </ScrollView>
         </SectionCard>
@@ -737,7 +806,6 @@ const SalonDetailsScreen = ({ navigation, route }) => {
             <InfoRow icon="home" label="Nom" value={salon?.name} />
             <InfoRow icon="file-text" label="Description" value={salon?.description} />
             <InfoRow icon="phone" label="Téléphone" value={salon?.phone ? salonDetailsService.formatPhoneNumber(salon.phone) : '—'} />
-            <InfoRow icon="message-circle" label="WhatsApp" value={salon?.whatsapp ? salonDetailsService.formatPhoneNumber(salon.whatsapp) : '—'} />
           </View>
         </SectionCard>
 
@@ -766,29 +834,28 @@ const SalonDetailsScreen = ({ navigation, route }) => {
         >
           <View style={styles.scheduleList}>
             {(() => {
-              const formatted = formattedSchedule();
-              return (
-                <>
-                  <View style={styles.scheduleRow}>
-                    <View style={styles.scheduleDayBadge}>
-                      <Text style={styles.scheduleDayText}>Lun – Ven</Text>
+              const DAYS = [
+                { key: 'monday',    label: 'Lundi' },
+                { key: 'tuesday',   label: 'Mardi' },
+                { key: 'wednesday', label: 'Mercredi' },
+                { key: 'thursday',  label: 'Jeudi' },
+                { key: 'friday',    label: 'Vendredi' },
+                { key: 'saturday',  label: 'Samedi' },
+                { key: 'sunday',    label: 'Dimanche' },
+              ];
+              return DAYS.map(({ key, label }) => {
+                const day = schedule?.[key];
+                const isClosed = !day || day.is_closed || !day.open;
+                const timeLabel = isClosed ? 'Fermé' : `${day.open} – ${day.close}`;
+                return (
+                  <View key={key} style={styles.scheduleRow}>
+                    <View style={[styles.scheduleDayBadge, isClosed && { backgroundColor: COLORS.errorLight }]}>
+                      <Text style={[styles.scheduleDayText, isClosed && { color: COLORS.error }]}>{label}</Text>
                     </View>
-                    <Text style={styles.scheduleTime}>{formatted.weekdays}</Text>
+                    <Text style={[styles.scheduleTime, isClosed && { color: COLORS.error }]}>{timeLabel}</Text>
                   </View>
-                  <View style={styles.scheduleRow}>
-                    <View style={styles.scheduleDayBadge}>
-                      <Text style={styles.scheduleDayText}>Samedi</Text>
-                    </View>
-                    <Text style={styles.scheduleTime}>{formatted.saturday}</Text>
-                  </View>
-                  <View style={styles.scheduleRow}>
-                    <View style={[styles.scheduleDayBadge, { backgroundColor: COLORS.errorLight }]}>
-                      <Text style={[styles.scheduleDayText, { color: COLORS.error }]}>Dimanche</Text>
-                    </View>
-                    <Text style={[styles.scheduleTime, { color: COLORS.error }]}>{formatted.sunday}</Text>
-                  </View>
-                </>
-              );
+                );
+              });
             })()}
           </View>
         </SectionCard>
@@ -1057,6 +1124,17 @@ const styles = StyleSheet.create({
   },
 
   // ── Photos ─────────────────────────────────────────
+  photoCountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  photoCountText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
   photosRow: {
     paddingRight: 8,
     gap: 10,
@@ -1139,6 +1217,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: COLORS.primary,
+  },
+  addPhotoBtnDisabled: {
+    opacity: 0.4,
   },
 
   // ── Info rows ──────────────────────────────────────

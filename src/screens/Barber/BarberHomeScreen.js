@@ -28,73 +28,74 @@ import barberHomeService from '../../services/barberHomeService';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // Primary - Or Marocain
+  primary: '#D4A84B',
+  primaryLight: '#F0C96A',
+  primaryDark: '#B8893D',
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // Secondary - Or Clair
+  secondary: '#F0C96A',
+  secondaryLight: '#F5D990',
+  secondaryDark: '#D4A84B',
 
   // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  background: '#0B0B0F',       // Surface 1
+  surface: '#1E1E1E',          // Surface 2
+  surfaceLight: '#2A2A2A',     // Surface 3
+  surfaceElevated: '#383838',
+  card: '#1E1E1E',             // Surface 2
 
   // Text Colors
   white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  cream: '#F5ECD7',            // Crème Sable
+  text: '#F5ECD7',             // Crème Sable
+  textSecondary: '#9A8F88',    // Gris 2
+  textMuted: '#6B6460',        // Gris Chaud
+  textDisabled: '#4A4240',
 
   // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  black: '#0D0D0D',            // Noir Abyssal
+  gray50: '#F5ECD7',
+  gray100: '#E8DDD0',
+  gray200: '#CFC4B8',
+  gray300: '#B0A49A',
+  gray400: '#9A8F88',          // Gris 2
+  gray500: '#6B6460',          // Gris Chaud
+  gray600: '#50403A',
+  gray700: '#382C28',
+  gray800: '#1E1E1E',          // Surface 2
+  gray900: '#0D0D0D',          // Noir Abyssal
 
   // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  success: '#2ECC71',          // Vert Actif
+  successLight: 'rgba(46,204,113,0.15)',
+  successDark: '#1A6B6B',      // Vert Menthe
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
+  error: '#C44B2B',            // Cuivre Rouille
+  errorLight: 'rgba(196,75,43,0.15)',
+  errorDark: '#922015',
 
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
+  warning: '#D4A84B',          // Or Marocain
+  warningLight: 'rgba(212,168,75,0.15)',
+  warningDark: '#B8893D',
 
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
+  info: '#1A6B6B',             // Vert Menthe
+  infoLight: 'rgba(26,107,107,0.15)',
+  infoDark: '#0D3838',
 
   // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
+  border: '#2A2A2A',           // Surface 3
+  borderLight: '#383838',
+  divider: '#2A2A2A',
 
   // Transparent
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
+  overlay: 'rgba(0, 0, 0, 0.75)',
   shadow: 'rgba(0, 0, 0, 0.25)',
 
   // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  gradientStart: '#D4A84B',
+  gradientEnd: '#F0C96A',
 };
 
 // ── Données de test ─────────────────────────────────────────
@@ -338,7 +339,7 @@ const DashboardSkeleton = () => (
 // ── STAT CARD ───────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const StatCard = ({ icon, label, value, suffix = '', color, bgColor, delay }) => (
-  <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver>
+  <Animatable.View animation="fadeInUp" delay={delay} duration={400} useNativeDriver style={{ flex: 1 }}>
     <View style={[styles.statCard, { borderLeftColor: color }]}>
       <View style={[styles.statIconWrap, { backgroundColor: bgColor }]}>
         <Feather name={icon} size={18} color={color} />
@@ -1600,7 +1601,7 @@ const styles = StyleSheet.create({
   // ── Container ──────────────────────────────────────────
   container: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
   },
 
   // ── Header ─────────────────────────────────────────────
@@ -1611,9 +1612,9 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: 16,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.surfaceLight,
+    borderBottomColor: COLORS.border,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -1712,19 +1713,21 @@ const styles = StyleSheet.create({
   // ── Stats ──────────────────────────────────────────────
   statsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
+    justifyContent: 'flex-start',
+    gap: 12,
     marginBottom: 8,
   },
   statCard: {
     flex: 1,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     padding: 25,
     borderLeftWidth: 3,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.12,
     shadowRadius: 6,
     elevation: 2,
   },
@@ -1776,16 +1779,16 @@ const styles = StyleSheet.create({
 
   // ── Next Booking Card ──────────────────────────────────
   nextBookingCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 20,
     padding: 18,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.14,
     shadowRadius: 12,
     elevation: 3,
     borderWidth: 1,
-    borderColor: COLORS.surfaceLight,
+    borderColor: 'rgba(212,168,75,0.2)',
   },
   nextBookingTop: {
     flexDirection: 'row',
@@ -1903,7 +1906,9 @@ const styles = StyleSheet.create({
   bookingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     borderRadius: 14,
     padding: 14,
     marginBottom: 8,
@@ -2030,7 +2035,9 @@ const styles = StyleSheet.create({
   notifRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     borderRadius: 14,
     padding: 14,
     marginBottom: 8,
@@ -2134,7 +2141,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     width: SCREEN_WIDTH * 0.82,
-    backgroundColor: COLORS.card,
+    backgroundColor: '#161616',
     paddingTop: Platform.OS === 'ios' ? 60 : 48,
     paddingBottom: Platform.OS === 'ios' ? 36 : 20,
     shadowColor: '#000',
@@ -2231,7 +2238,7 @@ const styles = StyleSheet.create({
     marginRight: 14,
   },
   drawerItemIconActive: {
-    backgroundColor: 'rgba(224,110,110,0.15)',
+    backgroundColor: 'rgba(212,168,75,0.15)',
   },
   drawerItemLabel: {
     flex: 1,
@@ -2410,7 +2417,7 @@ const modalStyles = StyleSheet.create({
   },
   serviceCardSelected: {
     borderColor: COLORS.primary,
-    backgroundColor: 'rgba(195, 156, 86, 0.08)',
+    backgroundColor: 'rgba(212,168,75,0.08)',
   },
   serviceCheck: {
     width: 24,
