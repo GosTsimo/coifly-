@@ -28,7 +28,7 @@ const COLORS = {
   secondary: '#F0C96A', secondaryLight: '#F5D990', secondaryDark: '#D4A84B',
   background: '#0B0B0F', surface: '#1E1E1E', surfaceLight: '#2A2A2A',
   surfaceElevated: '#383838', card: '#1E1E1E',
-  white: '#FFFFFF', cream: '#F5ECD7', text: '#F5ECD7',
+  white: '#FFFFFF', cream: '#F5ECD7', text: '#ffffff',
   textSecondary: '#9A8F88', textMuted: '#6B6460', textDisabled: '#4A4240',
   black: '#0D0D0D',
   success: '#2ECC71', successLight: 'rgba(46,204,113,0.15)', successDark: '#1A6B6B',

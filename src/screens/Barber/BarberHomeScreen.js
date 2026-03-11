@@ -48,7 +48,7 @@ const COLORS = {
   // Text Colors
   white: '#FFFFFF',
   cream: '#F5ECD7',            // Crème Sable
-  text: '#F5ECD7',             // Crème Sable
+  text: '#ffffff',             // Crème Sable
   textSecondary: '#9A8F88',    // Gris 2
   textMuted: '#6B6460',        // Gris Chaud
   textDisabled: '#4A4240',
@@ -131,10 +131,10 @@ const MOCK_NOTIFICATIONS = [
 ];
 
 const QUICK_ACTIONS = [
-  { id: 'planning', label: 'Voir\nplanning', icon: 'calendar', color: COLORS.primary, bgColor: COLORS.surfaceLight },
-  { id: 'services', label: 'Mes\nservices', icon: 'scissors', color: COLORS.info, bgColor: COLORS.infoLight },
   { id: 'hours', label: 'Mes\nhoraires', icon: 'clock', color: COLORS.warning, bgColor: COLORS.warningLight },
+  { id: 'services', label: 'Mes\nservices', icon: 'scissors', color: COLORS.info, bgColor: COLORS.infoLight },
   { id: 'clients', label: 'Mes\nclients', icon: 'users', color: COLORS.success, bgColor: COLORS.successLight },
+  { id: 'planning', label: 'Voir\nplanning', icon: 'calendar', color: COLORS.primary, bgColor: COLORS.surfaceLight },
 ];
 
 const MENU_ITEMS = [

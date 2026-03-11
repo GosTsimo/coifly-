@@ -20,7 +20,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
-import MapView, { Marker, PROVIDER_OPENSTREETMAP } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import {
   searchSalons,
@@ -633,7 +633,7 @@ const SalonSearchScreen = ({ navigation }) => {
         ) : (
           <MapView
             ref={mapRef}
-            provider={PROVIDER_OPENSTREETMAP}
+            provider={PROVIDER_GOOGLE}
             style={styles.mapReal}
             initialRegion={getInitialRegion()}
             scrollEnabled={true}

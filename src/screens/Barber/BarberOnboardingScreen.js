@@ -31,76 +31,53 @@ import {
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 // ═══════════════════════════════════════════════════════════════
-// ── PALETTE (cohérente avec le thème app) ───────────────────
+// ── PALETTE ─────────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // — Brand Core —
+  primary: '#D4A84B',        // Or Marocain
+  primaryLight: '#F0C96A',   // Or Clair
+  primaryDark: '#B8903A',    // Or Marocain profond
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // — Fonds & Surfaces —
+  background: '#000000',     // Surface 1 — Noir pur
+  surface: '#1E1E1E',        // Surface 2
+  surfaceLight: '#2A2A2A',   // Surface 3 (alias)
+  surfaceElevated: '#2A2A2A',// Surface 3
+  card: '#1E1E1E',           // Surface 2
 
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  // — Textes —
+  white: '#F5ECD7',          // Crème Sable
+  text: '#ffffff',           // Crème Sable — texte principal
+  textSecondary: '#9A8F88',  // Gris 2
+  textMuted: '#6B6460',      // Gris Chaud
+  textDisabled: '#4A4440',
 
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  // — Statuts —
+  success: '#2ECC71',        // Vert Actif
+  successLight: 'rgba(46, 204, 113, 0.12)',
+  error: '#C44B2B',          // Cuivre Rouille
+  errorLight: 'rgba(196, 75, 43, 0.12)',
+  warning: '#F0C96A',        // Or Clair
+  info: '#1A6B6B',           // Vert Menthe
 
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  // infoLight → teinte dorée (Or Marocain)
+  infoLight: 'rgba(212, 168, 75, 0.12)',
 
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  // — Accents —
+  teal: '#1A6B6B',           // Vert Menthe
+  copper: '#C44B2B',         // Cuivre Rouille
+  black: '#0D0D0D',          // Noir Abyssal
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
+  // — Bordures & Séparateurs —
+  border: '#2A2A2A',         // Surface 3
+  borderLight: '#333333',
+  divider: '#2A2A2A',
 
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
+  // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
-
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  overlay: 'rgba(13, 13, 13, 0.82)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -1213,13 +1190,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 50,
     paddingBottom: 12,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(212, 168, 75, 0.15)',
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1240,11 +1221,11 @@ const styles = StyleSheet.create({
 
   // ── Stepper ────────────────────────────────────────
   stepperContainer: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
     paddingHorizontal: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: 'rgba(212, 168, 75, 0.15)',
   },
   stepperRow: {
     flexDirection: 'row',
@@ -1259,9 +1240,9 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: COLORS.surfaceLight,
-    borderWidth: 2,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceElevated,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1270,12 +1251,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   stepCircleCurrent: {
-    borderColor: COLORS.primaryDark,
+    borderColor: COLORS.primaryLight,
     shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.6,
+    shadowRadius: 8,
+    elevation: 6,
   },
   stepLabel: {
     fontSize: 10,
@@ -1336,7 +1317,9 @@ const styles = StyleSheet.create({
     width: 130,
     height: 130,
     borderRadius: 65,
-    backgroundColor: COLORS.infoLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(212, 168, 75, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1347,11 +1330,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: COLORS.primaryDark,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    elevation: 10,
   },
   introTitle: {
     fontSize: 28,
@@ -1376,22 +1359,19 @@ const styles = StyleSheet.create({
   introFeatureRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 16,
     gap: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
   },
   introFeatureIcon: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: COLORS.infoLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1413,11 +1393,13 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     borderRadius: 16,
     gap: 10,
-    shadowColor: COLORS.primaryDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 6,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    elevation: 8,
   },
   introButtonText: {
     fontSize: 17,
@@ -1439,7 +1421,9 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: COLORS.infoLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(212, 168, 75, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
@@ -1463,10 +1447,10 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
     height: 48,
     paddingHorizontal: 14,
     marginBottom: 16,
@@ -1482,22 +1466,23 @@ const styles = StyleSheet.create({
   salonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     gap: 14,
   },
   salonCardSelected: {
     borderColor: COLORS.primary,
-    backgroundColor: COLORS.infoLight,
+    borderWidth: 1.5,
+    backgroundColor: 'rgba(212, 168, 75, 0.08)',
   },
   salonIconWrap: {
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: COLORS.infoLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1514,7 +1499,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   salonNameSelected: {
-    color: COLORS.primaryDark,
+    color: COLORS.primaryLight,
   },
   salonMeta: {
     flexDirection: 'row',
@@ -1558,18 +1543,18 @@ const styles = StyleSheet.create({
   skeletonCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 14,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     gap: 14,
   },
   skeletonIcon: {
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: COLORS.surfaceElevated,
   },
   skeletonBody: {
     flex: 1,
@@ -1578,7 +1563,7 @@ const styles = StyleSheet.create({
   skeletonLine: {
     height: 14,
     borderRadius: 4,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: COLORS.surfaceElevated,
   },
 
   // ── Empty state ────────────────────────────────────
@@ -1649,10 +1634,10 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
     height: 52,
     paddingHorizontal: 14,
     marginBottom: 16,
@@ -1685,12 +1670,12 @@ const styles = StyleSheet.create({
   photoUpload: {
     height: 80,
     borderRadius: 14,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: COLORS.border,
+    borderColor: 'rgba(212, 168, 75, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.05)',
     flexDirection: 'row',
     gap: 10,
   },
@@ -1702,12 +1687,14 @@ const styles = StyleSheet.create({
 
   // ── Schedule ───────────────────────────────────────
   scheduleCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: '#000',
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 2,
   },
@@ -1760,13 +1747,13 @@ const styles = StyleSheet.create({
   timeButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: COLORS.surfaceElevated,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
     gap: 4,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
   },
   timeButtonText: {
     fontSize: 13,
@@ -1778,23 +1765,23 @@ const styles = StyleSheet.create({
     top: 36,
     right: 0,
     width: 90,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 10,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.3,
     shadowRadius: 10,
-    elevation: 6,
+    elevation: 8,
     zIndex: 100,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
   },
   timeOption: {
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
   timeOptionActive: {
-    backgroundColor: COLORS.infoLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.15)',
   },
   timeOptionText: {
     fontSize: 13,
@@ -1807,15 +1794,17 @@ const styles = StyleSheet.create({
 
   // ── Review ─────────────────────────────────────────
   reviewCard: {
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    shadowColor: COLORS.shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 1,
     shadowRadius: 8,
-    elevation: 2,
+    elevation: 3,
   },
   reviewCardHeader: {
     flexDirection: 'row',
@@ -1824,7 +1813,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: 'rgba(212, 168, 75, 0.2)',
   },
   reviewCardTitle: {
     fontSize: 15,
@@ -1840,7 +1829,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 10,
-    backgroundColor: COLORS.infoLight,
+    backgroundColor: 'rgba(212, 168, 75, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -1882,9 +1871,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 14,
     paddingBottom: 30,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
     borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    borderTopColor: 'rgba(212, 168, 75, 0.15)',
     gap: 10,
   },
   backBtn: {
@@ -1893,9 +1882,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.borderLight,
     gap: 6,
   },
   backBtnText: {
@@ -1912,11 +1901,13 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 14,
     gap: 8,
-    shadowColor: COLORS.primaryDark,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 6,
   },
   continueBtnDisabled: {
     opacity: 0.5,
@@ -1933,7 +1924,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 40,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.background,
   },
   successCircle: {
     width: 100,
@@ -1972,11 +1963,13 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 16,
     gap: 10,
-    shadowColor: COLORS.primaryDark,
+    borderWidth: 1,
+    borderColor: COLORS.primaryLight,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 6,
   },
   successButtonText: {
     fontSize: 16,

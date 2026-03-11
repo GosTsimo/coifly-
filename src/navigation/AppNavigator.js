@@ -37,6 +37,7 @@ import BarberOnboardingScreen from '../screens/Barber/BarberOnboardingScreen';
 import BarberPlanningScreen from '../screens/Barber/BarberPlanningScreen';
 import BarberServicesScreen from '../screens/Barber/BarberServicesScreen';
 import BarberHoursScreen from '../screens/Barber/BarberHoursScreen';
+import BarberClientsScreen from '../screens/Barber/BarberClientsScreen';
 import BarberSupportScreen from '../screens/Barber/BarberSupport';
 
 const Stack = createStackNavigator();
@@ -200,6 +201,11 @@ const AppStack = () => {
       <Stack.Screen
         name="BarberHours"
         component={BarberHoursScreen}
+        options={{ gestureEnabled: true }}
+      />
+      <Stack.Screen
+        name="BarberClients"
+        component={BarberClientsScreen}
         options={{ gestureEnabled: true }}
       />
       <Stack.Screen

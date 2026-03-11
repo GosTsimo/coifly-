@@ -41,7 +41,7 @@ const COLORS = {
   // Text Colors
   white: '#FFFFFF',
   cream: '#F5ECD7',            // Crème Sable
-  text: '#F5ECD7',             // Crème Sable
+  text: '#fffffe',             // Crème Sable
   textSecondary: '#9A8F88',    // Gris 2
   textMuted: '#6B6460',        // Gris Chaud
   textDisabled: '#4A4240',

@@ -21,7 +21,7 @@ import {
 import { MaterialIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
-import MapView, { Marker, PROVIDER_OPENSTREETMAP } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { pickImage, takePhoto, imageToFormData } from '../../services/imageUploadService';
 import { useAuthStore } from '../../store/authStore';
@@ -34,6 +34,40 @@ import {
 } from '../../services/salonOnboardingService';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// ═══════════════════════════════════════════════════════════════
+// ── MAP ERROR BOUNDARY ──────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+class MapErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('🗺️ [MapErrorBoundary] CRASH CARTE:', error);
+    console.error('🗺️ [MapErrorBoundary] Stack:', info.componentStack);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <View style={{ height: 220, backgroundColor: '#1C1C1E', borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <Feather name="alert-triangle" size={32} color="#EF4444" />
+          <Text style={{ color: '#EF4444', fontWeight: 'bold', marginTop: 8 }}>Erreur carte Google Maps</Text>
+          <Text style={{ color: '#94A3B8', fontSize: 12, textAlign: 'center', marginTop: 4 }}>
+            {__DEV__ ? String(this.state.error) : 'Vérifiez votre connexion et la clé API Google Maps.'}
+          </Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════
 // ── MOROCCO CITIES (fallback) ───────────────────────────────
@@ -388,6 +422,7 @@ const DurationPicker = ({ value, onSelect, enabled = true, onOpenChange }) => {
 // ═══════════════════════════════════════════════════════════════
 const InteractiveMap = ({ latitude, longitude, onLocationChange, onUseMyPosition }) => {
   const [loading, setLoading] = useState(false);
+  const [mapError, setMapError] = useState(null);
   const [region, setRegion] = useState({
     latitude: latitude || 33.5731,
     longitude: longitude || -7.5898,
@@ -401,13 +436,18 @@ const InteractiveMap = ({ latitude, longitude, onLocationChange, onUseMyPosition
 
   // Initialiser la position utilisateur au chargement
   useEffect(() => {
+    console.log('🗺️ [InteractiveMap] Montage du composant');
+    console.log('🗺️ [InteractiveMap] PROVIDER_GOOGLE:', PROVIDER_GOOGLE);
+    console.log('🗺️ [InteractiveMap] MapView:', !!MapView);
     requestUserLocation();
   }, []);
 
   const requestUserLocation = async () => {
     try {
       setLoading(true);
+      console.log('📍 [InteractiveMap] Demande de permission localisation...');
       const { status } = await Location.requestForegroundPermissionsAsync();
+      console.log('📍 [InteractiveMap] Statut permission:', status);
       if (status !== 'granted') {
         // Fallback à Rabat en cas de permission refusée
         const rabatRegion = {
@@ -445,7 +485,8 @@ const InteractiveMap = ({ latitude, longitude, onLocationChange, onUseMyPosition
       }
       setLoading(false);
     } catch (error) {
-      console.error('Erreur localisation:', error);
+      console.error('❌ [InteractiveMap] Erreur localisation:', error?.message || error);
+      console.error('❌ [InteractiveMap] Error stack:', error?.stack);
       // Fallback à Rabat en cas d'erreur
       const rabatRegion = {
         latitude: 34.0209,
@@ -488,13 +529,26 @@ const InteractiveMap = ({ latitude, longitude, onLocationChange, onUseMyPosition
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={{ marginTop: 8, color: COLORS.textMuted }}>Récupération de votre position...</Text>
         </View>
+      ) : mapError ? (
+        <View style={[styles.mapReal, { alignItems: 'center', justifyContent: 'center', padding: 16 }]}>
+          <Feather name="alert-triangle" size={32} color={COLORS.error} />
+          <Text style={{ color: COLORS.error, fontWeight: 'bold', marginTop: 8 }}>Erreur Google Maps</Text>
+          {__DEV__ && (
+            <Text style={{ color: COLORS.textMuted, fontSize: 11, textAlign: 'center', marginTop: 4 }}>{mapError}</Text>
+          )}
+        </View>
       ) : (
         <MapView
           ref={mapRef}
-          provider={PROVIDER_OPENSTREETMAP}
+          provider={PROVIDER_GOOGLE}
           style={styles.mapReal}
           region={region}
           onPress={handleMapPress}
+          onMapReady={() => console.log('🗺️ [InteractiveMap] Carte prête !')}
+          onError={(e) => {
+            console.error('❌ [InteractiveMap] Erreur MapView:', e?.nativeEvent);
+            setMapError(e?.nativeEvent?.message || 'Erreur carte inconnue');
+          }}
         >
           <Marker
             coordinate={{ latitude: pinLatitude, longitude: pinLongitude }}
@@ -502,25 +556,14 @@ const InteractiveMap = ({ latitude, longitude, onLocationChange, onUseMyPosition
             onDragEnd={handleMarkerDragEnd}
           >
             <View style={styles.customMarker}>
-              {/* Outer pulse ring */}
-              <Animatable.View 
-                style={styles.markerPulse}
-                animation="pulse"
-                iterationCount="infinite"
-                duration={2000}
-              />
-              {/* Inner pulse ring */}
-              <Animatable.View 
-                style={styles.markerPulseInner}
-                animation="pulse"
-                iterationCount="infinite"
-                duration={2000}
-                delay={300}
-              />
-              {/* Main marker icon */}
-              <View style={styles.markerIcon}>
-                <MaterialIcons name="location-on" size={24} color={COLORS.white} />
+              {/* Cercle principal */}
+              <View style={styles.markerPin}>
+                <Feather name="map-pin" size={20} color={COLORS.primary} />
               </View>
+              {/* Pointe */}
+              <View style={styles.markerTail} />
+              {/* Ombre au sol */}
+              <View style={styles.markerShadow} />
             </View>
           </Marker>
         </MapView>
@@ -1338,12 +1381,14 @@ const SalonOnboardingScreen = ({ navigation }) => {
                 </Text>
               </View>
 
-              <InteractiveMap
-                latitude={latitude}
-                longitude={longitude}
-                onLocationChange={handleLocationChange}
-                onUseMyPosition={handleUseMyPosition}
-              />
+              <MapErrorBoundary>
+                <InteractiveMap
+                  latitude={latitude}
+                  longitude={longitude}
+                  onLocationChange={handleLocationChange}
+                  onUseMyPosition={handleUseMyPosition}
+                />
+              </MapErrorBoundary>
 
               <Animatable.View animation="fadeInUp" delay={100} duration={400} useNativeDriver>
                 <View style={styles.inputGroup}>
@@ -2247,39 +2292,39 @@ const styles = StyleSheet.create({
   },
   customMarker: {
     alignItems: 'center',
-    justifyContent: 'center',
-    width: 60,
-    height: 60,
   },
-  markerPulse: {
-    position: 'absolute',
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: COLORS.primary,
-    opacity: 0,
-  },
-  markerPulseInner: {
-    position: 'absolute',
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: COLORS.primary,
-    opacity: 0.5,
-  },
-  markerIcon: {
+  markerPin: {
     width: 40,
     height: 40,
     borderRadius: 20,
     backgroundColor: 'transparent',
+    borderWidth: 2.5,
+    borderColor: COLORS.transparent,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.5,
-    shadowRadius: 10,
+    shadowRadius: 4,
     elevation: 6,
-    zIndex: 2,
+  },
+  markerTail: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderTopWidth: 10,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: COLORS.primary,
+    marginTop: -1,
+  },
+  markerShadow: {
+    width: 10,
+    height: 4,
+    borderRadius: 9999,
+    backgroundColor: 'rgba(0, 0, 0, 0.18)',
+    marginTop: 3,
   },
   mapControls: {
     position: 'absolute',
