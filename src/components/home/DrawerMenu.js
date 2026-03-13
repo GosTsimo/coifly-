@@ -26,8 +26,8 @@ const COLORS = {
   card: '#1E1E1E',           // Surface 2
 
   // — Textes —
-  white: '#F5ECD7',          // Crème Sable
-  text: '#F5ECD7',           // Crème Sable — texte principal
+  white: '#ffffff',          // Crème Sable
+  text: '#ffffff',           // Crème Sable — texte principal
   textSecondary: '#9A8F88',  // Gris 2
   textMuted: '#6B6460',      // Gris Chaud
   textDisabled: '#4A4440',
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   },
   userEmail: {
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: COLORS.text,
     marginBottom: 12,
   },
   roleBadge: {
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   roleSwitchTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.textMuted,
+    color: COLORS.text,
     textTransform: 'uppercase',
     letterSpacing: 1.5,
     marginBottom: 12,
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   roleSwitchBtnSubtext: {
     fontSize: 11,
     fontWeight: '400',
-    color: COLORS.textMuted,
+    color: COLORS.text,
     marginTop: 2,
   },
   roleSwitchBtnTextSecondary: {
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   roleSwitchBtnSubtextSecondary: {
     fontSize: 11,
     fontWeight: '400',
-    color: COLORS.textMuted,
+    color: COLORS.text,
     marginTop: 2,
   },
 
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
   },
   menuLabel: {
     fontSize: 15,
-    color: COLORS.textSecondary,
+    color: COLORS.text,
     fontWeight: '500',
     flex: 1,
     marginLeft: 14,
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
   },
   footerVersion: {
     fontSize: 10,
-    color: 'rgba(245, 236, 215, 0.2)',
+    color: COLORS.text,
     marginTop: 4,
   },
 });

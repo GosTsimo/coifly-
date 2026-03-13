@@ -2227,7 +2227,7 @@ const styles = StyleSheet.create({
   },
   drawerSalonName: {
     fontSize: 13,
-    color: COLORS.textMuted,
+    color: COLORS.text,
     marginTop: 2,
   },
   drawerStatusRow: {
@@ -2243,7 +2243,7 @@ const styles = StyleSheet.create({
   },
   drawerStatusText: {
     fontSize: 13,
-    color: COLORS.textMuted,
+    color: COLORS.text,
     fontWeight: '500',
   },
   drawerDivider: {
@@ -2262,6 +2262,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     marginHorizontal: 12,
     borderRadius: 12,
+    color: COLORS.text,
   },
   drawerItemActive: {
     backgroundColor: COLORS.surfaceLight,
@@ -2282,10 +2283,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.textMuted,
+    color: COLORS.text,
   },
   drawerItemLabelActive: {
-    color: COLORS.primary,
+    color: COLORS.text,
     fontWeight: '600',
   },
   drawerLogout: {
@@ -2333,7 +2334,7 @@ const styles = StyleSheet.create({
   clientSpaceLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.teal,
+    color: COLORS.text,
   },
   clientSpaceSubLabel: {
     fontSize: 11,
@@ -2342,7 +2343,7 @@ const styles = StyleSheet.create({
   },
   drawerVersion: {
     fontSize: 11,
-    color: COLORS.border,
+    color: COLORS.text,
     textAlign: 'center',
     marginTop: 8,
     paddingBottom: 4,

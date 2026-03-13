@@ -22,7 +22,7 @@ const COLORS = {
 
   // Text Colors
   white: '#FFFFFF',
-  text: '#F1F5F9',
+  text: '#ffffff',
   textSecondary: '#94A3B8',
   textMuted: '#64748B',
   textDisabled: '#475569',

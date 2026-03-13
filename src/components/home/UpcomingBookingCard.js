@@ -13,7 +13,7 @@ const COLORS = {
   surfaceElevated: '#3C3C3E',
   card: '#1E293B',
   white: '#FFFFFF',
-  text: '#F1F5F9',
+  text: '#ffffff',
   textSecondary: '#94A3B8',
   textMuted: '#64748B',
   success: '#10B981',

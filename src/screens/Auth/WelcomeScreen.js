@@ -122,7 +122,7 @@ const WelcomeScreen = ({ navigation }) => {
           {/* Logo */}
           <View style={styles.logoContainer}>
             <Image
-              source={require('../../../assets/notification-icon.png')}
+              source={require('../../../assets/splash-icon.png')}
               style={styles.logo}
               resizeMode="contain"
             />

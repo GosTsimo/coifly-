@@ -24,6 +24,7 @@ import * as Animatable from 'react-native-animatable';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { pickImage, takePhoto, imageToFormData } from '../../services/imageUploadService';
+import * as salonDetailsService from '../../services/salonDetailsService';
 import { useAuthStore } from '../../store/authStore';
 import {
   createSalon,
@@ -169,12 +170,12 @@ const STEPS = [
 ];
 
 const DEFAULT_SERVICES = [
-  { id: 1, name: 'Coupe', icon: 'scissors', price: 80, duration: 30, selected: false },
-  { id: 2, name: 'Brushing', icon: 'wind', price: 100, duration: 45, selected: false },
-  { id: 3, name: 'Coloration', icon: 'droplet', price: 200, duration: 90, selected: false },
-  { id: 4, name: 'Manucure', icon: 'heart', price: 80, duration: 40, selected: false },
-  { id: 5, name: 'Soin visage', icon: 'smile', price: 150, duration: 60, selected: false },
-  { id: 6, name: 'Épilation', icon: 'zap', price: 100, duration: 30, selected: false },
+  { id: 1, name: 'Coupe homme', icon: 'scissors', price: 80, duration: 30, selected: false },
+  { id: 2, name: 'Barbe', icon: 'user', price: 50, duration: 15, selected: false },
+  { id: 3, name: 'Coupe + barbe', icon: 'star', price: 120, duration: 45, selected: false },
+  { id: 4, name: 'Dégradé', icon: 'trending-up', price: 90, duration: 45, selected: false },
+  { id: 5, name: 'Rasage complet', icon: 'droplet', price: 70, duration: 30, selected: false },
+  { id: 6, name: 'Soin visage homme', icon: 'smile', price: 140, duration: 45, selected: false },
 ];
 
 const DAYS = [
@@ -1076,7 +1077,6 @@ const SalonOnboardingScreen = ({ navigation }) => {
         address,
         latitude,
         longitude,
-        photo: salonPhoto ? imageToFormData(salonPhoto) : null,
       };
       console.log('📤 [Onboarding] Données salon à envoyer:', {
         ...salonData,
@@ -1099,8 +1099,25 @@ const SalonOnboardingScreen = ({ navigation }) => {
       const salonId = salonRes.data.id;
       console.log('✅ [Onboarding] Salon créé avec ID:', salonId);
 
-      // 2️⃣ Assigner le rôle Salon Owner
-      console.log('👑 [Onboarding] Étape 2: Assignation du rôle Salon Owner...');
+      // 2️⃣ Uploader la photo du salon via le même service que SalonDetailsScreen
+      if (salonPhoto) {
+        console.log('📸 [Onboarding] Étape 2: Upload de la photo du salon...');
+
+        const photoFile = imageToFormData(salonPhoto);
+        console.log('🖼️ [Onboarding] photoFile construit :',
+          photoFile ? `{ uri: ...${photoFile.uri?.slice(-40)}, name: ${photoFile.name}, type: ${photoFile.type} }` : '❌ NULL'
+        );
+
+        if (!photoFile) {
+          throw new Error('imageToFormData a retourné null — URI manquant dans la photo du salon');
+        }
+
+        await salonDetailsService.uploadSalonPhoto(salonId, photoFile, 'Photo 1', 1);
+        console.log('✅ [Onboarding] Photo du salon uploadée');
+      }
+
+      // 3️⃣ Assigner le rôle Salon Owner
+      console.log('👑 [Onboarding] Étape 3: Assignation du rôle Salon Owner...');
       console.log('📤 [Onboarding] Assignation pour userId:', user.id);
       
       const roleRes = await assignSalonOwnerRole(user.id);
@@ -1119,8 +1136,8 @@ const SalonOnboardingScreen = ({ navigation }) => {
         console.log('✅ [Onboarding] Rôle Salon Owner assigné');
       }
 
-      // 3️⃣ Ajouter les services
-      console.log('✂️ [Onboarding] Étape 3: Ajout des services...');
+      // 4️⃣ Ajouter les services
+      console.log('✂️ [Onboarding] Étape 4: Ajout des services...');
       console.log('📤 [Onboarding] Services sélectionnés:', selectedServices.map(s => ({
         id: s.id,
         name: s.name,
@@ -1144,8 +1161,8 @@ const SalonOnboardingScreen = ({ navigation }) => {
       }
       console.log('✅ [Onboarding] Services ajoutés, nombre:', servicesRes.data?.length);
 
-      // 4️⃣ Définir les horaires
-      console.log('🕐 [Onboarding] Étape 4: Définition des horaires...');
+      // 5️⃣ Définir les horaires
+      console.log('🕐 [Onboarding] Étape 5: Définition des horaires...');
       console.log('📤 [Onboarding] Horaires à envoyer:', Object.entries(schedule).map(([day, times]) => ({
         day,
         open: times.open,

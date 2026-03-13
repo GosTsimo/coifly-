@@ -4,62 +4,69 @@
 
 export const mockUser = {
   id: 1,
-  name: 'Amina Bennani',
-  email: 'amina.bennani@example.com',
-  phone: '+212 6 12 34 56 78',
-  photo_url: 'https://i.pravatar.cc/150?img=5',
+  name: 'Yassine Alami',
+  email: 'yassine.alami@example.com',
+  phone: '+212 6 61 23 45 78',
+  photo_url: 'https://i.pravatar.cc/150?img=11',
+};
+
+export const mockUpcomingBooking = {
+  id: 101,
+  salon_name: 'Barber Luxe Casablanca',
+  service_name: 'Coupe + Barbe',
+  barber_name: 'Ahmed',
+  date: '2026-03-15',
+  time: '14:00',
+  price: 120,
+  status: 'confirmed',
 };
 
 export const mockSalons = [
   {
     id: 1,
-    name: 'Salon Élégance',
-    address: 'Avenue Hassan II, Beni Mellal',
-    image: 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800',
-    rating: 4.8,
-    reviews_count: 156,
-    distance: '1.2 km',
+    name: 'Barber Luxe',
+    address: 'Avenue Hassan II, Casablanca',
+    image: 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800',
+    rating: 4.9,
+    reviews_count: 214,
+    distance: '0.8 km',
     is_open: true,
     is_favorite: false,
   },
   {
     id: 2,
-    name: 'Beauty Palace',
-    address: 'Quartier Administratif',
-    image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800',
-    rating: 4.6,
-    reviews_count: 89,
-    distance: '2.5 km',
+    name: 'Fade & Blade',
+    address: 'Quartier Gauthier, Casablanca',
+    image: 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800',
+    rating: 4.7,
+    reviews_count: 98,
+    distance: '1.4 km',
     is_open: true,
     is_favorite: true,
   },
   {
     id: 3,
-    name: 'Style & Co',
-    address: 'Centre Ville',
-    image: 'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=800',
-    rating: 4.9,
-    reviews_count: 203,
-    distance: '0.8 km',
-    is_open: false,
+    name: 'The Barber Shop',
+    address: 'Centre Ville, Rabat',
+    image: 'https://images.unsplash.com/photo-1585747860019-8587e47c1cdf?w=800',
+    rating: 4.8,
+    reviews_count: 176,
+    distance: '2.1 km',
+    is_open: true,
     is_favorite: false,
   },
   {
     id: 4,
-    name: 'Glamour Studio',
-    address: 'Hay Massira',
-    image: 'https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=800',
-    rating: 4.7,
-    reviews_count: 134,
-    distance: '3.1 km',
-    is_open: true,
+    name: 'Classic Cut',
+    address: 'Hay Riad, Rabat',
+    image: 'https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?w=800',
+    rating: 4.6,
+    reviews_count: 143,
+    distance: '3.3 km',
+    is_open: false,
     is_favorite: true,
   },
 ];
-
-
-
-
 
 export const mockFavorites = [mockSalons[1], mockSalons[3]];
 
@@ -68,29 +75,29 @@ export const mockFavorites = [mockSalons[1], mockSalons[3]];
  */
 export const mockSalonDetail = {
   id: 1,
-  name: 'Salon Beauty Luxe',
-  rating: 4.8,
-  reviews_count: 124,
-  distance: '1.2 km',
-  address: '12 Rue Hassan II, Casablanca',
+  name: 'Barber Luxe Casablanca',
+  rating: 4.9,
+  reviews_count: 214,
+  distance: '0.8 km',
+  address: '12 Avenue Hassan II, Casablanca',
   phone: '+212 5 22 33 44 55',
   is_open: true,
-  open_today: '09:00 - 19:00',
+  open_today: '09:00 - 20:00',
   is_favorite: false,
   images: [
-    'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800',
-    'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800',
-    'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=800',
-    'https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=800',
+    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800',
     'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800',
+    'https://images.unsplash.com/photo-1585747860019-8587e47c1cdf?w=800',
+    'https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?w=800',
+    'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=800',
   ],
   gallery: [
-    'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=400',
-    'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=400',
-    'https://images.unsplash.com/photo-1562322140-8baeececf3df?w=400',
-    'https://images.unsplash.com/photo-1633681926022-84c23e8cb2d6?w=400',
+    'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=400',
     'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=400',
-    'https://images.unsplash.com/photo-1600948836101-f9ffda59d250?w=400',
+    'https://images.unsplash.com/photo-1585747860019-8587e47c1cdf?w=400',
+    'https://images.unsplash.com/photo-1622287162716-f311baa1a2b8?w=400',
+    'https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=400',
+    'https://images.unsplash.com/photo-1596728325488-58c87691e9af?w=400',
   ],
   schedule: [
     { day: 'Lundi', hours: '9h - 19h' },
@@ -106,23 +113,23 @@ export const mockSalonDetail = {
 };
 
 export const mockServices = [
-  { id: 1, name: 'Coupe femme', price: 120, duration: 45, icon: 'content-cut' },
-  { id: 2, name: 'Brushing', price: 100, duration: 40, icon: 'hair-dryer' },
-  { id: 3, name: 'Coloration', price: 300, duration: 90, icon: 'palette' },
-  { id: 4, name: 'Manucure', price: 80, duration: 30, icon: 'hand-back-right' },
-  { id: 5, name: 'Massage visage', price: 150, duration: 60, icon: 'face-woman' },
+  { id: 1, name: 'Coupe homme', price: 80, duration: 30, icon: 'content-cut' },
+  { id: 2, name: 'Barbe', price: 50, duration: 20, icon: 'face-man' },
+  { id: 3, name: 'Coupe + Barbe', price: 120, duration: 45, icon: 'content-cut' },
+  { id: 4, name: 'Dégradé', price: 90, duration: 35, icon: 'content-cut' },
+  { id: 5, name: 'Rasage complet', price: 70, duration: 25, icon: 'face-man-shimmer' },
 ];
 
 export const mockBarbers = [
-  { id: 1, name: 'Sara', specialty: 'Coloration', rating: 4.9, photo: 'https://i.pravatar.cc/150?img=1' },
-  { id: 2, name: 'Nadia', specialty: 'Brushing', rating: 4.7, photo: 'https://i.pravatar.cc/150?img=9' },
-  { id: 3, name: 'Lina', specialty: 'Manucure', rating: 4.8, photo: 'https://i.pravatar.cc/150?img=16' },
+  { id: 1, name: 'Ahmed', specialty: 'Dégradé', rating: 4.9, photo: 'https://i.pravatar.cc/150?img=12' },
+  { id: 2, name: 'Khalid', specialty: 'Barbe', rating: 4.7, photo: 'https://i.pravatar.cc/150?img=57' },
+  { id: 3, name: 'Youssef', specialty: 'Coupe + Barbe', rating: 4.8, photo: 'https://i.pravatar.cc/150?img=33' },
 ];
 
 export const mockReviews = [
-  { id: 1, user: 'Imane', rating: 5, comment: 'Très professionnel, je recommande vivement !', date: '2026-01-20' },
-  { id: 2, user: 'Salma', rating: 4, comment: 'Salon propre et service rapide.', date: '2026-01-15' },
-  { id: 3, user: 'Fatima', rating: 5, comment: 'Super accueil, ambiance très agréable.', date: '2026-01-10' },
+  { id: 1, user: 'Hamza', rating: 5, comment: 'Dégradé parfait, je reviens chaque semaine !', date: '2026-01-20' },
+  { id: 2, user: 'Karim', rating: 4, comment: 'Barber propre et rapide, bonne ambiance.', date: '2026-01-15' },
+  { id: 3, user: 'Mehdi', rating: 5, comment: 'Le meilleur barber de la ville, je recommande.', date: '2026-01-10' },
 ];
 
 /**
