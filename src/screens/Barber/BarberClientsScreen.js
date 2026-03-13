@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,16 @@ import {
   StatusBar,
   Dimensions,
   Animated,
+  ActivityIndicator,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
+import { useAuthStore } from '../../store/authStore';
+import {
+  getBarberClients,
+  getBarberClientStats,
+} from '../../services/barberClientsService';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -51,111 +57,7 @@ const COLORS = {
   shadow: 'rgba(0, 0, 0, 0.25)',
 };
 
-// ═══════════════════════════════════════════════════════════════
-// ── MOCK DATA ───────────────────────────────────────────────
-// ═══════════════════════════════════════════════════════════════
-const MOCK_CLIENTS = [
-  {
-    id: 'c1',
-    name: 'Yassine Ouali',
-    phone: '0661234567',
-    lastVisit: '08 Mars 2026',
-    totalVisits: 12,
-    totalSpent: 1440,
-    lastService: 'Dégradé',
-    status: 'regular',
-  },
-  {
-    id: 'c2',
-    name: 'Karim Benali',
-    phone: '0672345678',
-    lastVisit: '05 Mars 2026',
-    totalVisits: 7,
-    totalSpent: 640,
-    lastService: 'Barbe',
-    status: 'regular',
-  },
-  {
-    id: 'c3',
-    name: 'Hamza Tahiri',
-    phone: '0683456789',
-    lastVisit: '01 Mars 2026',
-    totalVisits: 3,
-    totalSpent: 280,
-    lastService: 'Coupe classique',
-    status: 'new',
-  },
-  {
-    id: 'c4',
-    name: 'Mehdi Rachidi',
-    phone: '0694567890',
-    lastVisit: '25 Fév 2026',
-    totalVisits: 21,
-    totalSpent: 2730,
-    lastService: 'Fade + Barbe',
-    status: 'vip',
-  },
-  {
-    id: 'c5',
-    name: 'Omar Kettani',
-    phone: '0615678901',
-    lastVisit: '20 Fév 2026',
-    totalVisits: 5,
-    totalSpent: 550,
-    lastService: 'Coloration',
-    status: 'regular',
-  },
-  {
-    id: 'c6',
-    name: 'Amine Berrada',
-    phone: '0626789012',
-    lastVisit: '15 Fév 2026',
-    totalVisits: 1,
-    totalSpent: 120,
-    lastService: 'Coupe',
-    status: 'new',
-  },
-  {
-    id: 'c7',
-    name: 'Soufiane Alami',
-    phone: '0637890123',
-    lastVisit: '10 Fév 2026',
-    totalVisits: 18,
-    totalSpent: 2100,
-    lastService: 'Dégradé',
-    status: 'vip',
-  },
-  {
-    id: 'c8',
-    name: 'Tariq Sebti',
-    phone: '0648901234',
-    lastVisit: '05 Fév 2026',
-    totalVisits: 4,
-    totalSpent: 360,
-    lastService: 'Barbe',
-    status: 'regular',
-  },
-  {
-    id: 'c9',
-    name: 'Walid Mansouri',
-    phone: '—',
-    lastVisit: '11 Mars 2026',
-    totalVisits: 1,
-    totalSpent: 100,
-    lastService: 'Coupe',
-    status: 'walk_in',
-  },
-  {
-    id: 'c10',
-    name: 'Client Sans RDV',
-    phone: '—',
-    lastVisit: '10 Mars 2026',
-    totalVisits: 2,
-    totalSpent: 200,
-    lastService: 'Barbe',
-    status: 'walk_in',
-  },
-];
+// (mock data removed — données chargées via barberClientsService)
 
 // ═══════════════════════════════════════════════════════════════
 // ── HELPERS ─────────────────────────────────────────────────
@@ -286,15 +188,62 @@ const FilterChip = ({ filter, isActive, onPress }) => (
 // ── MAIN SCREEN ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 export default function BarberClientsScreen({ navigation }) {
+  const { user } = useAuthStore();
+  const barberId = user?.id;
+
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
+  const [clients, setClients] = useState([]);
+  const [stats, setStats] = useState({ total: 0, vip: 0, new: 0, walk_in: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const totalClients = MOCK_CLIENTS.length;
-  const vipClients = MOCK_CLIENTS.filter((c) => c.status === 'vip').length;
-  const newClients = MOCK_CLIENTS.filter((c) => c.status === 'new').length;
-  const walkInClients = MOCK_CLIENTS.filter((c) => c.status === 'walk_in').length;
+  // ── Chargement des stats globales ─────────────────────────
+  const loadStats = useCallback(async () => {
+    if (!barberId) return;
+    const res = await getBarberClientStats(barberId);
+    if (res.success && res.data) {
+      setStats({
+        total:   res.data.total   ?? 0,
+        vip:     res.data.vip     ?? 0,
+        new:     res.data.new     ?? 0,
+        walk_in: res.data.walk_in ?? 0,
+      });
+    }
+  }, [barberId]);
 
-  const filtered = MOCK_CLIENTS.filter((c) => {
+  // ── Chargement de la liste ─────────────────────────────────
+  const loadClients = useCallback(async (filter = activeFilter, searchText = search) => {
+    if (!barberId) return;
+    setLoading(true);
+    setError(null);
+    const res = await getBarberClients(barberId, { status: filter, search: searchText });
+    if (res.success && res.data) {
+      const raw = res.data.clients || res.data || [];
+      // Normalise les noms de champs snake_case → camelCase
+      setClients(raw.map((c) => ({
+        id:           c.id,
+        name:         c.name,
+        phone:        c.phone || '—',
+        lastVisit:    c.last_visit   ?? c.lastVisit   ?? '—',
+        totalVisits:  c.total_visits ?? c.totalVisits ?? 0,
+        totalSpent:   c.total_spent  ?? c.totalSpent  ?? 0,
+        lastService:  c.last_service ?? c.lastService ?? '—',
+        status:       c.status       ?? 'regular',
+      })));
+    } else {
+      setError(res.error || 'Impossible de charger les clients.');
+    }
+    setLoading(false);
+  }, [barberId]);
+
+  useEffect(() => {
+    loadStats();
+    loadClients('all', '');
+  }, [loadStats, loadClients]);
+
+  // ── Filtrage local sur la liste déjà chargée ───────────────
+  const filtered = clients.filter((c) => {
     const matchSearch =
       search.trim() === '' ||
       c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -302,6 +251,11 @@ export default function BarberClientsScreen({ navigation }) {
     const matchFilter = activeFilter === 'all' || c.status === activeFilter;
     return matchSearch && matchFilter;
   });
+
+  const handleFilterChange = (key) => {
+    setActiveFilter(key);
+    loadClients(key, search);
+  };
 
   const handleClientPress = useCallback((client) => {
     // Navigation vers le détail client (à implémenter)
@@ -319,7 +273,7 @@ export default function BarberClientsScreen({ navigation }) {
           </TouchableOpacity>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Mes clients</Text>
-            <Text style={styles.headerSubtitle}>{totalClients} clients au total</Text>
+            <Text style={styles.headerSubtitle}>{stats.total} clients au total</Text>
           </View>
           <View style={{ width: 40 }} />
         </View>
@@ -332,10 +286,10 @@ export default function BarberClientsScreen({ navigation }) {
       >
         {/* ── STATS ─────────────────────────────────────── */}
         <View style={styles.statsRow}>
-          <StatCard icon="users" value={totalClients} label="Total" color={COLORS.primary} bgColor={COLORS.warningLight} delay={100} />
-          <StatCard icon="star" value={vipClients} label="VIP" color={COLORS.primary} bgColor={COLORS.warningLight} delay={160} />
-          <StatCard icon="user-plus" value={newClients} label="Nouveaux" color={COLORS.primary} bgColor={COLORS.warningLight} delay={220} />
-          <StatCard icon="zap" value={walkInClients} label="Walk-in" color={COLORS.primary} bgColor={COLORS.warningLight} delay={280} />
+          <StatCard icon="users"     value={stats.total}   label="Total"    color={COLORS.primary} bgColor={COLORS.warningLight} delay={100} />
+          <StatCard icon="star"      value={stats.vip}     label="VIP"      color={COLORS.primary} bgColor={COLORS.warningLight} delay={160} />
+          <StatCard icon="user-plus" value={stats.new}     label="Nouveaux" color={COLORS.primary} bgColor={COLORS.warningLight} delay={220} />
+          <StatCard icon="zap"       value={stats.walk_in} label="Walk-in"  color={COLORS.primary} bgColor={COLORS.warningLight} delay={280} />
         </View>
 
         {/* ── SEARCH ────────────────────────────────────── */}
@@ -370,7 +324,7 @@ export default function BarberClientsScreen({ navigation }) {
                 key={f.key}
                 filter={f}
                 isActive={activeFilter === f.key}
-                onPress={setActiveFilter}
+                onPress={handleFilterChange}
               />
             ))}
           </ScrollView>
@@ -385,7 +339,26 @@ export default function BarberClientsScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <View style={styles.loaderWrap}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+          </View>
+        ) : error ? (
+          <Animatable.View animation="fadeIn" duration={400} useNativeDriver style={styles.emptyState}>
+            <View style={styles.emptyIconWrap}>
+              <Feather name="alert-circle" size={40} color={COLORS.error} />
+            </View>
+            <Text style={styles.emptyTitle}>Erreur de chargement</Text>
+            <Text style={styles.emptySubtitle}>{error}</Text>
+            <TouchableOpacity
+              style={styles.retryBtn}
+              onPress={() => loadClients(activeFilter, search)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.retryBtnText}>Réessayer</Text>
+            </TouchableOpacity>
+          </Animatable.View>
+        ) : filtered.length === 0 ? (
           <Animatable.View animation="fadeIn" duration={400} useNativeDriver style={styles.emptyState}>
             <View style={styles.emptyIconWrap}>
               <Feather name="users" size={40} color={COLORS.borderLight} />
@@ -717,5 +690,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textMuted,
     textAlign: 'center',
+  },
+
+  // ── Loader ─────────────────────────────────────────────
+  loaderWrap: {
+    paddingVertical: 60,
+    alignItems: 'center',
+  },
+
+  // ── Retry button ───────────────────────────────────────
+  retryBtn: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 20,
+  },
+  retryBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.black,
   },
 });

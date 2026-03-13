@@ -185,7 +185,7 @@ const getStatusConfig = (status) => {
 // ═══════════════════════════════════════════════════════════════
 // ── DRAWER MENU ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout }) => {
+const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout, onSwitchToClient }) => {
   const slideAnim = useRef(new Animated.Value(-SCREEN_WIDTH * 0.82)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
 
@@ -272,6 +272,27 @@ const DrawerMenu = ({ visible, onClose, barber, activeItem, onNavigate, onLogout
               </Animatable.View>
             );
           })}
+          {/* ── Espace Client ───────────────────────── */}
+          <Animatable.View animation="fadeInLeft" delay={350} duration={300} useNativeDriver>
+            <View style={styles.clientSpaceSeparator} />
+            <TouchableOpacity
+              style={styles.clientSpaceBtn}
+              activeOpacity={0.7}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onSwitchToClient?.();
+              }}
+            >
+              <View style={styles.clientSpaceIconWrap}>
+                <Feather name="arrow-left" size={16} color={COLORS.teal} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.clientSpaceLabel}>Espace Client</Text>
+                <Text style={styles.clientSpaceSubLabel}>Revenir à l'accueil client</Text>
+              </View>
+              <Feather name="chevron-right" size={16} color={COLORS.teal} />
+            </TouchableOpacity>
+          </Animatable.View>
         </ScrollView>
 
         {/* Divider */}
@@ -573,7 +594,18 @@ const AddBookingModal = ({ visible, onClose, barberId, salonId, onBookingCreated
     const slotInterval = totalDuration || 15;
     const res = await barberHomeService.getAvailableSlots(salonId, serviceIds, dateObj.ymd, slotInterval);
     if (res.success) {
-      setSlots(Array.isArray(res.data) ? res.data : []);
+      let rawSlots = Array.isArray(res.data) ? res.data : [];
+      // Masquer les créneaux passés si la date sélectionnée est aujourd'hui
+      const todayYMD = toYMD(new Date());
+      if (dateObj.ymd === todayYMD) {
+        const now = new Date();
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        rawSlots = rawSlots.filter((slot) => {
+          const [h, m] = (slot.time || '').split(':').map(Number);
+          return h * 60 + m > nowMinutes;
+        });
+      }
+      setSlots(rawSlots);
     } else {
       setSlots([]);
     }
@@ -953,7 +985,7 @@ const EmptyState = ({ onAddSlot }) => (
   <Animatable.View animation="fadeIn" duration={500} useNativeDriver>
     <View style={styles.emptyContainer}>
       <View style={styles.emptyIconWrap}>
-        <Feather name="calendar" size={48} color={COLORS.border} />
+        <Feather name="calendar" size={48} color={COLORS.primary} />
       </View>
       <Text style={styles.emptyTitle}>Aucun client aujourd'hui</Text>
       <Text style={styles.emptySubtitle}>
@@ -1589,6 +1621,10 @@ export default function BarberHomeScreen({ navigation }) {
         activeItem="dashboard"
         onNavigate={handleDrawerNavigate}
         onLogout={handleLogout}
+        onSwitchToClient={() => {
+          setDrawerOpen(false);
+          setTimeout(() => navigation.navigate('Home'), 250);
+        }}
       />
     </View>
   );
@@ -2080,7 +2116,9 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.surfaceLight,
+    backgroundColor: 'rgba(212,168,75,0.1)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(212,168,75,0.25)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
@@ -2262,6 +2300,45 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: COLORS.error,
+  },
+
+  // ── Client Space Button ────────────────────────────────
+  clientSpaceSeparator: {
+    height: 1,
+    backgroundColor: 'rgba(26,107,107,0.2)',
+    marginHorizontal: 24,
+    marginVertical: 6,
+  },
+  clientSpaceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 12,
+    marginBottom: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(26,107,107,0.35)',
+    backgroundColor: 'rgba(26,107,107,0.08)',
+    gap: 12,
+  },
+  clientSpaceIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: 'rgba(26,107,107,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  clientSpaceLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.teal,
+  },
+  clientSpaceSubLabel: {
+    fontSize: 11,
+    color: COLORS.text,
+    marginTop: 1,
   },
   drawerVersion: {
     fontSize: 11,

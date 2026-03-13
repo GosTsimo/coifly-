@@ -839,7 +839,7 @@ const BarberPlanningScreen = ({ navigation }) => {
             onPress={() => { setViewMode('day'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             activeOpacity={0.7}
           >
-            <Feather name="sun" size={15} color={viewMode === 'day' ? COLORS.white : COLORS.textMuted} />
+            <Feather name="sun" size={15} color={viewMode === 'day' ? COLORS.black : COLORS.textMuted} />
             <Text style={[styles.viewToggleText, viewMode === 'day' && styles.viewToggleTextActive]}>Jour</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -847,7 +847,7 @@ const BarberPlanningScreen = ({ navigation }) => {
             onPress={() => { setViewMode('week'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
             activeOpacity={0.7}
           >
-            <Feather name="grid" size={15} color={viewMode === 'week' ? COLORS.white : COLORS.textMuted} />
+            <Feather name="grid" size={15} color={viewMode === 'week' ? COLORS.black : COLORS.textMuted} />
             <Text style={[styles.viewToggleText, viewMode === 'week' && styles.viewToggleTextActive]}>Semaine</Text>
           </TouchableOpacity>
         </View>
@@ -1403,10 +1403,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   viewToggleActive: {
-    backgroundColor: COLORS.text,
-    shadowColor: '#000',
+    backgroundColor: COLORS.primary,
+    shadowColor: COLORS.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 3,
   },
@@ -1416,7 +1416,7 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   viewToggleTextActive: {
-    color: COLORS.white,
+    color: COLORS.black,
   },
 
   // ── Calendar Strip ────────────────────────────────────
@@ -1447,7 +1447,7 @@ const styles = StyleSheet.create({
     minWidth: 42,
   },
   calendarDaySelected: {
-    backgroundColor: COLORS.text,
+    backgroundColor: COLORS.primary,
   },
   calendarDayToday: {
     backgroundColor: COLORS.infoLight,
@@ -1459,7 +1459,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   calendarDayNameSelected: {
-    color: COLORS.white,
+    color: COLORS.black,
   },
   calendarDayNum: {
     fontSize: 16,
@@ -1467,7 +1467,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   calendarDayNumSelected: {
-    color: COLORS.white,
+    color: COLORS.black,
   },
   calendarDayNumToday: {
     color: COLORS.primary,

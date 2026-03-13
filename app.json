@@ -35,6 +35,11 @@
     },
     "android": {
       "package": "com.coifly.app",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyADf-sJe8Z5YDM-qOTQCUu_BW_94YSzkWk"
+        }
+      },
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

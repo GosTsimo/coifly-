@@ -204,7 +204,7 @@ const MENU_ITEMS = [
 // ═══════════════════════════════════════════════════════════════
 // ── DRAWER MENU ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const DrawerMenu = ({ visible, onClose, salon, activeItem, onNavigate, onLogout }) => {
+const DrawerMenu = ({ visible, onClose, salon, activeItem, onNavigate, onLogout, onSwitchToClient }) => {
   const slideAnim = useRef(new Animated.Value(-SCREEN_WIDTH * 0.82)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
 
@@ -318,6 +318,28 @@ const DrawerMenu = ({ visible, onClose, salon, activeItem, onNavigate, onLogout 
               </Animatable.View>
             );
           })}
+
+          {/* ── Espace Client ────────────────────────────── */}
+          <Animatable.View animation="fadeInLeft" delay={380} duration={300} useNativeDriver>
+            <View style={styles.clientSpaceSeparator} />
+            <TouchableOpacity
+              style={styles.clientSpaceBtn}
+              activeOpacity={0.7}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onSwitchToClient?.();
+              }}
+            >
+              <View style={styles.clientSpaceIconWrap}>
+                <Feather name="arrow-left" size={16} color={COLORS.teal} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.clientSpaceLabel}>Espace Client</Text>
+                <Text style={styles.clientSpaceSubLabel}>Revenir à l'accueil client</Text>
+              </View>
+              <Feather name="chevron-right" size={16} color={COLORS.teal} />
+            </TouchableOpacity>
+          </Animatable.View>
         </ScrollView>
 
         {/* Elegant Divider */}
@@ -1194,6 +1216,10 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
         activeItem="dashboard"
         onNavigate={handleDrawerNavigate}
         onLogout={handleLogout}
+        onSwitchToClient={() => {
+          handleCloseDrawer();
+          setTimeout(() => navigation.navigate('Home'), 250);
+        }}
       />
     </View>
   );
@@ -2213,6 +2239,45 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.error,
+  },
+
+  // ── Client Space Button ────────────────────────────────────
+  clientSpaceSeparator: {
+    height: 1,
+    backgroundColor: 'rgba(26,107,107,0.2)',
+    marginHorizontal: 24,
+    marginVertical: 6,
+  },
+  clientSpaceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 12,
+    marginBottom: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(26,107,107,0.35)',
+    backgroundColor: 'rgba(26,107,107,0.08)',
+    gap: 12,
+  },
+  clientSpaceIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: 'rgba(26,107,107,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  clientSpaceLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.teal,
+  },
+  clientSpaceSubLabel: {
+    fontSize: 11,
+    color: COLORS.textMuted,
+    marginTop: 1,
   },
   drawerFooter: {
     alignItems: 'center',
