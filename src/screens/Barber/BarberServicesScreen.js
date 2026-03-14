@@ -437,14 +437,7 @@ const BarberServicesScreen = ({ navigation }) => {
             <Text style={styles.headerSubtitle}>Sélectionnez ceux que vous proposez</Text>
           </View>
 
-          <TouchableOpacity
-            style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-            onPress={handleSaveAll}
-            activeOpacity={0.7}
-            disabled={saving}
-          >
-            <Feather name="check" size={18} color={COLORS.white} />
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
       </Animatable.View>
 
@@ -1100,7 +1093,7 @@ const styles = StyleSheet.create({
   modalCloseBtnText: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.white,
+    color: COLORS.black,
   },
 
   // ── Skeleton ──────────────────────────────────────────

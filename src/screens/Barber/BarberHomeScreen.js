@@ -145,7 +145,7 @@ const MENU_ITEMS = [
   { id: 'hours', label: 'Mes horaires', icon: 'clock', screen: 'BarberHours' },
   { id: 'clients', label: 'Clients', icon: 'users', screen: 'BarberClients' },
   { id: 'reviews', label: 'Avis', icon: 'star', screen: 'BarberReviews' },
-  { id: 'notifications', label: 'Notifications', icon: 'bell', screen: 'Notifications' },
+  { id: 'myProfile', label: 'Mon profil', icon: 'user', screen: 'BarberProfile' },
   { id: 'settings', label: 'Paramètres', icon: 'settings', screen: 'BarberSettings' },
 ];
 
@@ -180,6 +180,11 @@ const getStatusConfig = (status) => {
     },
   };
   return statusMap[status] || statusMap.pending;
+};
+
+const resolveBookingId = (booking) => {
+  if (!booking || typeof booking !== 'object') return null;
+  return booking.id ?? booking.booking_id ?? booking.bookingId ?? booking.reservation_id ?? null;
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -1087,14 +1092,17 @@ export default function BarberHomeScreen({ navigation }) {
       });
 
       if (bookingsRes.success && bookingsRes.data && Array.isArray(bookingsRes.data.bookings)) {
-        const formattedBookings = bookingsRes.data.bookings.map(b => ({
-          id: b.id,
-          time: b.time,
-          client: b.client_name,
-          service: b.service_name,
-          status: b.status,
-          price: b.price,
-        }));
+        const formattedBookings = bookingsRes.data.bookings.map((b) => {
+          const bookingId = resolveBookingId(b);
+          return {
+            id: bookingId,
+            time: b.time,
+            client: b.client_name,
+            service: b.service_name,
+            status: b.status,
+            price: b.price,
+          };
+        });
         setBookings(formattedBookings);
         console.log('✅ [BarberHomeScreen] RDV chargés:', formattedBookings.length, 'RDV');
 
@@ -1157,6 +1165,12 @@ export default function BarberHomeScreen({ navigation }) {
       return;
     }
 
+    if (!bookingId) {
+      console.error('❌ [BarberHomeScreen] Confirmation impossible: bookingId manquant', { bookingId });
+      Alert.alert('Erreur', 'ID du rendez-vous manquant');
+      return;
+    }
+
     Alert.alert(
       'Confirmer le RDV',
       'Confirmer ce rendez-vous ?',
@@ -1174,7 +1188,7 @@ export default function BarberHomeScreen({ navigation }) {
               if (res.success) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 setBookings((prev) =>
-                  prev.map((b) => (b.id === bookingId ? { ...b, status: 'confirmed' } : b))
+                  prev.map((b) => (String(b.id) === String(bookingId) ? { ...b, status: 'confirmed' } : b))
                 );
                 setStats((prev) => ({
                   ...prev,
@@ -1204,6 +1218,12 @@ export default function BarberHomeScreen({ navigation }) {
       return;
     }
 
+    if (!bookingId) {
+      console.error('❌ [BarberHomeScreen] Annulation impossible: bookingId manquant', { bookingId });
+      Alert.alert('Erreur', 'ID du rendez-vous manquant');
+      return;
+    }
+
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert(
       'Annuler le RDV',
@@ -1221,7 +1241,7 @@ export default function BarberHomeScreen({ navigation }) {
 
               if (res.success) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+                setBookings((prev) => prev.filter((b) => String(b.id) !== String(bookingId)));
                 setStats((prev) => ({
                   ...prev,
                   today_clients: Math.max(0, prev.today_clients - 1),
@@ -1247,13 +1267,17 @@ export default function BarberHomeScreen({ navigation }) {
 
   const handleConfirmNext = useCallback(() => {
     if (nextBooking) {
-      handleConfirm(nextBooking.id);
+      const bookingId = resolveBookingId(nextBooking);
+      console.log('📤 [BarberHomeScreen] Action confirmer prochain RDV:', { bookingId, nextBooking });
+      handleConfirm(bookingId);
     }
   }, [nextBooking, handleConfirm]);
 
   const handleCancelNext = useCallback(() => {
     if (nextBooking) {
-      handleCancel(nextBooking.id);
+      const bookingId = resolveBookingId(nextBooking);
+      console.log('📤 [BarberHomeScreen] Action annuler prochain RDV:', { bookingId, nextBooking });
+      handleCancel(bookingId);
     }
   }, [nextBooking, handleCancel]);
 
@@ -1538,7 +1562,7 @@ export default function BarberHomeScreen({ navigation }) {
 
             {bookings.map((booking, index) => (
               <BookingRow
-                key={booking.id}
+                key={booking.id ? String(booking.id) : `booking-${index}`}
                 booking={booking}
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}

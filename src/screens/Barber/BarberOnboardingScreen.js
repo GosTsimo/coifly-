@@ -15,6 +15,7 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Modal,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -321,7 +322,7 @@ const SpecialtyChip = ({ item, isSelected, onPress, delay }) => {
 // ── TIME PICKER ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const TimePicker = ({ value, onSelect }) => {
-  const [showPicker, setShowPicker] = useState(false);
+  const [showPickerModal, setShowPickerModal] = useState(false);
 
   return (
     <View>
@@ -329,33 +330,55 @@ const TimePicker = ({ value, onSelect }) => {
         style={styles.timeButton}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setShowPicker(!showPicker);
+          setShowPickerModal(true);
         }}
       >
         <Text style={styles.timeButtonText}>{value}</Text>
-        <Feather name="chevron-down" size={14} color={COLORS.textMuted} />
+        <Feather name="clock" size={14} color={COLORS.textMuted} />
       </TouchableOpacity>
-      {showPicker && (
-        <Animatable.View animation="fadeIn" duration={200} style={styles.timeDropdown}>
-          <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-            {TIME_OPTIONS.map((time) => (
+
+      <Modal
+        visible={showPickerModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPickerModal(false)}
+      >
+        <View style={styles.timeModalOverlay}>
+          <View style={styles.timeModalCard}>
+            <View style={styles.timeModalHeader}>
+              <Text style={styles.timeModalTitle}>Choisir une heure</Text>
               <TouchableOpacity
-                key={time}
-                style={[styles.timeOption, time === value && styles.timeOptionActive]}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  onSelect(time);
-                  setShowPicker(false);
-                }}
+                style={styles.timeModalCloseBtn}
+                onPress={() => setShowPickerModal(false)}
+                activeOpacity={0.7}
               >
-                <Text style={[styles.timeOptionText, time === value && styles.timeOptionTextActive]}>
-                  {time}
-                </Text>
+                <Feather name="x" size={16} color={COLORS.textMuted} />
               </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </Animatable.View>
-      )}
+            </View>
+
+            <Text style={styles.timeModalSubtitle}>Créneaux de 30 minutes</Text>
+
+            <ScrollView style={styles.timeModalList} showsVerticalScrollIndicator={false}>
+              {TIME_OPTIONS.map((time) => (
+                <TouchableOpacity
+                  key={time}
+                  style={[styles.timeOption, time === value && styles.timeOptionActive]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    onSelect(time);
+                    setShowPickerModal(false);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.timeOptionText, time === value && styles.timeOptionTextActive]}>
+                    {time}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -1828,7 +1851,7 @@ const styles = StyleSheet.create({
   scheduleCard: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
-    overflow: 'hidden',
+    overflow: 'visible',
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     shadowColor: COLORS.primary,
@@ -1843,6 +1866,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 12,
+    overflow: 'visible',
   },
   dayRowClosed: {
     opacity: 0.5,
@@ -1865,6 +1889,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    zIndex: 2,
   },
   dayTimeSep: {
     fontSize: 14,
@@ -1899,25 +1924,59 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
   },
-  timeDropdown: {
-    position: 'absolute',
-    top: 36,
-    right: 0,
-    width: 90,
+  timeModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  timeModalCard: {
+    width: '100%',
+    maxWidth: 320,
     backgroundColor: COLORS.surface,
-    borderRadius: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 14,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 8,
-    zIndex: 100,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
+  },
+  timeModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  timeModalTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  timeModalCloseBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surfaceElevated,
+  },
+  timeModalSubtitle: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginBottom: 10,
+  },
+  timeModalList: {
+    maxHeight: 260,
   },
   timeOption: {
     paddingVertical: 8,
     paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 4,
   },
   timeOptionActive: {
     backgroundColor: 'rgba(212, 168, 75, 0.15)',

@@ -2272,7 +2272,7 @@ const styles = StyleSheet.create({
   clientSpaceLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.teal,
+    color: COLORS.textSecondary,
   },
   clientSpaceSubLabel: {
     fontSize: 11,
