@@ -1,53 +1,74 @@
 import { StyleSheet, Dimensions } from 'react-native';
 
 const COLORS = {
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // Primary - Or Marocain
+  primary: '#D4A84B',
+  primaryLight: '#F0C96A',
+  primaryDark: '#B8893D',
+
+  // Secondary - Or Clair
+  secondary: '#F0C96A',
+  secondaryLight: '#F5D990',
+  secondaryDark: '#D4A84B',
+
+  // Background & Surface - Dark theme
   background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  surface: '#1E1E1E',
+  surfaceLight: '#2A2A2A',
+  surfaceElevated: '#383838',
+  card: '#1E1E1E',
+
+  // Text Colors
   white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
+  cream: '#F5ECD7',
+  text: '#F5ECD7',
+  textSecondary: '#9A8F88',
+  textMuted: '#6B6460',
+  textDisabled: '#4A4240',
+
+  // Neutral/Gray
+  black: '#0D0D0D',
+  gray50: '#F5ECD7',
+  gray100: '#E8DDD0',
+  gray200: '#CFC4B8',
+  gray300: '#B0A49A',
+  gray400: '#9A8F88',
+  gray500: '#6B6460',
+  gray600: '#50403A',
+  gray700: '#382C28',
+  gray800: '#1E1E1E',
+  gray900: '#0D0D0D',
+
+  // Status Colors
+  success: '#2ECC71',
+  successLight: 'rgba(46,204,113,0.15)',
+  successDark: '#1A6B6B',
+
+  error: '#C44B2B',
+  errorLight: 'rgba(196,75,43,0.15)',
+  errorDark: '#922015',
+
+  warning: '#D4A84B',
+  warningLight: 'rgba(212,168,75,0.15)',
+  warningDark: '#B8893D',
+
+  info: '#1A6B6B',
+  infoLight: 'rgba(26,107,107,0.15)',
+  infoDark: '#0D3838',
+
+  // Border & Divider
+  border: '#2A2A2A',
+  borderLight: '#383838',
+  divider: '#2A2A2A',
+
+  // Transparent
   transparent: 'rgba(0, 0, 0, 0)',
   overlay: 'rgba(0, 0, 0, 0.7)',
   shadow: 'rgba(0, 0, 0, 0.25)',
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+
+  // Gradient
+  gradientStart: '#D4A84B',
+  gradientEnd: '#F0C96A',
 };
 
 const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
@@ -97,7 +118,7 @@ export const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,193,7,0.15)',
+    backgroundColor: COLORS.warningLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -117,7 +138,7 @@ export const styles = StyleSheet.create({
   headerBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#FFF',
+    color: COLORS.white,
     letterSpacing: 0.5,
   },
   headerSubtitle: {
@@ -547,7 +568,7 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 90,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: COLORS.shadow,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -555,7 +576,7 @@ export const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,193,7,0.9)',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -714,7 +735,7 @@ export const styles = StyleSheet.create({
   // ============================================================================
   modalContainer: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: COLORS.overlay,
     justifyContent: 'flex-end',
   },
   modalContent: {
