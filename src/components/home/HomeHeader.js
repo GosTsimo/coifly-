@@ -89,7 +89,7 @@ const HomeHeader = ({ onMenuPress, onNotificationsPress, notificationCount = 0 }
 
         {/* Titre */}
         <View style={styles.titleWrapper}>
-          <Text style={styles.title}>coifly</Text>
+          <Text style={styles.title}>Coifly</Text>
         </View>
 
         {/* Icons à droite */}

@@ -2,6 +2,7 @@
   "expo": {
     "name": "coifly",
     "slug": "coifly",
+    "scheme": "coifly",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -16,8 +17,8 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
-          "color": "#E06E6E",
+          "icon": "./assets/splash-icon.png",
+          "color": "#000000",
           "sounds": []
         }
       ]
@@ -26,6 +27,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.coifly.app",
       "googleServicesFile": "./GoogleService-Info.plist",
+      "associatedDomains": [
+        "applinks:coifly.app",
+        "applinks:www.coifly.app"
+      ],
       "infoPlist": {
         "UIBackgroundModes": [
           "fetch",
@@ -45,6 +50,28 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "coifly.app",
+              "pathPrefix": "/salon"
+            },
+            {
+              "scheme": "https",
+              "host": "www.coifly.app",
+              "pathPrefix": "/salon"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
       "edgeToEdgeEnabled": true,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",

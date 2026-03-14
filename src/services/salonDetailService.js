@@ -31,6 +31,28 @@ export const getSalonDetail = async (salonId) => {
 };
 
 /**
+ * Get salon details by public slug (QR deep-link use case)
+ * GET /salon/{slug}?source=qr_web
+ */
+export const getSalonDetailBySlug = async (slug) => {
+  try {
+    const response = await api.get(`/salon/${slug}`, {
+      params: { source: 'qr_web' },
+    });
+    const salonData = response.data?.data || response.data;
+
+    if (!salonData) {
+      throw new Error('Response data is empty or undefined');
+    }
+
+    return mapApiSalonDetailToUI(salonData);
+  } catch (error) {
+    console.error('[salonDetailService] Erreur getSalonDetailBySlug:', error.message);
+    throw error;
+  }
+};
+
+/**
  * Toggle salon favorite status
  * POST /salons/{salonId}/favorite
  */
@@ -187,6 +209,7 @@ const mapApiSalonDetailToUI = (apiData) => {
 
   const salon = {
     id: salonObj.id,
+    slug: salonObj.slug || salonObj.unique_slug || '',
     name: salonObj.name || '',
     description: salonObj.description || '',
     rating: salonObj.rating || 0,
@@ -315,6 +338,7 @@ const formatDate = (dateString) => {
 
 export default {
   getSalonDetail,
+  getSalonDetailBySlug,
   toggleSalonFavorite,
   addToFavorites,
   removeFromFavorites,

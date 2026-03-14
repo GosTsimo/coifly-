@@ -342,7 +342,7 @@ const SectionHeader = ({ title, icon }) => (
 // ─── MAIN SCREEN ────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 const SalonDetailScreen = ({ navigation, route }) => {
-  const { salonId } = route.params || {};
+  const { salonId, slug } = route.params || {};
 
   // State management
   const [salon, setSalon] = useState(null);
@@ -358,11 +358,11 @@ const SalonDetailScreen = ({ navigation, route }) => {
   // ─── Load Salon Detail Data ────────────────────────────────────────────
   useEffect(() => {
     loadSalonDetail();
-  }, [salonId]);
+  }, [salonId, slug]);
 
   const loadSalonDetail = async () => {
-    if (!salonId) {
-      setError('Salon ID not provided');
+    if (!salonId && !slug) {
+      setError('Salon identifier not provided');
       setLoading(false);
       return;
     }
@@ -370,7 +370,11 @@ const SalonDetailScreen = ({ navigation, route }) => {
     try {
       setLoading(true);
       setError(null);
-      const data = await salonDetailService.getSalonDetail(salonId);
+
+      const data = slug
+        ? await salonDetailService.getSalonDetailBySlug(slug)
+        : await salonDetailService.getSalonDetail(salonId);
+
       console.log('[SalonDetailScreen] Salon chargé:', data.name);
       setSalon(data);
       setServices(data.services);
@@ -391,8 +395,9 @@ const SalonDetailScreen = ({ navigation, route }) => {
   const handleShare = async () => {
     if (!salon) return;
     try {
+      const shareLink = salon.slug ? `https://coifly.app/salon/${salon.slug}` : null;
       await Share.share({
-        message: `Découvrez ${salon.name} sur coifly !\n${salon.address}\nNote: ${salon.rating}⭐`,
+        message: `Découvrez ${salon.name} sur coifly !\n${salon.address}\nNote: ${salon.rating}⭐${shareLink ? `\n${shareLink}` : ''}`,
       });
     } catch (e) {
       console.log(e);

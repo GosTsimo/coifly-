@@ -388,6 +388,36 @@ export const getSalonServices = async (salonId) => {
   }
 };
 
+// ── Get Salon QR Code ─────────────────────────────────────────
+/**
+ * Get salon QR code metadata and URLs
+ * @param {number} salonId - Salon ID
+ * @returns {Promise<{salon_id:number, slug:string, salon_url:string, api_url:string, qr_code_url:string, qr_scan_count:number, download_url:string, last_generated_at:string}>}
+ */
+export const getSalonQrCode = async (salonId) => {
+  try {
+    console.log('\n✨ [SalonDetailsService] GET salon QR code');
+    console.log(`   Salon: ${salonId}`);
+
+    const response = await api.get(`/salons/${salonId}/qr-code`);
+    console.log('   Status:', response.status);
+
+    const data = response.data?.data || response.data;
+    console.log('✅ [SalonDetailsService] QR loaded');
+    console.log(`   Slug: ${data?.slug || 'N/A'}`);
+
+    return data;
+  } catch (error) {
+    console.error('❌ [SalonDetailsService] Error loading salon QR code');
+    console.error('   Message:', error.message);
+    if (error.response) {
+      console.error('   Status:', error.response.status);
+      console.error('   Data:', error.response.data);
+    }
+    throw error;
+  }
+};
+
 // ── Helper: Format Phone Number ────────────────────────────────
 /**
  * Format phone number for display

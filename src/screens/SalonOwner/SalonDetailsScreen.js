@@ -18,6 +18,9 @@ import {
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as MediaLibrary from 'expo-media-library';
 import { useSalonDetails } from '../../hooks/useSalonDetails';
 import * as salonDetailsService from '../../services/salonDetailsService';
 import * as imageUploadService from '../../services/imageUploadService';
@@ -30,73 +33,50 @@ const PHOTO_WIDTH = SCREEN_WIDTH * 0.7;
 const PHOTO_HEIGHT = 200;
 
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // — Brand Core —
+  primary: '#D4A84B',
+  primaryLight: '#F0C96A',
+  primaryDark: '#B8903A',
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // — Fonds & Surfaces —
+  background: '#000000',
+  surface: '#1E1E1E',
+  surfaceElevated: '#2A2A2A',
+  card: '#1E1E1E',
 
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  // — Textes —
+  white: '#F5ECD7',
+  text: '#ffffff',
+  textSecondary: '#9A8F88',
+  textMuted: '#6B6460',
+  textDisabled: '#4A4440',
 
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  // — Statuts —
+  success: '#2ECC71',
+  successLight: 'rgba(46, 204, 113, 0.12)',
+  error: '#C44B2B',
+  errorLight: 'rgba(196, 75, 43, 0.12)',
+  warning: '#F0C96A',
+  info: '#1A6B6B',
 
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  // — Accents —
+  teal: '#1A6B6B',
+  copper: '#C44B2B',
+  black: '#0D0D0D',
 
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  // — Bordures & Séparateurs —
+  border: '#2A2A2A',
+  borderLight: '#333333',
+  divider: '#2A2A2A',
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
+  // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
+  overlay: 'rgba(13, 13, 13, 0.82)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
 
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  // Compatibilité locale de ce screen
+  surfaceLight: '#2A2A2A',
+  infoLight: 'rgba(26, 107, 107, 0.12)',
 };
 
 // ── Données test ─────────────────────────────────────────────
@@ -472,6 +452,10 @@ const SalonDetailsScreen = ({ navigation, route }) => {
   const [toastType, setToastType] = useState('success');
 
   const scrollRef = useRef(null);
+  const [qrData, setQrData] = useState(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [qrImageFailed, setQrImageFailed] = useState(false);
+  const [qrDownloading, setQrDownloading] = useState(false);
 
   // ── Log initialization ────────────────────────────────────
   useEffect(() => {
@@ -490,15 +474,35 @@ const SalonDetailsScreen = ({ navigation, route }) => {
     setTimeout(() => setToastVisible(false), 3000);
   }, []);
 
+  // ── Load QR code data ─────────────────────────────────
+  const loadSalonQrCode = useCallback(async () => {
+    if (!salonId) return;
+    try {
+      setQrLoading(true);
+      const data = await salonDetailsService.getSalonQrCode(salonId);
+      setQrData(data || null);
+      setQrImageFailed(false);
+    } catch (err) {
+      console.error('[SalonDetailsScreen] Erreur loadSalonQrCode:', err.message);
+      setQrData(null);
+    } finally {
+      setQrLoading(false);
+    }
+  }, [salonId]);
+
+  useEffect(() => {
+    loadSalonQrCode();
+  }, [loadSalonQrCode]);
+
   // ── Pull-to-refresh ───────────────────────────────────
   const onRefresh = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    refreshSalonDetails().then(() => {
+    Promise.all([refreshSalonDetails(), loadSalonQrCode()]).then(() => {
       showToast('Salon mise à jour');
     }).catch((err) => {
       showToast('Erreur lors de la mise à jour', 'error');
     });
-  }, [refreshSalonDetails, showToast]);
+  }, [refreshSalonDetails, loadSalonQrCode, showToast]);
 
 
 
@@ -668,6 +672,119 @@ const SalonDetailsScreen = ({ navigation, route }) => {
     // Changes are saved automatically via API calls
     showToast('Salon mis à jour avec succès');
   }, [showToast]);
+
+  // ── QR actions ──────────────────────────────────────
+  const handleDownloadQr = useCallback(async () => {
+    if (!salonId) {
+      showToast('Salon introuvable', 'error');
+      return;
+    }
+
+    if (!qrData?.download_url && !qrData?.qr_code_url) {
+      showToast('QR indisponible pour le moment', 'warning');
+      return;
+    }
+
+    try {
+      setQrDownloading(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      console.log('\n📥 [SalonDetailsScreen] Début téléchargement QR');
+      console.log(`   salonId: ${salonId}`);
+
+      // Re-fetch via authenticated endpoint to ensure latest secure URLs.
+      const latestQr = await salonDetailsService.getSalonQrCode(salonId);
+      const token = await AsyncStorage.getItem('authToken');
+
+      console.log('   slug:', latestQr?.slug || 'N/A');
+      console.log('   download_url:', latestQr?.download_url || 'N/A');
+      console.log('   qr_code_url:', latestQr?.qr_code_url || 'N/A');
+      console.log('   token present:', token ? 'yes' : 'no');
+
+      const targetUrl = latestQr?.download_url || latestQr?.qr_code_url || qrData?.download_url || qrData?.qr_code_url;
+      if (!targetUrl) {
+        throw new Error('download_url indisponible');
+      }
+
+      console.log('   target url selected:', targetUrl);
+
+      // Gallery apps usually do not support SVG files well. Use PNG for reliable save/display.
+      const salonDeepLink = latestQr?.salon_url || qrData?.salon_url || '';
+      const generatedPngUrl = salonDeepLink
+        ? `https://api.qrserver.com/v1/create-qr-code/?size=1024x1024&data=${encodeURIComponent(salonDeepLink)}`
+        : null;
+      const shouldForcePng = targetUrl.toLowerCase().includes('.svg') && !!generatedPngUrl;
+      const downloadUrl = shouldForcePng ? generatedPngUrl : targetUrl;
+
+      if (shouldForcePng) {
+        console.log('   svg detected: switching download to png generator url');
+        console.log('   png url:', downloadUrl);
+      }
+
+      const extension = shouldForcePng ? 'png' : (downloadUrl.toLowerCase().includes('.svg') ? 'svg' : 'png');
+      const fileUri = `${FileSystem.cacheDirectory}coifly-qr-salon-${latestQr?.salon_id || salonId}.${extension}`;
+      const isApiUrl = /\/api\//i.test(downloadUrl) || /beautybooking/i.test(downloadUrl);
+      const headers = token && isApiUrl ? { Authorization: `Bearer ${token}` } : {};
+
+      console.log('   local fileUri:', fileUri);
+      console.log('   first attempt headers:', token && isApiUrl ? 'Authorization: Bearer ***' : 'none');
+      console.log('   target considered API url:', isApiUrl ? 'yes' : 'no');
+
+      let downloadResult = await FileSystem.downloadAsync(downloadUrl, fileUri, { headers });
+      console.log('   first attempt status:', downloadResult?.status);
+      console.log('   first attempt uri:', downloadResult?.uri || 'N/A');
+
+      // Some storage providers reject custom auth headers (e.g. public S3 object URLs).
+      if (downloadResult?.status >= 400 && token && isApiUrl) {
+        console.warn('   first attempt with auth failed, retrying same URL without auth headers...');
+        downloadResult = await FileSystem.downloadAsync(downloadUrl, fileUri);
+        console.log('   retry without auth status:', downloadResult?.status);
+        console.log('   retry without auth uri:', downloadResult?.uri || 'N/A');
+      }
+
+      // If secure download URL rejects, fallback to public qr_code_url when provided.
+      if (downloadResult?.status >= 400 && latestQr?.qr_code_url && latestQr.qr_code_url !== targetUrl) {
+        console.warn('   first attempt failed, trying fallback qr_code_url...');
+        console.log('   fallback url:', latestQr.qr_code_url);
+        downloadResult = await FileSystem.downloadAsync(latestQr.qr_code_url, fileUri);
+        console.log('   fallback attempt status:', downloadResult?.status);
+        console.log('   fallback attempt uri:', downloadResult?.uri || 'N/A');
+      }
+
+      if (!downloadResult?.uri || downloadResult.status >= 400) {
+        console.error('   ❌ download failed after all attempts');
+        console.error('   final status:', downloadResult?.status || 'unknown');
+        console.error('   final uri:', downloadResult?.uri || 'N/A');
+        throw new Error(`Téléchargement échoué (${downloadResult?.status || 'unknown'})`);
+      }
+
+      console.log('   ✅ download success');
+      console.log('   shared file:', downloadResult.uri);
+
+      const permission = await MediaLibrary.requestPermissionsAsync();
+      console.log('   media permission status:', permission?.status || 'unknown');
+      if (permission.status !== 'granted') {
+        throw new Error('Permission galerie refusée');
+      }
+
+      const savedAsset = await MediaLibrary.createAssetAsync(downloadResult.uri);
+      console.log('   saved asset id:', savedAsset?.id || 'N/A');
+
+      showToast('QR enregistré dans la galerie');
+    } catch (err) {
+      console.error('[SalonDetailsScreen] Erreur téléchargement QR:', err.message);
+      if (err?.stack) {
+        console.error('[SalonDetailsScreen] Stack téléchargement QR:', err.stack);
+      }
+      showToast('Erreur téléchargement QR', 'error');
+    } finally {
+      setQrDownloading(false);
+    }
+  }, [qrData, salonId, showToast]);
+
+  const qrPreviewUri = qrData?.salon_url
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=${encodeURIComponent(qrData.salon_url)}`
+    : null;
 
   // ═══════════════════════════════════════════════════════
   // ── RENDER ────────────────────────────────────────────
@@ -883,6 +1000,67 @@ const SalonDetailsScreen = ({ navigation, route }) => {
             ) : (
               <Text style={styles.serviceTagText}>Aucun service</Text>
             )}
+          </View>
+        </SectionCard>
+
+        {/* ── CODE QR ───────────────────────────────────── */}
+        <SectionCard
+          title="Code QR"
+          icon="grid"
+          delay={400}
+          editable={false}
+        >
+          <View style={styles.qrCardWrap}>
+            <View style={styles.qrTopRow}>
+              <View>
+                <Text style={styles.qrTitle}>Scan pour ouvrir le salon</Text>
+                <Text style={styles.qrSubtitle}>/{qrData?.slug || salon?.name?.toLowerCase() || 'salon'}</Text>
+              </View>
+              <View style={styles.qrScanBadge}>
+                <Feather name="bar-chart-2" size={12} color={COLORS.primary} />
+                <Text style={styles.qrScanText}>{qrData?.qr_scan_count ?? 0} scans</Text>
+              </View>
+            </View>
+
+            <View style={styles.qrPreviewWrap}>
+              {qrLoading ? (
+                <Animatable.View animation="rotate" iterationCount="infinite" duration={900} useNativeDriver>
+                  <Feather name="loader" size={26} color={COLORS.primary} />
+                </Animatable.View>
+              ) : qrPreviewUri ? (
+                <Image
+                  source={{ uri: qrImageFailed ? qrPreviewUri : (qrData?.qr_code_url || qrPreviewUri) }}
+                  style={styles.qrImage}
+                  onError={() => setQrImageFailed(true)}
+                />
+              ) : (
+                <View style={styles.qrEmptyState}>
+                  <Feather name="alert-circle" size={20} color={COLORS.textMuted} />
+                  <Text style={styles.qrEmptyText}>QR indisponible</Text>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.qrLinkWrap}>
+              <Feather name="link" size={13} color={COLORS.textMuted} />
+              <Text style={styles.qrLinkText} numberOfLines={1}>{qrData?.salon_url || 'Lien salon indisponible'}</Text>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.qrDownloadBtn, (qrLoading || qrDownloading) && styles.qrDownloadBtnDisabled]}
+              onPress={handleDownloadQr}
+              activeOpacity={0.85}
+              disabled={qrLoading || qrDownloading}
+            >
+              {qrDownloading ? (
+                <Animatable.View animation="rotate" iterationCount="infinite" duration={900} useNativeDriver>
+                  <Feather name="loader" size={16} color={COLORS.white} />
+                </Animatable.View>
+              ) : (
+                <Feather name="download" size={16} color={COLORS.white} />
+              )}
+              <Text style={styles.qrDownloadText}>{qrDownloading ? 'Téléchargement...' : 'Télécharger le QR'}</Text>
+            </TouchableOpacity>
           </View>
         </SectionCard>
 
@@ -1436,6 +1614,105 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: COLORS.textMuted,
+  },
+
+  // ── QR ─────────────────────────────────────────────
+  qrCardWrap: {
+    gap: 12,
+    backgroundColor: COLORS.surfaceLight,
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  qrTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  qrTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  qrSubtitle: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.textMuted,
+    marginTop: 2,
+  },
+  qrScanBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: COLORS.primaryLight,
+  },
+  qrScanText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  qrPreviewWrap: {
+    alignSelf: 'center',
+    padding: 10,
+    width: 190,
+    height: 190,
+    borderRadius: 14,
+    backgroundColor: COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  qrImage: {
+    width: '100%',
+    height: '100%',
+  },
+  qrEmptyState: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  qrEmptyText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  qrLinkWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  qrLinkText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.textMuted,
+  },
+  qrDownloadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+  },
+  qrDownloadBtnDisabled: {
+    opacity: 0.6,
+  },
+  qrDownloadText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.white,
   },
 
   // ── Save Bar ───────────────────────────────────────

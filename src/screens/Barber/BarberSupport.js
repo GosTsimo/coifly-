@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,20 @@ import {
   StatusBar,
   Alert,
   FlatList,
-  Linking
+  Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5, Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { styles } from './BarberSupport.styles';
+import {
+  getSupportTickets,
+  createSupportTicket,
+  getSupportTicketDetail,
+  sendSupportTicketMessage,
+  getSupportSystemStatus,
+} from '../../services/barberSupportService';
 
 const COLORS = {
   // Primary - Or Marocain
@@ -39,7 +47,7 @@ const COLORS = {
   // Text Colors
   white: '#FFFFFF',
   cream: '#F5ECD7',
-  text: '#F5ECD7',
+  text: '#ffffff',
   textSecondary: '#9A8F88',
   textMuted: '#6B6460',
   textDisabled: '#4A4240',
@@ -105,57 +113,6 @@ const URGENCY_LEVELS = [
   { id: 'normal', name: 'Normal', color: COLORS.success },
   { id: 'urgent', name: 'Urgent', color: COLORS.secondary },
   { id: 'critical', name: 'Très Urgent', color: COLORS.error },
-];
-
-const MOCK_TICKETS = [
-  {
-    id: 'TKT-001',
-    subject: 'Problème de synchronisation calendrier',
-    category: 'technical',
-    status: 'open',
-    urgency: 'urgent',
-    createdAt: '2026-01-15T10:30:00',
-    lastUpdate: '2026-01-16T09:00:00',
-    description: 'Mon calendrier Google ne se synchronise plus depuis la dernière mise à jour.',
-    messages: [
-      { id: 1, from: 'user', text: 'Mon calendrier Google ne se synchronise plus depuis la dernière mise à jour.', date: '2026-01-15T10:30:00' },
-      { id: 2, from: 'support', text: 'Bonjour, nous avons bien reçu votre demande. Pouvez-vous nous préciser la version de l\'application ?', date: '2026-01-15T14:00:00' },
-      { id: 3, from: 'user', text: 'Version 2.1.0 sur iPhone 14 Pro', date: '2026-01-15T15:30:00' },
-    ]
-  },
-  {
-    id: 'TKT-002',
-    subject: 'Paiement non reçu',
-    category: 'payment',
-    status: 'in_progress',
-    urgency: 'critical',
-    createdAt: '2026-01-14T08:00:00',
-    lastUpdate: '2026-01-16T11:00:00',
-    description: 'Je n\'ai pas reçu le virement de la semaine dernière.',
-    messages: []
-  },
-  {
-    id: 'TKT-003',
-    subject: 'Comment ajouter un nouveau service ?',
-    category: 'features',
-    status: 'resolved',
-    urgency: 'normal',
-    createdAt: '2026-01-10T16:00:00',
-    lastUpdate: '2026-01-11T10:00:00',
-    description: 'Je souhaite ajouter un nouveau service mais je ne trouve pas l\'option.',
-    messages: []
-  },
-  {
-    id: 'TKT-004',
-    subject: 'Bug affichage portfolio',
-    category: 'technical',
-    status: 'closed',
-    urgency: 'normal',
-    createdAt: '2026-01-05T12:00:00',
-    lastUpdate: '2026-01-07T09:00:00',
-    description: 'Les photos de mon portfolio ne s\'affichent pas correctement.',
-    messages: []
-  },
 ];
 
 const MOCK_FAQ = [
@@ -231,16 +188,12 @@ const MOCK_TUTORIALS = [
   },
 ];
 
-const SYSTEM_STATUS = {
-  overall: 'operational',
-  services: [
-    { name: 'Réservations', status: 'operational' },
-    { name: 'Messagerie', status: 'operational' },
-    { name: 'Paiements', status: 'operational' },
-    { name: 'Lookbook', status: 'degraded' },
-    { name: 'Notifications', status: 'operational' },
-  ]
-};
+const TICKET_STATUS_FILTERS = [
+  { id: 'all', label: 'Tous' },
+  { id: 'open', label: 'Ouverts' },
+  { id: 'in_progress', label: 'En cours' },
+  { id: 'resolved', label: 'Résolus' },
+];
 
 // ============================================================================
 // SUB-COMPONENTS
@@ -305,10 +258,10 @@ const TicketCard = ({ ticket, onPress }) => {
         <View style={[styles.urgencyBadge, { backgroundColor: `${urgency?.color}15` }]}>
           <Text style={[styles.urgencyText, { color: urgency?.color }]}>{urgency?.name}</Text>
         </View>
-        {ticket.messages.length > 0 && (
+        {(ticket.messages || []).length > 0 && (
           <View style={styles.messageCount}>
             <Ionicons name="chatbubble" size={14} color={COLORS.textSecondary} />
-            <Text style={styles.messageCountText}>{ticket.messages.length}</Text>
+            <Text style={styles.messageCountText}>{(ticket.messages || []).length}</Text>
           </View>
         )}
       </View>
@@ -360,14 +313,15 @@ const TutorialCard = ({ tutorial, onPress }) => (
   </TouchableOpacity>
 );
 
+const SYSTEM_STATUS_CONFIG = {
+  operational: { color: COLORS.success, label: 'Opérationnel', icon: 'check-circle' },
+  degraded: { color: COLORS.secondary, label: 'Dégradé', icon: 'alert-circle' },
+  outage: { color: COLORS.error, label: 'Panne', icon: 'close-circle' },
+  unknown: { color: COLORS.gray400, label: 'Indisponible', icon: 'help-circle' },
+};
+
 const SystemStatusItem = ({ service }) => {
-  const statusConfig = {
-    operational: { color: COLORS.success, label: 'Opérationnel', icon: 'check-circle' },
-    degraded: { color: COLORS.secondary, label: 'Dégradé', icon: 'alert-circle' },
-    outage: { color: COLORS.error, label: 'Panne', icon: 'close-circle' }
-  };
-  
-  const config = statusConfig[service.status];
+  const config = SYSTEM_STATUS_CONFIG[service.status] || SYSTEM_STATUS_CONFIG.unknown;
   
   return (
     <View style={styles.systemStatusItem}>
@@ -384,8 +338,9 @@ const SystemStatusItem = ({ service }) => {
 // MAIN COMPONENT
 // ============================================================================
 
-const BarberSupport = () => {
+const SupportScreen = ({ route }) => {
   const navigation = useNavigation();
+  const supportRole = route?.params?.supportRole;
   
   // State
   const [searchQuery, setSearchQuery] = useState('');
@@ -395,6 +350,13 @@ const BarberSupport = () => {
   const [newTicketVisible, setNewTicketVisible] = useState(false);
   const [expandedFAQ, setExpandedFAQ] = useState(null);
   const [ticketFilter, setTicketFilter] = useState('all');
+  const [tickets, setTickets] = useState([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketDetailLoading, setTicketDetailLoading] = useState(false);
+  const [replyMessage, setReplyMessage] = useState('');
+  const [replySending, setReplySending] = useState(false);
+  const [systemStatusLoading, setSystemStatusLoading] = useState(false);
+  const [systemStatus, setSystemStatus] = useState({ overall: 'unknown', services: [] });
   
   // New Ticket Form State
   const [ticketForm, setTicketForm] = useState({
@@ -407,26 +369,80 @@ const BarberSupport = () => {
 
   // Computed
   const stats = useMemo(() => ({
-    open: MOCK_TICKETS.filter(t => t.status === 'open').length,
-    inProgress: MOCK_TICKETS.filter(t => t.status === 'in_progress').length,
-    resolved: MOCK_TICKETS.filter(t => t.status === 'resolved' || t.status === 'closed').length,
-    total: MOCK_TICKETS.length
-  }), []);
+    open: tickets.filter(t => t.status === 'open').length,
+    inProgress: tickets.filter(t => t.status === 'in_progress').length,
+    resolved: tickets.filter(t => t.status === 'resolved' || t.status === 'closed').length,
+    total: tickets.length,
+  }), [tickets]);
+
+  const loadTickets = useCallback(async () => {
+    try {
+      setTicketsLoading(true);
+      const { tickets: apiTickets } = await getSupportTickets({
+        status: 'all',
+        role: supportRole,
+      });
+      setTickets(Array.isArray(apiTickets) ? apiTickets : []);
+    } catch (error) {
+      console.error('[SupportScreen] Error loading tickets:', error?.message || error);
+      Alert.alert('Erreur', 'Impossible de charger les tickets pour le moment.');
+      setTickets([]);
+    } finally {
+      setTicketsLoading(false);
+    }
+  }, [supportRole]);
+
+  const loadSystemStatus = useCallback(async () => {
+    try {
+      setSystemStatusLoading(true);
+      const apiStatus = await getSupportSystemStatus();
+      setSystemStatus({
+        overall: apiStatus?.overall || 'unknown',
+        services: Array.isArray(apiStatus?.services) ? apiStatus.services : [],
+      });
+    } catch (error) {
+      console.error('[SupportScreen] Error loading system status:', error?.message || error);
+      setSystemStatus({ overall: 'unknown', services: [] });
+    } finally {
+      setSystemStatusLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
+
+  useEffect(() => {
+    loadSystemStatus();
+  }, [loadSystemStatus]);
 
   const filteredTickets = useMemo(() => {
-    let result = MOCK_TICKETS;
+    let result = tickets;
+
     if (ticketFilter !== 'all') {
-      result = result.filter(t => t.status === ticketFilter);
+      if (ticketFilter === 'resolved') {
+        result = result.filter((t) => t.status === 'resolved' || t.status === 'closed');
+      } else {
+        result = result.filter((t) => t.status === ticketFilter);
+      }
     }
+
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       result = result.filter(t => 
-        t.subject.toLowerCase().includes(q) ||
-        t.id.toLowerCase().includes(q)
+        String(t.subject || '').toLowerCase().includes(q) ||
+        String(t.id || '').toLowerCase().includes(q)
       );
     }
     return result;
-  }, [ticketFilter, searchQuery]);
+  }, [tickets, ticketFilter, searchQuery]);
+
+  const ticketFilterCounts = useMemo(() => ({
+    all: tickets.length,
+    open: tickets.filter((t) => t.status === 'open').length,
+    in_progress: tickets.filter((t) => t.status === 'in_progress').length,
+    resolved: tickets.filter((t) => t.status === 'resolved' || t.status === 'closed').length,
+  }), [tickets]);
 
   const filteredFAQ = useMemo(() => {
     if (!searchQuery) return MOCK_FAQ;
@@ -438,32 +454,101 @@ const BarberSupport = () => {
   }, [searchQuery]);
 
   // Handlers
-  const handleOpenTicket = (ticket) => {
+  const handleOpenTicket = useCallback(async (ticket) => {
     setSelectedTicket(ticket);
+    setReplyMessage('');
     setTicketDetailVisible(true);
-  };
+
+    try {
+      setTicketDetailLoading(true);
+      const { ticket: detailedTicket } = await getSupportTicketDetail(ticket.id, { role: supportRole });
+      if (detailedTicket) {
+        setSelectedTicket(detailedTicket);
+      }
+    } catch (error) {
+      console.error('[SupportScreen] Error loading ticket detail:', error?.message || error);
+    } finally {
+      setTicketDetailLoading(false);
+    }
+  }, [supportRole]);
+
+  const handleCloseTicketDetail = useCallback(() => {
+    setTicketDetailVisible(false);
+    setReplyMessage('');
+    setSelectedTicket(null);
+  }, []);
+
+  const handleSendReply = useCallback(async () => {
+    const trimmedMessage = replyMessage.trim();
+    if (!selectedTicket?.id || !trimmedMessage) {
+      return;
+    }
+
+    try {
+      setReplySending(true);
+      const { ticket: updatedTicket, message } = await sendSupportTicketMessage(
+        selectedTicket.id,
+        trimmedMessage,
+        { role: supportRole }
+      );
+
+      if (updatedTicket) {
+        setSelectedTicket(updatedTicket);
+      } else if (message) {
+        setSelectedTicket((prev) => ({
+          ...prev,
+          messages: [...(prev?.messages || []), message],
+        }));
+      }
+
+      setReplyMessage('');
+      loadTickets();
+    } catch (error) {
+      console.error('[SupportScreen] Error sending ticket reply:', error?.message || error);
+      Alert.alert('Erreur', 'Impossible d\'envoyer votre message pour le moment.');
+    } finally {
+      setReplySending(false);
+    }
+  }, [replyMessage, selectedTicket?.id, supportRole, loadTickets]);
 
   const handleSubmitTicket = () => {
     if (!ticketForm.subject || !ticketForm.category || !ticketForm.description) {
       Alert.alert('Erreur', 'Veuillez remplir tous les champs obligatoires');
       return;
     }
-    setNewTicketVisible(false);
-    Alert.alert('Succès', 'Votre demande a été soumise. Vous recevrez une réponse sous 24h.');
-    setTicketForm({ subject: '', category: '', description: '', urgency: 'normal', attachment: null });
+
+    createSupportTicket(ticketForm, { role: supportRole })
+      .then(() => {
+        setNewTicketVisible(false);
+        Alert.alert('Succès', 'Votre demande a été soumise. Vous recevrez une réponse sous 24h.');
+        setTicketForm({ subject: '', category: '', description: '', urgency: 'normal', attachment: null });
+        setActiveTab('tickets');
+        loadTickets();
+      })
+      .catch((error) => {
+        console.error('[SupportScreen] Error creating ticket:', error?.message || error);
+        Alert.alert('Erreur', 'Impossible de créer votre ticket pour le moment.');
+      });
   };
 
   const handleContactSupport = (method) => {
     switch(method) {
       case 'chat':
-        Alert.alert('Chat', 'Ouverture du chat en direct...');
+        Alert.alert('Chat direct', 'Cette fonctionnalité sera disponible prochainement.');
         break;
       case 'email':
-        Linking.openURL('mailto:support@barberia.com');
+        Linking.openURL('mailto:Oundir@oundir.tech?subject=Support%20Coifly');
         break;
-      case 'phone':
-        Linking.openURL('tel:+33123456789');
+      case 'whatsapp': {
+        const rawPhone = '0633007985';
+        const normalized = rawPhone.replace(/\D/g, '');
+        const international = normalized.startsWith('0')
+          ? `212${normalized.slice(1)}`
+          : normalized;
+        const message = encodeURIComponent('Bonjour, j\'ai besoin d\'aide sur Coifly Support.');
+        Linking.openURL(`https://wa.me/${international}?text=${message}`);
         break;
+      }
     }
   };
 
@@ -531,9 +616,9 @@ const BarberSupport = () => {
           />
           <QuickAction 
             icon="phone" 
-            label="Appeler" 
+            label="WhatsApp" 
             color={COLORS.secondary}
-            onPress={() => handleContactSupport('phone')} 
+            onPress={() => handleContactSupport('whatsapp')} 
           />
         </View>
       </View>
@@ -546,7 +631,7 @@ const BarberSupport = () => {
             <Text style={styles.seeAllText}>Voir tout</Text>
           </TouchableOpacity>
         </View>
-        {MOCK_TICKETS.slice(0, 3).map(ticket => (
+        {tickets.slice(0, 3).map(ticket => (
           <TicketCard key={ticket.id} ticket={ticket} onPress={() => handleOpenTicket(ticket)} />
         ))}
       </View>
@@ -555,15 +640,48 @@ const BarberSupport = () => {
       <View style={styles.sectionContainer}>
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>État du système</Text>
-          <View style={[styles.overallStatus, { backgroundColor: `${COLORS.success}15` }]}>
-            <View style={[styles.statusDot, { backgroundColor: COLORS.success }]} />
-            <Text style={[styles.overallStatusText, { color: COLORS.success }]}>Opérationnel</Text>
+          <View
+            style={[
+              styles.overallStatus,
+              {
+                backgroundColor: `${(SYSTEM_STATUS_CONFIG[systemStatus?.overall] || SYSTEM_STATUS_CONFIG.unknown).color}15`,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: (SYSTEM_STATUS_CONFIG[systemStatus?.overall] || SYSTEM_STATUS_CONFIG.unknown).color,
+                },
+              ]}
+            />
+            <Text
+              style={[
+                styles.overallStatusText,
+                {
+                  color: (SYSTEM_STATUS_CONFIG[systemStatus?.overall] || SYSTEM_STATUS_CONFIG.unknown).color,
+                },
+              ]}
+            >
+              {(SYSTEM_STATUS_CONFIG[systemStatus?.overall] || SYSTEM_STATUS_CONFIG.unknown).label}
+            </Text>
           </View>
         </View>
         <View style={styles.systemStatusCard}>
-          {SYSTEM_STATUS.services.map((service, idx) => (
-            <SystemStatusItem key={idx} service={service} />
-          ))}
+          {systemStatusLoading ? (
+            <View style={{ paddingVertical: 12, alignItems: 'center' }}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+            </View>
+          ) : systemStatus.services.length ? (
+            systemStatus.services.map((service, idx) => (
+              <SystemStatusItem key={service.id || idx} service={service} />
+            ))
+          ) : (
+            <Text style={{ color: COLORS.textSecondary, textAlign: 'center', paddingVertical: 8 }}>
+              État du système indisponible pour le moment.
+            </Text>
+          )}
         </View>
       </View>
 
@@ -607,33 +725,40 @@ const BarberSupport = () => {
   const renderTickets = () => (
     <View style={{ flex: 1 }}>
       {/* Filter */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterContainer}>
-        {[
-          { id: 'all', label: 'Tous' },
-          { id: 'open', label: 'Ouverts' },
-          { id: 'in_progress', label: 'En cours' },
-          { id: 'resolved', label: 'Résolus' },
-          { id: 'closed', label: 'Fermés' }
-        ].map(filter => (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.filterContainer}
+        contentContainerStyle={styles.filterScrollContent}
+      >
+        {TICKET_STATUS_FILTERS.map(filter => (
           <TouchableOpacity
             key={filter.id}
             style={[styles.filterChip, ticketFilter === filter.id && styles.filterChipActive]}
             onPress={() => setTicketFilter(filter.id)}
+            activeOpacity={0.8}
           >
-            <Text style={[styles.filterChipText, ticketFilter === filter.id && styles.filterChipTextActive]}>
-              {filter.label}
-            </Text>
+            <View style={styles.filterChipTextRow}>
+              <Text style={[styles.filterChipText, ticketFilter === filter.id && styles.filterChipTextActive]}>
+                {filter.label}
+              </Text>
+              <Text style={[styles.filterChipCount, ticketFilter === filter.id && styles.filterChipCountActive]}>
+                {ticketFilterCounts[filter.id] || 0}
+              </Text>
+            </View>
           </TouchableOpacity>
         ))}
       </ScrollView>
 
       <FlatList
         data={filteredTickets}
-        keyExtractor={item => item.id}
+        keyExtractor={item => String(item.id)}
         renderItem={({ item }) => (
           <TicketCard ticket={item} onPress={() => handleOpenTicket(item)} />
         )}
         contentContainerStyle={styles.ticketsList}
+        refreshing={ticketsLoading}
+        onRefresh={loadTickets}
         ListEmptyComponent={
           <View style={styles.emptyState}>
             <MaterialCommunityIcons name="ticket-outline" size={50} color={COLORS.gray600} />
@@ -700,7 +825,7 @@ const BarberSupport = () => {
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.tutorialsContainer}>
       {/* Getting Started */}
       <View style={styles.tutorialSection}>
-        <Text style={styles.tutorialSectionTitle}>🚀 Commencer avec Barberia</Text>
+        <Text style={styles.tutorialSectionTitle}>🚀 Commencer avec Coifly</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {MOCK_TUTORIALS.filter(t => t.category === 'getting_started').map(tutorial => (
             <TutorialCard 
@@ -757,7 +882,7 @@ const BarberSupport = () => {
             <MaterialCommunityIcons name="certificate" size={24} color={COLORS.warning} />
           </View>
           <View style={styles.resourceInfo}>
-            <Text style={styles.resourceTitle}>Certifications Barberia</Text>
+            <Text style={styles.resourceTitle}>Certifications Coifly</Text>
             <Text style={styles.resourceMeta}>Obtenez vos badges pro</Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color={COLORS.gray500} />
@@ -769,7 +894,7 @@ const BarberSupport = () => {
           </View>
           <View style={styles.resourceInfo}>
             <Text style={styles.resourceTitle}>Forum communautaire</Text>
-            <Text style={styles.resourceMeta}>Échangez avec d'autres barbiers</Text>
+            <Text style={styles.resourceMeta}>Échangez avec la communauté Coifly</Text>
           </View>
           <Ionicons name="chevron-forward" size={22} color={COLORS.gray500} />
         </TouchableOpacity>
@@ -805,7 +930,7 @@ const BarberSupport = () => {
                   <Text style={styles.headerBadgeText}>24/7</Text>
                 </View>
               </View>
-              <Text style={styles.headerSubtitle}>Centre d'aide Barberia</Text>
+              <Text style={styles.headerSubtitle}>Centre d'aide Coifly</Text>
             </View>
           </View>
           <TouchableOpacity 
@@ -871,14 +996,14 @@ const BarberSupport = () => {
         animationType="slide"
         transparent={true}
         visible={ticketDetailVisible}
-        onRequestClose={() => setTicketDetailVisible(false)}
+        onRequestClose={handleCloseTicketDetail}
       >
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
             {selectedTicket && (
               <>
                 <View style={styles.modalHeader}>
-                  <TouchableOpacity onPress={() => setTicketDetailVisible(false)}>
+                  <TouchableOpacity onPress={handleCloseTicketDetail}>
                     <Ionicons name="close" size={28} color={COLORS.text} />
                   </TouchableOpacity>
                   <Text style={styles.modalTitle}>{selectedTicket.id}</Text>
@@ -917,25 +1042,33 @@ const BarberSupport = () => {
                   {/* Messages */}
                   <View style={styles.messagesSection}>
                     <Text style={styles.messagesSectionTitle}>Conversation</Text>
-                    {selectedTicket.messages.map(msg => (
-                      <View 
-                        key={msg.id} 
-                        style={[
-                          styles.messageItem,
-                          msg.from === 'user' ? styles.messageUser : styles.messageSupport
-                        ]}
-                      >
-                        <View style={styles.messageHeader}>
-                          <Text style={styles.messageSender}>
-                            {msg.from === 'user' ? 'Vous' : 'Support Barberia'}
-                          </Text>
-                          <Text style={styles.messageDate}>
-                            {new Date(msg.date).toLocaleString()}
-                          </Text>
-                        </View>
-                        <Text style={styles.messageText}>{msg.text}</Text>
+                    {ticketDetailLoading ? (
+                      <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                        <ActivityIndicator size="small" color={COLORS.primary} />
                       </View>
-                    ))}
+                    ) : (selectedTicket.messages || []).length > 0 ? (
+                      (selectedTicket.messages || []).map(msg => (
+                        <View 
+                          key={msg.id} 
+                          style={[
+                            styles.messageItem,
+                            msg.from === 'user' ? styles.messageUser : styles.messageSupport
+                          ]}
+                        >
+                          <View style={styles.messageHeader}>
+                            <Text style={styles.messageSender}>
+                              {msg.from === 'user' ? 'Vous' : 'Support Coifly'}
+                            </Text>
+                            <Text style={styles.messageDate}>
+                              {new Date(msg.date).toLocaleString()}
+                            </Text>
+                          </View>
+                          <Text style={styles.messageText}>{msg.text}</Text>
+                        </View>
+                      ))
+                    ) : (
+                      <Text style={[styles.emptyStateText, { paddingVertical: 12 }]}>Aucun message pour ce ticket.</Text>
+                    )}
                   </View>
 
                   {/* Reply */}
@@ -946,9 +1079,16 @@ const BarberSupport = () => {
                         placeholder="Ajouter un commentaire..."
                         placeholderTextColor={COLORS.gray600}
                         multiline
+                        value={replyMessage}
+                        onChangeText={setReplyMessage}
+                        editable={!replySending}
                       />
-                      <TouchableOpacity style={styles.replyButton}>
-                        <Ionicons name="send" size={20} color={COLORS.black} />
+                      <TouchableOpacity style={styles.replyButton} onPress={handleSendReply} disabled={replySending}>
+                        {replySending ? (
+                          <ActivityIndicator size="small" color={COLORS.black} />
+                        ) : (
+                          <Ionicons name="send" size={20} color={COLORS.black} />
+                        )}
                       </TouchableOpacity>
                     </View>
                   )}
@@ -1081,4 +1221,4 @@ const BarberSupport = () => {
   );
 };
 
-export default BarberSupport;
+export default SupportScreen;

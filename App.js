@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import AppNavigator from './src/navigation/AppNavigator';
 import { useAuthStore } from './src/store/authStore';
@@ -11,6 +12,20 @@ import {
 
 // Garder le splash screen visible pendant l'initialisation
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const linking = {
+  prefixes: [
+    Linking.createURL('/'),
+    'coifly://',
+    'https://coifly.app',
+    'https://www.coifly.app',
+  ],
+  config: {
+    screens: {
+      SalonDetail: 'salon/:slug',
+    },
+  },
+};
 
 export default function App() {
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
@@ -73,7 +88,7 @@ export default function App() {
   }, []);
 
   return (
-    <NavigationContainer ref={navigationRef}>
+    <NavigationContainer ref={navigationRef} linking={linking}>
       <AppNavigator isAuthenticated={isAuthenticated} />
     </NavigationContainer>
   );

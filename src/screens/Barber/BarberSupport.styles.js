@@ -21,7 +21,7 @@ const COLORS = {
   // Text Colors
   white: '#FFFFFF',
   cream: '#F5ECD7',
-  text: '#F5ECD7',
+  text: '#ffffff',
   textSecondary: '#9A8F88',
   textMuted: '#6B6460',
   textDisabled: '#4A4240',
@@ -97,6 +97,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.md,
+    paddingTop: SPACING.xl + 20,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
   },
@@ -669,28 +670,48 @@ export const styles = StyleSheet.create({
   // ============================================================================
   filterContainer: {
     marginBottom: SPACING.md,
+    maxHeight: 48,
+  },
+  filterScrollContent: {
+    paddingRight: 10,
+    alignItems: 'center',
   },
   filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 20,
     backgroundColor: COLORS.surface,
     marginRight: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
+    minWidth: 92,
   },
   filterChipActive: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
+  filterChipTextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   filterChipText: {
     fontSize: 13,
     color: COLORS.textSecondary,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   filterChipTextActive: {
     color: COLORS.black,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  filterChipCount: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textMuted,
+  },
+  filterChipCountActive: {
+    color: COLORS.black,
   },
   ticketsList: {
     paddingBottom: 100,
