@@ -14,10 +14,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
+import { pickImage, takePhoto } from '../../services/imageUploadService';
+import { uploadAvatar } from '../../services/profileService';
 import { useAuthStore } from '../../store/authStore';
 import {
   assignBarberRole,
@@ -458,6 +461,7 @@ const BarberOnboardingScreen = ({ navigation }) => {
   const [selectedSpecialties, setSelectedSpecialties] = useState([]);
   const [experience, setExperience] = useState('');
   const [description, setDescription] = useState('');
+  const [barberPhoto, setBarberPhoto] = useState(null);
 
   // ── Step 4: Disponibilités ──────────────────────────────
   const [schedule, setSchedule] = useState(
@@ -631,6 +635,27 @@ const BarberOnboardingScreen = ({ navigation }) => {
     );
   };
 
+  const handlePickBarberPhoto = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert('Photo de profil', 'Choisissez la source', [
+      {
+        text: 'Galerie',
+        onPress: async () => {
+          const image = await pickImage({ aspect: [1, 1], quality: 0.8 });
+          if (image) setBarberPhoto(image);
+        },
+      },
+      {
+        text: 'Caméra',
+        onPress: async () => {
+          const image = await takePhoto({ aspect: [1, 1], quality: 0.8 });
+          if (image) setBarberPhoto(image);
+        },
+      },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
+
   // ── Schedule handlers ───────────────────────────────────
   const toggleDay = (key) => {
     setSchedule((prev) => ({
@@ -659,6 +684,7 @@ const BarberOnboardingScreen = ({ navigation }) => {
     try {
       const userId = user?.id;
       if (!userId) throw new Error('Utilisateur non identifié');
+      let effectiveBarberId = null;
 
       // 1️⃣ Assigner le rôle barber
       console.log('[BarberOnboarding] Étape 1: Assignation du rôle barber...');
@@ -691,12 +717,16 @@ const BarberOnboardingScreen = ({ navigation }) => {
           throw new Error(createRes.message || 'Impossible de créer le profil barber');
         }
       } else {
+        effectiveBarberId = createRes.data?.barber_id || createRes.data?.id || createRes.data?.barberId || null;
         console.log('[BarberOnboarding] ✅ Profil barber créé avec succès');
+        console.log('[BarberOnboarding] Barber ID résolu:', effectiveBarberId);
       }
+
+      const barberApiId = effectiveBarberId || userId;
 
       // 2️⃣ Rejoindre le salon
       console.log('[BarberOnboarding] Étape 2: Candidature au salon...');
-      const joinRes = await joinSalon(userId, selectedSalon.id);
+      const joinRes = await joinSalon(barberApiId, selectedSalon.id);
       if (!joinRes.success) {
         // Vérifier si l'utilisateur est déjà assigné à ce salon
         const alreadyAssigned = joinRes.message?.toLowerCase().includes('déjà assigné') || 
@@ -713,7 +743,7 @@ const BarberOnboardingScreen = ({ navigation }) => {
 
       // 3️⃣ Mettre à jour le profil (spécialités, expérience, description)
       console.log('[BarberOnboarding] Étape 3: Mise à jour du profil...');
-      const profileRes = await setBarberProfile(userId, {
+      const profileRes = await setBarberProfile(barberApiId, {
         specialties: specialtyNames,
         experience: experience,
         description: description,
@@ -730,9 +760,20 @@ const BarberOnboardingScreen = ({ navigation }) => {
         console.log('[BarberOnboarding] ✅ Profil mis à jour');
       }
 
+      // 3.5️⃣ Uploader la photo de profil si elle a été choisie
+      if (barberPhoto?.uri) {
+        console.log('[BarberOnboarding] Étape 3.5: Upload de la photo de profil...');
+        try {
+          await uploadAvatar(barberPhoto.uri);
+          console.log('[BarberOnboarding] ✅ Photo de profil uploadée');
+        } catch (avatarError) {
+          console.warn('[BarberOnboarding] ⚠️ Upload avatar ignoré:', avatarError?.response?.data?.message || avatarError?.message);
+        }
+      }
+
       // 4️⃣ Définir les disponibilités
       console.log('[BarberOnboarding] Étape 4: Disponibilités...');
-      const availRes = await setBarberAvailability(userId, schedule);
+      const availRes = await setBarberAvailability(barberApiId, schedule);
       if (!availRes.success) {
         console.warn('[BarberOnboarding] ⚠️ Disponibilités non définies:', availRes.message);
         // Ne pas bloquer si le profil barber n'existe pas encore
@@ -1023,9 +1064,36 @@ const BarberOnboardingScreen = ({ navigation }) => {
 
               {/* Photo (optional) */}
               <Animatable.View animation="fadeInUp" delay={400} duration={400} useNativeDriver>
-                <TouchableOpacity style={styles.photoUpload}>
-                  <Feather name="camera" size={24} color={COLORS.textMuted} />
-                  <Text style={styles.photoUploadText}>Ajouter une photo (optionnel)</Text>
+                <TouchableOpacity
+                  style={[styles.photoUpload, barberPhoto && styles.photoUploadFilled]}
+                  onPress={handlePickBarberPhoto}
+                  activeOpacity={0.8}
+                >
+                  {barberPhoto ? (
+                    <View style={styles.photoPreviewContainer}>
+                      <Image
+                        source={{ uri: barberPhoto.uri }}
+                        style={styles.photoPreviewImage}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.photoOverlay} />
+                      <View style={styles.photoEditBadge}>
+                        <Feather name="edit-2" size={14} color={COLORS.white} />
+                      </View>
+                      <View style={styles.photoLabelRow}>
+                        <Feather name="check-circle" size={14} color={COLORS.success} />
+                        <Text style={styles.photoLabelText}>Photo ajoutée</Text>
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={styles.photoIconCircle}>
+                        <Feather name="camera" size={24} color={COLORS.primary} />
+                      </View>
+                      <Text style={styles.photoUploadTitle}>Ajouter votre photo</Text>
+                      <Text style={styles.photoUploadText}>Galerie ou caméra · JPG, PNG · 5 MB max</Text>
+                    </>
+                  )}
                 </TouchableOpacity>
               </Animatable.View>
             </Animatable.View>
@@ -1102,6 +1170,7 @@ const BarberOnboardingScreen = ({ navigation }) => {
                     delay={250}
                   />
                   <ReviewRow icon="award" label="Expérience" value={`${experience} ans`} delay={280} />
+                  <ReviewRow icon="camera" label="Photo" value={barberPhoto ? 'Ajoutée' : 'Non ajoutée'} delay={295} />
                   {description ? (
                     <ReviewRow icon="edit-3" label="Description" value={description} delay={310} />
                   ) : null}
@@ -1668,21 +1737,91 @@ const styles = StyleSheet.create({
 
   // ── Photo ──────────────────────────────────────────
   photoUpload: {
-    height: 80,
+    height: 150,
     borderRadius: 14,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderStyle: 'dashed',
     borderColor: 'rgba(212, 168, 75, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(212, 168, 75, 0.05)',
-    flexDirection: 'row',
-    gap: 10,
+    gap: 6,
+    overflow: 'hidden',
+  },
+  photoUploadFilled: {
+    borderStyle: 'solid',
+    borderColor: COLORS.primary,
+    borderWidth: 1.5,
+    padding: 0,
+  },
+  photoIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(212, 168, 75, 0.1)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(212, 168, 75, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  photoUploadTitle: {
+    fontSize: 15,
+    color: COLORS.text,
+    fontWeight: '700',
   },
   photoUploadText: {
-    fontSize: 13,
+    fontSize: 11,
     color: COLORS.textMuted,
     fontWeight: '500',
+    letterSpacing: 0.2,
+  },
+  photoPreviewContainer: {
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+  },
+  photoPreviewImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 14,
+  },
+  photoOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+    borderRadius: 14,
+  },
+  photoEditBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(212, 168, 75, 0.3)',
+  },
+  photoLabelRow: {
+    position: 'absolute',
+    bottom: 10,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(46, 204, 113, 0.2)',
+  },
+  photoLabelText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.white,
   },
 
   // ── Schedule ───────────────────────────────────────

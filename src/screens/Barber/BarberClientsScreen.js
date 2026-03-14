@@ -14,7 +14,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
-import { useAuthStore } from '../../store/authStore';
+import barberHomeService from '../../services/barberHomeService';
 import {
   getBarberClients,
   getBarberClientStats,
@@ -188,15 +188,42 @@ const FilterChip = ({ filter, isActive, onPress }) => (
 // ── MAIN SCREEN ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 export default function BarberClientsScreen({ navigation }) {
-  const { user } = useAuthStore();
-  const barberId = user?.id;
-
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('all');
+  const [barberId, setBarberId] = useState(null);
   const [clients, setClients] = useState([]);
   const [stats, setStats] = useState({ total: 0, vip: 0, new: 0, walk_in: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const resolveBarberId = async () => {
+      try {
+        const resolvedBarberId = await barberHomeService.getBarberIdFromStorage();
+        if (!mounted) return;
+
+        if (!resolvedBarberId) {
+          setError('Impossible de récupérer votre profil coiffeur.');
+          setLoading(false);
+          return;
+        }
+
+        setBarberId(resolvedBarberId);
+      } catch (resolveError) {
+        if (!mounted) return;
+        setError('Impossible de récupérer votre profil coiffeur.');
+        setLoading(false);
+      }
+    };
+
+    resolveBarberId();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // ── Chargement des stats globales ─────────────────────────
   const loadStats = useCallback(async () => {
@@ -238,6 +265,7 @@ export default function BarberClientsScreen({ navigation }) {
   }, [barberId]);
 
   useEffect(() => {
+    if (!barberId) return;
     loadStats();
     loadClients('all', '');
   }, [loadStats, loadClients]);
