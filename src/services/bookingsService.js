@@ -1,5 +1,8 @@
 import api from './api';
 
+const DEFAULT_SALON_IMAGE_URL =
+  'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=800&q=80';
+
 /**
  * Service pour gérer les rendez-vous du client
  */
@@ -185,6 +188,8 @@ export const loadAllBookingsTabs = async () => {
  * @returns {Object} Booking formaté pour l'UI
  */
 export const mapApiBookingToUI = (apiBooking) => {
+  const normalizedStatus = normalizeBookingStatus(apiBooking.status);
+
   return {
     id: apiBooking.id,
     salon: apiBooking.salon_name,
@@ -193,8 +198,8 @@ export const mapApiBookingToUI = (apiBooking) => {
     date: formatDate(apiBooking.date),
     time: apiBooking.time,
     price: apiBooking.price,
-    status: apiBooking.status,
-    image: apiBooking.salon_image,
+    status: normalizedStatus,
+    image: apiBooking.salon_image || DEFAULT_SALON_IMAGE_URL,
     address: apiBooking.salon_address,
     hasReview: apiBooking.has_review || false,
     // Champs supplémentaires
@@ -202,7 +207,24 @@ export const mapApiBookingToUI = (apiBooking) => {
     service_id: apiBooking.service_id,
     barber_id: apiBooking.barber_id,
     created_at: apiBooking.created_at,
+    raw_status: apiBooking.status,
   };
+};
+
+/**
+ * Normaliser les statuts API vers les statuts UI utilisés dans l'application
+ * @param {String} status - Statut API
+ * @returns {String} Statut UI normalisé
+ */
+const normalizeBookingStatus = (status) => {
+  switch (status) {
+    case 'completed':
+      return 'done';
+    case 'canceled':
+      return 'cancelled';
+    default:
+      return status;
+  }
 };
 
 /**

@@ -195,6 +195,9 @@ const TABS = [
   { id: 'history', label: 'Historique', icon: 'history' },
 ];
 
+const DEFAULT_SALON_IMAGE_URL =
+  'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=800&q=80';
+
 // ═══════════════════════════════════════════════════════════════
 // ── STATUS BADGE ────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
@@ -234,6 +237,7 @@ const SkeletonCard = () => (
 // ═══════════════════════════════════════════════════════════════
 const BookingCard = ({ booking, onPress, onCancel, onReview, onRebook }) => {
   const statusConfig = STATUS_CONFIG[booking.status];
+  const bookingImageUri = booking?.image || DEFAULT_SALON_IMAGE_URL;
 
   const renderActions = () => {
     switch (booking.status) {
@@ -335,7 +339,7 @@ const BookingCard = ({ booking, onPress, onCancel, onReview, onRebook }) => {
       <View style={styles.cardContent}>
         {/* Row haut : image + infos */}
         <View style={styles.cardTopRow}>
-          <Image source={{ uri: booking.image }} style={styles.cardImage} />
+          <Image source={{ uri: bookingImageUri }} style={styles.cardImage} />
 
           <View style={styles.cardInfo}>
             {/* Nom salon + badge */}
@@ -555,11 +559,24 @@ const MyBookingsScreen = ({ navigation }) => {
     try {
       setError(null);
       const data = await getClientBookings();
+      console.log('📥 [MyBookingsScreen] GET /bookings - Réponse brute:', data);
+      console.log('📦 [MyBookingsScreen] GET /bookings - bookings bruts:', data?.bookings || []);
+
       const mappedBookings = (data.bookings || []).map(b => mapApiBookingToUI(b));
+      console.log('🧪 [MyBookingsScreen] GET /bookings - Premier booking brut vs mappé:', {
+        raw: (data.bookings || [])[0] || null,
+        mapped: mappedBookings[0] || null,
+      });
+
       setBookings(mappedBookings);
       console.log('[MyBookingsScreen] Bookings chargés:', mappedBookings.length);
     } catch (err) {
       console.error('[MyBookingsScreen] Erreur chargement bookings:', err);
+      console.error('❌ [MyBookingsScreen] Détails erreur GET /bookings:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+      });
       setError('Erreur lors du chargement des réservations');
       // Garder les données existantes en cas d'erreur
     } finally {
@@ -595,7 +612,8 @@ const MyBookingsScreen = ({ navigation }) => {
           onPress: async () => {
             try {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-              await cancelBooking(booking.id);
+              const cancelResponse = await cancelBooking(booking.id);
+              console.log(`📥 [MyBookingsScreen] POST /bookings/${booking.id}/cancel - Réponse brute:`, cancelResponse);
               
               // Mettre à jour l'état localement
               setBookings((prev) =>
@@ -608,6 +626,11 @@ const MyBookingsScreen = ({ navigation }) => {
               console.log('[MyBookingsScreen] Booking annulé:', booking.id);
             } catch (err) {
               console.error('[MyBookingsScreen] Erreur annulation:', err);
+              console.error(`❌ [MyBookingsScreen] Détails erreur POST /bookings/${booking.id}/cancel:`, {
+                status: err?.response?.status,
+                data: err?.response?.data,
+                message: err?.message,
+              });
               Alert.alert('Erreur', 'Impossible d\'annuler le rendez-vous');
             }
           },
@@ -622,7 +645,8 @@ const MyBookingsScreen = ({ navigation }) => {
 
   const handleSubmitReview = async ({ bookingId, rating, comment }) => {
     try {
-      await submitBookingReview(bookingId, rating, comment);
+      const reviewResponse = await submitBookingReview(bookingId, rating, comment);
+      console.log(`📥 [MyBookingsScreen] POST /bookings/${bookingId}/review - Réponse brute:`, reviewResponse);
       
       // Mettre à jour l'état localement
       setBookings((prev) =>
@@ -637,6 +661,11 @@ const MyBookingsScreen = ({ navigation }) => {
       console.log('[MyBookingsScreen] Avis enregistré pour:', bookingId);
     } catch (err) {
       console.error('[MyBookingsScreen] Erreur soumission avis:', err);
+      console.error(`❌ [MyBookingsScreen] Détails erreur POST /bookings/${bookingId}/review:`, {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+      });
       Alert.alert('Erreur', 'Impossible d\'enregistrer votre avis');
     }
   };

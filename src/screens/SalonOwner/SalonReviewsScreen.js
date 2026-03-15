@@ -143,6 +143,7 @@ const AVATAR_COLORS = [
 ];
 
 const getAvatarColor = (name) => {
+  if (!name || typeof name !== 'string') return AVATAR_COLORS[0];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -369,7 +370,8 @@ const ReplyModal = ({ visible, review, onSend, onClose }) => {
 
   if (!review) return null;
 
-  const avatarColor = getAvatarColor(review.name);
+  const reviewName = review?.name || 'Anonyme';
+  const avatarColor = getAvatarColor(reviewName);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -383,12 +385,12 @@ const ReplyModal = ({ visible, review, onSend, onClose }) => {
           <View style={styles.replyContext}>
             <View style={[styles.replyContextAvatar, { backgroundColor: avatarColor + '18' }]}>
               <Text style={[styles.replyContextAvatarText, { color: avatarColor }]}>
-                {review.name.charAt(0)}
+                {reviewName.charAt(0)}
               </Text>
             </View>
             <View style={styles.replyContextInfo}>
               <View style={styles.replyContextNameRow}>
-                <Text style={styles.replyContextName}>{review.name}</Text>
+                <Text style={styles.replyContextName}>{reviewName}</Text>
                 <Stars rating={review.rating} size={11} />
               </View>
               <Text style={styles.replyContextComment} numberOfLines={2}>{review.comment}</Text>
@@ -412,7 +414,7 @@ const ReplyModal = ({ visible, review, onSend, onClose }) => {
               maxLength={300}
               textAlignVertical="top"
             />
-            <Text style={styles.replyCharCount}>{replyText.length}/300</Text>
+            <Text style={styles.replyCharCount}>{(replyText || '').length}/300</Text>
           </View>
 
           {/* Quick replies */}

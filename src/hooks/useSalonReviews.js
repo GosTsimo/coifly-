@@ -28,12 +28,18 @@ export const useSalonReviews = (salonId) => {
       setError(null);
 
       const result = await salonReviewsService.getSalonReviews(salonId, limit, offset, 'recent', activeFilter);
+      console.log('📥 [useSalonReviews] GET /salons/:id/reviews - Réponse brute:', result);
 
       const reviewsData = Array.isArray(result?.reviews) ? result.reviews : [];
       setReviews(reviewsData);
       console.log(`✅ [useSalonReviews] Loaded ${reviewsData.length} reviews`);
     } catch (err) {
       console.error('❌ [useSalonReviews] Error loading reviews:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur LOAD reviews:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+      });
       setError(err.message);
     } finally {
       setLoading(false);
@@ -51,6 +57,8 @@ export const useSalonReviews = (salonId) => {
         salonReviewsService.getSalonReviews(salonId, 20, 0, 'recent', activeFilter),
         salonReviewsService.getReviewStats(salonId),
       ]);
+      console.log('📥 [useSalonReviews] REFRESH - Réponse brute reviews:', reviewsResult);
+      console.log('📥 [useSalonReviews] REFRESH - Réponse brute stats:', statsResult);
 
       const reviewsData = Array.isArray(reviewsResult?.reviews) ? reviewsResult.reviews : [];
       const statsData = statsResult || {};
@@ -60,6 +68,11 @@ export const useSalonReviews = (salonId) => {
       console.log(`✅ [useSalonReviews] Refreshed ${reviewsData.length} reviews`);
     } catch (err) {
       console.error('❌ [useSalonReviews] Error refreshing reviews:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur REFRESH reviews:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+      });
       setError(err.message);
     } finally {
       setRefreshing(false);
@@ -72,10 +85,16 @@ export const useSalonReviews = (salonId) => {
       console.log('\n✨ [useSalonReviews] LOAD stats');
 
       const result = await salonReviewsService.getReviewStats(salonId);
+      console.log('📥 [useSalonReviews] GET /salons/:id/reviews/stats - Réponse brute:', result);
       setStats(result);
       console.log(`✅ [useSalonReviews] Stats loaded`);
     } catch (err) {
       console.error('❌ [useSalonReviews] Error loading stats:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur LOAD stats:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+      });
       setError(err.message);
     }
   }, [salonId]);
@@ -93,10 +112,12 @@ export const useSalonReviews = (salonId) => {
 
       if (filterType === 'all') {
         const result = await salonReviewsService.getSalonReviews(salonId, 20, 0, 'recent', 'all');
+        console.log('📥 [useSalonReviews] FILTER all - Réponse brute:', result);
         const reviewsData = Array.isArray(result?.reviews) ? result.reviews : [];
         setReviews(reviewsData);
       } else {
         const result = await salonReviewsService.getReviewsByFilter(salonId, filterType, 20);
+        console.log(`📥 [useSalonReviews] FILTER ${filterType} - Réponse brute:`, result);
         const reviewsData = Array.isArray(result?.reviews) ? result.reviews : [];
         setReviews(reviewsData);
       }
@@ -104,6 +125,12 @@ export const useSalonReviews = (salonId) => {
       console.log(`✅ [useSalonReviews] Filtered to ${filterType}`);
     } catch (err) {
       console.error('❌ [useSalonReviews] Error filtering reviews:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur FILTER reviews:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+        filterType,
+      });
       setError(err.message);
     } finally {
       setLoading(false);
@@ -120,6 +147,7 @@ export const useSalonReviews = (salonId) => {
       setError(null);
 
       const result = await salonReviewsService.sendReply(salonId, reviewId, replyText);
+      console.log(`📥 [useSalonReviews] POST /salons/:id/reviews/${reviewId}/reply - Réponse brute:`, result);
 
       // Update reviews array with new reply
       setReviews((prev) =>
@@ -132,6 +160,12 @@ export const useSalonReviews = (salonId) => {
       return result;
     } catch (err) {
       console.error('❌ [useSalonReviews] Error sending reply:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur SEND reply:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+        reviewId,
+      });
       setError(err.message);
       throw err;
     } finally {
@@ -149,6 +183,7 @@ export const useSalonReviews = (salonId) => {
       setError(null);
 
       const result = await salonReviewsService.editReply(salonId, reviewId, replyText);
+      console.log(`📥 [useSalonReviews] PUT /salons/:id/reviews/${reviewId}/reply - Réponse brute:`, result);
 
       // Update reviews array
       setReviews((prev) =>
@@ -161,6 +196,12 @@ export const useSalonReviews = (salonId) => {
       return result;
     } catch (err) {
       console.error('❌ [useSalonReviews] Error editing reply:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur EDIT reply:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+        reviewId,
+      });
       setError(err.message);
       throw err;
     } finally {
@@ -178,6 +219,7 @@ export const useSalonReviews = (salonId) => {
       setError(null);
 
       const result = await salonReviewsService.deleteReply(salonId, reviewId);
+      console.log(`📥 [useSalonReviews] DELETE /salons/:id/reviews/${reviewId}/reply - Réponse brute:`, result);
 
       // Update reviews array - remove reply
       setReviews((prev) =>
@@ -190,6 +232,12 @@ export const useSalonReviews = (salonId) => {
       return result;
     } catch (err) {
       console.error('❌ [useSalonReviews] Error deleting reply:', err.message);
+      console.error('❌ [useSalonReviews] Détails erreur DELETE reply:', {
+        status: err?.response?.status,
+        data: err?.response?.data,
+        message: err?.message,
+        reviewId,
+      });
       setError(err.message);
       throw err;
     } finally {
