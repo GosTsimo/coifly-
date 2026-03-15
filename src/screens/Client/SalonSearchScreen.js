@@ -49,8 +49,8 @@ const COLORS = {
   card: '#1E1E1E',           // Surface 2
 
   // — Textes —
-  white: '#F5ECD7',          // Crème Sable
-  text: '#F5ECD7',           // Crème Sable — texte principal
+  white: '#ffffff',          // Crème Sable
+  text: '#ffffff',           // Crème Sable — texte principal
   textSecondary: '#9A8F88',  // Gris 2
   textMuted: '#6B6460',      // Gris Chaud
   textDisabled: '#4A4440',

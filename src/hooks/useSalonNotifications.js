@@ -13,8 +13,24 @@ export const useSalonNotifications = (salonId) => {
   const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
 
+  // Évite le skeleton infini si l'écran est ouvert sans salonId.
+  useEffect(() => {
+    if (!salonId) {
+      setLoading(false);
+      setRefreshing(false);
+      setNotifications([]);
+      setUnreadCount(0);
+      setError('Salon ID manquant');
+    }
+  }, [salonId]);
+
   // ── Load notifications ──────────────────────────────────────
   const loadNotifications = useCallback(async (limit = 20, offset = 0) => {
+    if (!salonId) {
+      setLoading(false);
+      return;
+    }
+
     try {
       console.log('\n✨ [useSalonNotifications] LOAD notifications');
       setLoading(true);
@@ -41,6 +57,11 @@ export const useSalonNotifications = (salonId) => {
 
   // ── Refresh notifications and unread count ──────────────────
   const refreshNotifications = useCallback(async () => {
+    if (!salonId) {
+      setRefreshing(false);
+      return;
+    }
+
     try {
       console.log('\n✨ [useSalonNotifications] REFRESH notifications');
       setRefreshing(true);
@@ -69,6 +90,11 @@ export const useSalonNotifications = (salonId) => {
 
   // ── Load unread count ───────────────────────────────────────
   const loadUnreadCount = useCallback(async () => {
+    if (!salonId) {
+      setUnreadCount(0);
+      return;
+    }
+
     try {
       console.log('\n✨ [useSalonNotifications] LOAD unread count');
 
@@ -86,6 +112,8 @@ export const useSalonNotifications = (salonId) => {
   // ── Mark notification as read ───────────────────────────────
   const markAsRead = useCallback(
     async (notificationId) => {
+      if (!salonId) return;
+
       try {
         console.log('\n✨ [useSalonNotifications] MARK as read');
         console.log(`   Notification: ${notificationId}`);
@@ -110,6 +138,8 @@ export const useSalonNotifications = (salonId) => {
 
   // ── Mark all notifications as read ──────────────────────────
   const markAllAsRead = useCallback(async () => {
+    if (!salonId) return;
+
     try {
       console.log('\n✨ [useSalonNotifications] MARK all as read');
 
@@ -128,6 +158,8 @@ export const useSalonNotifications = (salonId) => {
   // ── Delete notification ─────────────────────────────────────
   const deleteNotification = useCallback(
     async (notificationId) => {
+      if (!salonId) return;
+
       try {
         console.log('\n✨ [useSalonNotifications] DELETE notification');
         console.log(`   Notification: ${notificationId}`);
@@ -157,6 +189,8 @@ export const useSalonNotifications = (salonId) => {
 
   // ── Delete all notifications ────────────────────────────────
   const deleteAllNotifications = useCallback(async () => {
+    if (!salonId) return;
+
     try {
       console.log('\n✨ [useSalonNotifications] DELETE all notifications');
 

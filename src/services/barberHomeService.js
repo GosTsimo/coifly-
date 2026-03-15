@@ -133,9 +133,37 @@ export const getBarberBookings = async (barberId, date = null) => {
     });
 
     if (Array.isArray(responseData?.bookings)) {
+      const bookingFieldSamples = responseData.bookings.slice(0, 5).map((b) => ({
+        id: b?.id,
+        booking_id: b?.booking_id,
+        time: b?.time,
+        duration: b?.duration,
+        duration_minutes: b?.duration_minutes,
+        service_duration: b?.service_duration,
+        client_phone: b?.client_phone,
+        phone: b?.phone,
+        clientPhone: b?.clientPhone,
+        keys: b ? Object.keys(b) : [],
+      }));
+
       console.log(`✅ [API] GET ${API_BASE}/${barberId}/bookings - ${responseData.bookings.length} bookings trouvés`);
+      console.log(`🔎 [API] GET ${API_BASE}/${barberId}/bookings - Échantillon champs durée/téléphone:`, bookingFieldSamples);
     } else if (Array.isArray(responseData)) {
+      const bookingFieldSamples = responseData.slice(0, 5).map((b) => ({
+        id: b?.id,
+        booking_id: b?.booking_id,
+        time: b?.time,
+        duration: b?.duration,
+        duration_minutes: b?.duration_minutes,
+        service_duration: b?.service_duration,
+        client_phone: b?.client_phone,
+        phone: b?.phone,
+        clientPhone: b?.clientPhone,
+        keys: b ? Object.keys(b) : [],
+      }));
+
       console.log(`✅ [API] GET ${API_BASE}/${barberId}/bookings - Réponse est un array direct: ${responseData.length} bookings`);
+      console.log(`🔎 [API] GET ${API_BASE}/${barberId}/bookings - Échantillon champs durée/téléphone (array direct):`, bookingFieldSamples);
       // Si la réponse est directement un array, la wrapper
       return {
         success: true,

@@ -16,7 +16,6 @@ import {
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Animatable from 'react-native-animatable';
-import { Swipeable } from 'react-native-gesture-handler';
 import { useSalonBookings } from '../../hooks/useSalonBookings';
 
 // ═══════════════════════════════════════════════════════════════
@@ -277,8 +276,7 @@ const EmptyBookings = ({ onAddSlot }) => (
 // ═══════════════════════════════════════════════════════════════
 // ── BOOKING CARD ────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const BookingCard = ({ booking, onConfirm, onCancel, onDetail, delay }) => {
-  const swipeRef = useRef(null);
+const BookingCard = ({ booking, onDetail, delay }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const isConfirmed = booking.status === 'confirmed';
@@ -310,52 +308,6 @@ const BookingCard = ({ booking, onConfirm, onCancel, onDetail, delay }) => {
       Animated.spring(scaleAnim, { toValue: 1, friction: 4, useNativeDriver: true }),
     ]).start();
     onDetail(booking);
-  };
-
-  // ── Swipe right → Confirm ───────────────────────────
-  const renderLeftActions = (progress) => {
-    if (!isPending) return null;
-    const translateX = progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [-80, 0],
-    });
-    return (
-      <Animated.View style={[styles.swipeAction, styles.swipeConfirm, { transform: [{ translateX }] }]}>
-        <Feather name="check" size={22} color={COLORS.white} />
-        <Text style={styles.swipeActionText}>Confirmer</Text>
-      </Animated.View>
-    );
-  };
-
-  // ── Swipe left → Cancel ─────────────────────────────
-  const renderRightActions = (progress) => {
-    if (!isPending) return null;
-    const translateX = progress.interpolate({
-      inputRange: [0, 1],
-      outputRange: [80, 0],
-    });
-    return (
-      <Animated.View style={[styles.swipeAction, styles.swipeCancel, { transform: [{ translateX }] }]}>
-        <Feather name="x" size={22} color={COLORS.white} />
-        <Text style={styles.swipeActionText}>Annuler</Text>
-      </Animated.View>
-    );
-  };
-
-  const handleSwipeLeft = () => {
-    if (isPending) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      onConfirm(booking.id);
-      swipeRef.current?.close();
-    }
-  };
-
-  const handleSwipeRight = () => {
-    if (isPending) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      onCancel(booking.id);
-      swipeRef.current?.close();
-    }
   };
 
   const cardContent = (
@@ -414,38 +366,17 @@ const BookingCard = ({ booking, onConfirm, onCancel, onDetail, delay }) => {
           </View>
         </View>
 
-        {/* Row 3: Actions (pending only) */}
-        {isPending && (
-          <View style={styles.cardActions}>
-            <TouchableOpacity
-              style={styles.cardConfirmBtn}
-              onPress={() => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                onConfirm(booking.id);
-              }}
-              activeOpacity={0.7}
-            >
-              <Feather name="check" size={16} color={COLORS.white} />
-              <Text style={styles.cardConfirmBtnText}>Confirmer</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.cardCancelBtn}
-              onPress={() => onCancel(booking.id)}
-              activeOpacity={0.7}
-            >
-              <Feather name="x" size={16} color={COLORS.error} />
-              <Text style={styles.cardCancelBtnText}>Annuler</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.cardDetailBtn}
-              onPress={() => onDetail(booking)}
-              activeOpacity={0.7}
-            >
-              <Feather name="eye" size={16} color={COLORS.primary} />
-              <Text style={styles.cardDetailBtnText}>Détails</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        {/* Row 3: Detail only */}
+        <View style={styles.cardActions}>
+          <TouchableOpacity
+            style={styles.cardDetailBtn}
+            onPress={() => onDetail(booking)}
+            activeOpacity={0.7}
+          >
+            <Feather name="eye" size={16} color={COLORS.primary} />
+            <Text style={styles.cardDetailBtnText}>Détails</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Corner glow */}
         <View style={[styles.cardCornerGlow, { backgroundColor: statusColor }]} />
@@ -455,24 +386,7 @@ const BookingCard = ({ booking, onConfirm, onCancel, onDetail, delay }) => {
 
   return (
     <Animatable.View animation="fadeInUp" delay={delay} duration={350} useNativeDriver>
-      {isPending ? (
-        <Swipeable
-          ref={swipeRef}
-          renderLeftActions={renderLeftActions}
-          renderRightActions={renderRightActions}
-          onSwipeableOpen={(direction) => {
-            if (direction === 'left') handleSwipeLeft();
-            else handleSwipeRight();
-          }}
-          overshootLeft={false}
-          overshootRight={false}
-          friction={2}
-        >
-          {cardContent}
-        </Swipeable>
-      ) : (
-        cardContent
-      )}
+      {cardContent}
     </Animatable.View>
   );
 };
@@ -480,7 +394,7 @@ const BookingCard = ({ booking, onConfirm, onCancel, onDetail, delay }) => {
 // ═══════════════════════════════════════════════════════════════
 // ── DETAIL MODAL ────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const BookingDetailModal = ({ visible, booking, onClose, onConfirm, onCancel }) => {
+const BookingDetailModal = ({ visible, booking, onClose }) => {
   if (!booking) return null;
 
   const isConfirmed = booking.status === 'confirmed';
@@ -602,33 +516,6 @@ const BookingDetailModal = ({ visible, booking, onClose, onConfirm, onCancel }) 
               <Feather name="phone" size={18} color={COLORS.info} />
               <Text style={styles.modalCallBtnText}>Appeler</Text>
             </TouchableOpacity>
-
-            {isPending && (
-              <>
-                <TouchableOpacity
-                  style={styles.modalCancelActionBtn}
-                  onPress={() => {
-                    onCancel(booking.id);
-                    onClose();
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Feather name="x" size={18} color={COLORS.error} />
-                  <Text style={styles.modalCancelActionText}>Annuler</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.modalConfirmActionBtn}
-                  onPress={() => {
-                    onConfirm(booking.id);
-                    onClose();
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Feather name="check" size={18} color={COLORS.white} />
-                  <Text style={styles.modalConfirmActionText}>Confirmer</Text>
-                </TouchableOpacity>
-              </>
-            )}
           </View>
         </Animatable.View>
       </View>
@@ -686,8 +573,6 @@ const SalonBookingsScreen = ({ navigation, route }) => {
     loadBookingsByFilter,
     loadBookingsByDate,
     refreshBookings,
-    confirmBooking: hookConfirmBooking,
-    cancelBooking: hookCancelBooking,
     getFilteredBookings,
   } = useSalonBookings(salonId);
 
@@ -751,38 +636,6 @@ const SalonBookingsScreen = ({ navigation, route }) => {
     console.log('👆 [SalonBookingsScreen] Pull-to-refresh');
     refreshBookings();
   }, [refreshBookings]);
-
-  // ── Handlers ────────────────────────────────────────────
-  const handleConfirm = useCallback(
-    (bookingId) => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      console.log(`👆 [SalonBookingsScreen] Confirm booking #${bookingId}`);
-      hookConfirmBooking(bookingId);
-    },
-    [hookConfirmBooking]
-  );
-
-  const handleCancel = useCallback(
-    (bookingId) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      console.log(`👆 [SalonBookingsScreen] Cancel booking #${bookingId}`);
-      Alert.alert(
-        'Annuler le RDV',
-        'Voulez-vous vraiment annuler ce rendez-vous ?',
-        [
-          { text: 'Non', style: 'cancel' },
-          {
-            text: 'Oui, annuler',
-            style: 'destructive',
-            onPress: () => {
-              hookCancelBooking(bookingId);
-            },
-          },
-        ]
-      );
-    },
-    [hookCancelBooking]
-  );
 
   const handleOpenDetail = useCallback((booking) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -984,8 +837,6 @@ const SalonBookingsScreen = ({ navigation, route }) => {
             <BookingCard
               key={booking.id}
               booking={booking}
-              onConfirm={handleConfirm}
-              onCancel={handleCancel}
               onDetail={handleOpenDetail}
               delay={150 + index * 60}
             />
@@ -999,8 +850,6 @@ const SalonBookingsScreen = ({ navigation, route }) => {
         visible={modalVisible}
         booking={selectedBooking}
         onClose={handleCloseModal}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
       />
     </View>
   );

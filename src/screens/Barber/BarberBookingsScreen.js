@@ -47,8 +47,8 @@ const COLORS = {
   // Text Colors
   white: '#FFFFFF',
   cream: '#F5ECD7',            // Crème Sable
-  text: '#F5ECD7',             // Crème Sable
-  textSecondary: '#9A8F88',    // Gris 2
+  text: '#ffffff',             // Crème Sable
+  textSecondary: '#afa59e',    // Gris 2
   textMuted: '#6B6460',        // Gris Chaud
   textDisabled: '#4A4240',
 
@@ -221,6 +221,7 @@ const STATUS_CONFIG = {
   confirmed: { label: 'Confirmé', color: COLORS.success, bg: COLORS.successLight, icon: 'check-circle' },
   pending: { label: 'En attente', color: COLORS.warning, bg: COLORS.warningLight, icon: 'clock' },
   cancelled: { label: 'Annulé', color: COLORS.error, bg: COLORS.errorLight, icon: 'x-circle' },
+  completed: { label: 'Terminé', color: COLORS.info, bg: COLORS.infoLight, icon: 'check' },
 };
 
 // ─── SKELETON ────────────────────────────────────────────────
@@ -690,6 +691,78 @@ export default function BarberBookingsScreen({ navigation }) {
     [barberId, showToast]
   );
 
+  const handleComplete = useCallback(
+    (bookingId) => {
+      if (!barberId) {
+        Alert.alert('Erreur', 'ID coiffeur manquant');
+        return;
+      }
+
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Alert.alert(
+        'Terminer le RDV',
+        'Marquer ce rendez-vous comme terminé ?',
+        [
+          { text: 'Annuler', style: 'cancel' },
+          {
+            text: 'Terminer',
+            onPress: async () => {
+              try {
+                console.log('📤 [BarberBookingsScreen] → Appel API updateBooking (complete):', {
+                  barberId,
+                  bookingId,
+                  newStatus: 'completed',
+                  timestamp: new Date().toISOString(),
+                });
+
+                const res = await barberBookingsService.updateBooking(barberId, bookingId, {
+                  status: 'completed',
+                });
+
+                console.log('📥 [BarberBookingsScreen] ← Réponse updateBooking (complete):', {
+                  success: res.success,
+                  bookingId: res.data?.booking?.id || bookingId,
+                  newStatus: res.data?.booking?.status,
+                  error: res.error || null,
+                  statusCode: res.statusCode || null,
+                });
+
+                if (res.success) {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  setBookings((prev) =>
+                    prev.map((b) => (b.id === bookingId ? { ...b, status: 'completed' } : b))
+                  );
+                  setAllBookings((prev) =>
+                    prev.map((b) => (b.id === bookingId ? { ...b, status: 'completed' } : b))
+                  );
+                  if (swipeableRefs.current[bookingId]) {
+                    swipeableRefs.current[bookingId].close();
+                  }
+                  showToast('Rendez-vous terminé');
+                  console.log('✅ [BarberBookingsScreen] RDV terminé avec succès:', { bookingId });
+                } else {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                  console.error('❌ [BarberBookingsScreen] Échec finalisation RDV:', {
+                    bookingId,
+                    error: res.error,
+                    statusCode: res.statusCode,
+                    fullResponse: res,
+                  });
+                  Alert.alert('Erreur', res.error || 'Impossible de terminer');
+                }
+              } catch (err) {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                console.error('❌ [BarberBookingsScreen] Erreur exception finalisation:', err);
+                Alert.alert('Erreur', err.message);
+              }
+            },
+          },
+        ]
+      );
+    },
+    [barberId, showToast]
+  );
+
   // ─── Ouvrir détail ──────────────────────────────────────
   const openDetail = useCallback((booking) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -817,6 +890,25 @@ export default function BarberBookingsScreen({ navigation }) {
                   </TouchableOpacity>
                 </View>
               )}
+
+              {item.status === 'confirmed' && (
+                <View style={styles.inlineActions}>
+                  <TouchableOpacity
+                    style={styles.cancelMiniBtn}
+                    onPress={() => handleCancel(item.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="x" size={14} color={COLORS.white} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.completeMiniBtn}
+                    onPress={() => handleComplete(item.id)}
+                    activeOpacity={0.7}
+                  >
+                    <Feather name="check-circle" size={14} color={COLORS.white} />
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
           </View>
 
@@ -842,7 +934,7 @@ export default function BarberBookingsScreen({ navigation }) {
         </Animatable.View>
       );
     },
-    [openDetail, handleConfirm, handleCancel, renderLeftActions, renderRightActions]
+    [openDetail, handleConfirm, handleCancel, handleComplete, renderLeftActions, renderRightActions]
   );
 
   // ═════════════════════════════════════════════════════════
@@ -1221,6 +1313,36 @@ export default function BarberBookingsScreen({ navigation }) {
                     </TouchableOpacity>
                   </View>
                 )}
+
+                {detailModal.booking.status === 'confirmed' && (
+                  <View style={styles.modalActionRow}>
+                    <TouchableOpacity
+                      style={styles.modalCancelBtn}
+                      onPress={() => {
+                        const id = detailModal.booking.id;
+                        setDetailModal({ visible: false, booking: null });
+                        setTimeout(() => handleCancel(id), 300);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="x" size={16} color={COLORS.error} />
+                      <Text style={styles.modalCancelText}>Annuler</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.modalCompleteBtn}
+                      onPress={() => {
+                        const id = detailModal.booking.id;
+                        setDetailModal({ visible: false, booking: null });
+                        setTimeout(() => handleComplete(id), 300);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Feather name="check-circle" size={16} color={COLORS.white} />
+                      <Text style={styles.modalCompleteText}>Terminer</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </>
             )}
           </Animatable.View>
@@ -1343,6 +1465,7 @@ const styles = StyleSheet.create({
   },
   filterTabActive: {
     backgroundColor: COLORS.text,
+
   },
   filterTabContent: {
     flexDirection: 'row',
@@ -1354,7 +1477,7 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   filterTabTextActive: {
-    color: COLORS.white,
+    color: COLORS.black,
   },
   filterBadge: {
     backgroundColor: COLORS.warningLight,
@@ -1494,6 +1617,14 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 10,
     backgroundColor: COLORS.error,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  completeMiniBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: COLORS.info,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1844,6 +1975,21 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.success,
   },
   modalConfirmText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+  modalCompleteBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.info,
+  },
+  modalCompleteText: {
     fontSize: 15,
     fontWeight: '600',
     color: COLORS.white,

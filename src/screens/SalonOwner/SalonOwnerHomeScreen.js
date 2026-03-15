@@ -24,73 +24,53 @@ import { useAuthStore } from '../../store/authStore';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const COLORS = {
-  // Primary - Doré Barberia
-  primary: '#c39c56',
-  primaryLight: '#d4b875',
-  primaryDark: '#b8893d',
+  // — Brand Core —
+  primary: '#D4A84B',
+  primaryLight: '#F0C96A',
+  primaryDark: '#B8903A',
 
-  // Secondary
-  secondary: '#f59e0b',
-  secondaryLight: '#fbbf24',
-  secondaryDark: '#d97706',
+  // — Fonds & Surfaces —
+  background: '#000000',
+  surface: '#1E1E1E',
+  surfaceElevated: '#2A2A2A',
+  card: '#1E1E1E',
 
-  // Background & Surface - Dark theme
-  background: '#0B0B0F',
-  surface: '#1C1C1E',
-  surfaceLight: '#2C2C2E',
-  surfaceElevated: '#3C3C3E',
-  card: '#1E293B',
+  // — Textes —
+  white: '#ffffff',
+  text: '#ffffff',
+  textSecondary: '#9A8F88',
+  textMuted: '#6B6460',
+  textDisabled: '#4A4440',
 
-  // Text Colors
-  white: '#FFFFFF',
-  text: '#F1F5F9',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
-  textDisabled: '#475569',
+  // — Statuts —
+  success: '#2ECC71',
+  successLight: 'rgba(46, 204, 113, 0.12)',
+  error: '#C44B2B',
+  errorLight: 'rgba(196, 75, 43, 0.12)',
+  warning: '#F0C96A',
+  info: '#1A6B6B',
 
-  // Neutral/Gray
-  black: '#000000',
-  gray50: '#f9fafb',
-  gray100: '#f3f4f6',
-  gray200: '#e5e7eb',
-  gray300: '#d1d5db',
-  gray400: '#9ca3af',
-  gray500: '#6b7280',
-  gray600: '#4b5563',
-  gray700: '#374151',
-  gray800: '#1f2937',
-  gray900: '#111827',
+  // — Accents —
+  teal: '#1A6B6B',
+  copper: '#C44B2B',
+  black: '#0D0D0D',
 
-  // Status Colors
-  success: '#10B981',
-  successLight: '#d1fae5',
-  successDark: '#065f46',
+  // — Bordures & Séparateurs —
+  border: '#2A2A2A',
+  borderLight: '#333333',
+  divider: '#2A2A2A',
 
-  error: '#EF4444',
-  errorLight: '#fee2e2',
-  errorDark: '#7f1d1d',
-
-  warning: '#F59E0B',
-  warningLight: '#fef3c7',
-  warningDark: '#92400e',
-
-  info: '#3B82F6',
-  infoLight: '#dbeafe',
-  infoDark: '#1e3a8a',
-
-  // Border & Divider
-  border: '#2C2C2E',
-  borderLight: '#3C3C3E',
-  divider: '#2C2C2E',
-
-  // Transparent
+  // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(0, 0, 0, 0.7)',
-  shadow: 'rgba(0, 0, 0, 0.25)',
+  overlay: 'rgba(13, 13, 13, 0.82)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
 
-  // Gradient
-  gradientStart: '#c39c56',
-  gradientEnd: '#f59e0b',
+  // Compatibilité locale écran
+  surfaceLight: '#2A2A2A',
+  secondary: '#F0C96A',
+  secondaryLight: 'rgba(240, 201, 106, 0.16)',
+  secondaryDark: '#B8903A',
+  warningLight: 'rgba(240, 201, 106, 0.16)',
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -145,6 +125,19 @@ const checkSalonStatus = (salon) => {
   }
 };
 
+const parseTimeToMinutes = (timeValue) => {
+  if (!timeValue) return null;
+  const match = String(timeValue).match(/(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+
+  return hours * 60 + minutes;
+};
+
 // ── Données de test ─────────────────────────────────────────
 const MOCK_SALON = {
   name: 'Beauty Luxe',
@@ -185,7 +178,7 @@ const QUICK_ACTIONS = [
   { id: 'staff', label: 'Gestion\ndes staff', icon: 'users', color: COLORS.primary, bgColor: 'rgba(212,168,75,0.15)', glowColor: 'rgba(212,168,75,0.25)' },
   { id: 'services', label: 'Gérer\nservices', icon: 'scissors', color: COLORS.info, bgColor: 'rgba(59, 130, 246, 0.12)', glowColor: 'rgba(59, 130, 246, 0.2)' },
   { id: 'hours', label: 'Horaires', icon: 'clock', color: COLORS.warning, bgColor: 'rgba(245, 158, 11, 0.12)', glowColor: 'rgba(245, 158, 11, 0.2)' },
-  { id: 'calendar', label: 'Voir\ncalendrier', icon: 'calendar', color: COLORS.success, bgColor: 'rgba(16, 185, 129, 0.12)', glowColor: 'rgba(16, 185, 129, 0.2)' },
+  { id: 'bookings', label: 'Réservations', icon: 'calendar', color: COLORS.success, bgColor: 'rgba(16, 185, 129, 0.12)', glowColor: 'rgba(16, 185, 129, 0.2)' },
 ];
 
 const MENU_ITEMS = [
@@ -197,7 +190,6 @@ const MENU_ITEMS = [
   { id: 'clients', label: 'Clients', icon: 'user-check', screen: 'SalonClients' },
   { id: 'salon', label: 'Mon salon', icon: 'map-pin', screen: 'SalonDetails' },
   { id: 'reviews', label: 'Avis', icon: 'star', screen: 'SalonReviews' },
-  { id: 'notifications', label: 'Notifications', icon: 'bell', screen: 'SalonNotifications' },
   { id: 'settings', label: 'Paramètres', icon: 'settings', screen: 'SalonSettings' },
 ];
 
@@ -595,9 +587,14 @@ const StatCard = ({ icon, label, value, suffix = '', color, bgColor, delay }) =>
 // ═══════════════════════════════════════════════════════════════
 // ── BOOKING CARD (today list) ───────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const BookingRow = ({ booking, onConfirm, onCancel, delay }) => {
-  const isConfirmed = booking.status === 'confirmed';
-  const isPending = booking.status === 'pending';
+const BookingRow = ({ booking, delay }) => {
+  const statusMap = {
+    confirmed: { label: 'Confirmé', color: COLORS.success, bgStyle: styles.statusConfirmed },
+    pending: { label: 'En attente', color: COLORS.warning, bgStyle: styles.statusPending },
+    cancelled: { label: 'Annulé', color: COLORS.error, bgStyle: styles.statusCancelled },
+    completed: { label: 'Terminé', color: COLORS.info, bgStyle: styles.statusCompleted },
+  };
+  const status = statusMap[booking.status] || statusMap.pending;
 
   return (
     <Animatable.View animation="fadeInUp" delay={delay} duration={350} useNativeDriver>
@@ -613,32 +610,11 @@ const BookingRow = ({ booking, onConfirm, onCancel, delay }) => {
           <Text style={styles.bookingService}>{booking.service?.name || booking.service || 'Service'}</Text>
         </View>
 
-        {/* Status / Actions */}
-        {isPending ? (
-          <View style={styles.bookingActions}>
-            <TouchableOpacity
-              style={styles.confirmMiniBtn}
-              onPress={() => onConfirm(booking.id)}
-              activeOpacity={0.7}
-            >
-              <Feather name="check" size={16} color={COLORS.white} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.cancelMiniBtn}
-              onPress={() => onCancel(booking.id)}
-              activeOpacity={0.7}
-            >
-              <Feather name="x" size={16} color={COLORS.white} />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={[styles.statusBadge, isConfirmed ? styles.statusConfirmed : styles.statusPending]}>
-            <View style={[styles.statusDot, { backgroundColor: isConfirmed ? COLORS.success : COLORS.warning }]} />
-            <Text style={[styles.statusText, { color: isConfirmed ? COLORS.success : COLORS.warning }]}>
-              {isConfirmed ? 'Confirmé' : 'En attente'}
-            </Text>
-          </View>
-        )}
+        {/* Status */}
+        <View style={[styles.statusBadge, status.bgStyle]}>
+          <View style={[styles.statusDot, { backgroundColor: status.color }]} />
+          <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
+        </View>
       </View>
     </Animatable.View>
   );
@@ -753,12 +729,9 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
     bookings,
     stats,
     notifications,
-    nextBooking,
     loading,
     error,
     refreshAll,
-    handleConfirmBooking: onConfirmBooking,
-    handleCancelBooking: onCancelBooking,
   } = useSalonOwnerData(salonId);
 
   // Afficher une erreur si salonId est manquant
@@ -801,51 +774,6 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
       setRefreshing(false);
     }
   }, [refreshAll]);
-
-  // ── Handlers ────────────────────────────────────────────
-  const handleConfirm = useCallback(
-    (bookingId) => {
-      console.log('👆 [SalonOwnerHomeScreen] Confirmer réservation #' + bookingId);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      onConfirmBooking(bookingId).then((success) => {
-        if (success) {
-          console.log('✅ [SalonOwnerHomeScreen] Confirmation réussie');
-          Alert.alert('Succès', 'Réservation confirmée!');
-        } else {
-          console.log('❌ [SalonOwnerHomeScreen] Échec de la confirmation');
-        }
-      });
-    },
-    [onConfirmBooking]
-  );
-
-  const handleCancel = useCallback(
-    (bookingId) => {
-      console.log('👆 [SalonOwnerHomeScreen] Annuler réservation #' + bookingId);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      Alert.alert(
-        'Annuler le RDV',
-        'Voulez-vous vraiment annuler ce rendez-vous ?',
-        [
-          { text: 'Non', style: 'cancel' },
-          {
-            text: 'Oui, annuler',
-            style: 'destructive',
-            onPress: async () => {
-              const success = await onCancelBooking(bookingId);
-              if (success) {
-                console.log('✅ [SalonOwnerHomeScreen] Annulation réussie');
-                Alert.alert('Succès', 'Réservation annulée.');
-              } else {
-                console.log('❌ [SalonOwnerHomeScreen] Échec de l\'annulation');
-              }
-            },
-          },
-        ]
-      );
-    },
-    [onCancelBooking]
-  );
 
   // ── Drawer handlers ─────────────────────────────────────
   const handleOpenDrawer = () => {
@@ -899,20 +827,6 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
     }, 250);
   };
 
-  const handleConfirmNext = () => {
-    if (nextBooking?.id) {
-      console.log('👆 [SalonOwnerHomeScreen] Confirmer prochain RDV #' + nextBooking.id);
-      handleConfirm(nextBooking.id);
-    }
-  };
-
-  const handleCancelNext = () => {
-    if (nextBooking?.id) {
-      console.log('👆 [SalonOwnerHomeScreen] Annuler prochain RDV #' + nextBooking.id);
-      handleCancel(nextBooking.id);
-    }
-  };
-
   const handleQuickAction = (actionId) => {
     console.log('👆 [SalonOwnerHomeScreen] Action rapide:', actionId);
     switch (actionId) {
@@ -928,8 +842,13 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
         console.log('   → Navigation vers SalonHours');
         navigation.navigate('SalonHours', { salonId });
         break;
-      case 'calendar':
-        Alert.alert('Calendrier', 'Fonctionnalité à venir dans la prochaine version.');
+      case 'bookings':
+        console.log('   → Navigation vers SalonBookings');
+        navigation.navigate('SalonBookings', { salonId });
+        break;
+      case 'notifications':
+        console.log('   → Navigation vers SalonNotifications');
+        navigation.navigate('SalonNotifications', { salonId });
         break;
     }
   };
@@ -937,7 +856,7 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
   const handleNotificationPress = () => {
     console.log('👆 [SalonOwnerHomeScreen] Ouvrir notifications');
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.navigate('SalonNotifications');
+    navigation.navigate('SalonNotifications', { salonId });
   };
 
   // Afficher une erreur si applicable
@@ -962,9 +881,17 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
   const displayStats = stats || MOCK_STATS;
   const displayNotifications = notifications || [];
   
-  // Exclure les RDV annulés pour la section "Prochain rendez-vous"
-  const activeBookings = (bookings || []).filter((b) => b.status !== 'cancelled');
-  const nextPendingBooking = nextBooking || activeBookings?.find((b) => b.status === 'pending') || activeBookings?.[0];
+  // Prochain RDV: plus proche dans le futur (tri par heure), sans actions owner.
+  const now = new Date();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const activeBookings = (bookings || []).filter((b) => b.status !== 'cancelled' && b.status !== 'completed');
+  const bookingsWithTime = activeBookings
+    .map((b) => ({ booking: b, minutes: parseTimeToMinutes(b.time) }))
+    .filter((item) => item.minutes !== null);
+  const futureSortedBookings = bookingsWithTime
+    .filter((item) => item.minutes > currentMinutes)
+    .sort((a, b) => a.minutes - b.minutes);
+  const nextPendingBooking = futureSortedBookings[0]?.booking || null;
   
   const showEmpty = displayBookings.length === 0;
 
@@ -1132,24 +1059,11 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
                     </View>
                   </View>
 
-                  {/* Action buttons */}
-                  <View style={styles.nextActions}>
-                    <TouchableOpacity
-                      style={styles.cancelBtn}
-                      onPress={handleCancelNext}
-                      activeOpacity={0.7}
-                    >
-                      <Feather name="x" size={18} color={COLORS.error} />
-                      <Text style={styles.cancelBtnText}>Annuler</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.confirmBtn}
-                      onPress={handleConfirmNext}
-                      activeOpacity={0.7}
-                    >
-                      <Feather name="check" size={18} color={COLORS.white} />
-                      <Text style={styles.confirmBtnText}>Confirmer</Text>
-                    </TouchableOpacity>
+                  <View style={[styles.statusBadge, nextPendingBooking?.status === 'confirmed' ? styles.statusConfirmed : styles.statusPending]}>
+                    <View style={[styles.statusDot, { backgroundColor: nextPendingBooking?.status === 'confirmed' ? COLORS.success : COLORS.warning }]} />
+                    <Text style={[styles.statusText, { color: nextPendingBooking?.status === 'confirmed' ? COLORS.success : COLORS.warning }]}>
+                      {nextPendingBooking?.status === 'confirmed' ? 'Confirmé' : 'En attente'}
+                    </Text>
                   </View>
                 </View>
               </Animatable.View>
@@ -1166,8 +1080,6 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
                 <BookingRow
                   key={booking.id}
                   booking={booking}
-                  onConfirm={handleConfirm}
-                  onCancel={handleCancel}
                   delay={400 + index * 60}
                 />
               ))}
@@ -1817,6 +1729,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 158, 11, 0.1)',
     borderWidth: 1,
     borderColor: 'rgba(245, 158, 11, 0.2)',
+  },
+  statusCancelled: {
+    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.2)',
+  },
+  statusCompleted: {
+    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(59, 130, 246, 0.2)',
   },
   statusDot: {
     width: 6,

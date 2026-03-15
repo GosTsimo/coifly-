@@ -79,9 +79,8 @@ export const markAsRead = async (salonId, notificationId) => {
     console.log('\n✨ [SalonNotificationsService] MARK as read');
     console.log(`   Salon: ${salonId}, Notification: ${notificationId}`);
 
-    const response = await api.put(
-      `/salons/${salonId}/notifications/${notificationId}/read`
-    );
+    // Backend route unifiée notifications (même route que clientNotificationsService).
+    const response = await api.patch(`/client/notifications/${notificationId}/read`);
 
     const data = response.data?.data || response.data;
 
@@ -104,7 +103,8 @@ export const markAllAsRead = async (salonId) => {
     console.log('\n✨ [SalonNotificationsService] MARK all as read');
     console.log(`   Salon: ${salonId}`);
 
-    const response = await api.put(`/salons/${salonId}/notifications/mark-all-read`);
+    // Backend route unifiée notifications (même route que clientNotificationsService).
+    const response = await api.patch('/client/notifications/read-all');
 
     const data = response.data?.data || response.data;
 

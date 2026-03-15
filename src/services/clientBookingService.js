@@ -186,9 +186,19 @@ export const createBooking = async ({ salonId, serviceIds, barberAssignments, ba
       time,
     };
 
-    // Si barberAssignments est fourni (coiffeur par service), l'envoyer
-    if (barberAssignments && Object.keys(barberAssignments).length > 0) {
-      payload.barber_assignments = barberAssignments;
+    // Si barberAssignments est fourni (coiffeur par service), ne garder que les IDs entiers valides.
+    const normalizedAssignments = Object.fromEntries(
+      Object.entries(barberAssignments || {}).flatMap(([serviceId, assignedBarberId]) => {
+        const parsedBarberId = Number(assignedBarberId);
+        if (Number.isInteger(parsedBarberId) && parsedBarberId > 0) {
+          return [[String(serviceId), parsedBarberId]];
+        }
+        return [];
+      })
+    );
+
+    if (Object.keys(normalizedAssignments).length > 0) {
+      payload.barber_assignments = normalizedAssignments;
     } else if (barberId) {
       // Fallback ancien format
       payload.barber_id = barberId;

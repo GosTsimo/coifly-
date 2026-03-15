@@ -23,7 +23,6 @@ import {
   getClientBookings,
   cancelBooking,
   submitBookingReview,
-  updateBooking,
   mapApiBookingToUI,
 } from '../../services/bookingsService';
 
@@ -39,25 +38,25 @@ const COLORS = {
   primaryDark: '#B8903A',    // Or Marocain profond
 
   // — Fonds & Surfaces —
-  background: '#0B0B0F',     // Surface 1
+  background: '#000000',     // Surface 1
   surface: '#1E1E1E',        // Surface 2
   surfaceElevated: '#2A2A2A',// Surface 3
   card: '#1E1E1E',           // Surface 2
 
   // — Textes —
   white: '#F5ECD7',          // Crème Sable
-  text: '#F5ECD7',           // Crème Sable — texte principal
+  text: '#ffffff',           // Crème Sable — texte principal
   textSecondary: '#9A8F88',  // Gris 2
   textMuted: '#6B6460',      // Gris Chaud
   textDisabled: '#4A4440',
 
   // — Statuts —
   success: '#2ECC71',        // Vert Actif
-  successLight: 'rgba(46, 204, 113, 0.14)',
+  successLight: 'rgba(46, 204, 113, 0.12)',
   error: '#C44B2B',          // Cuivre Rouille
-  errorLight: 'rgba(196, 75, 43, 0.14)',
+  errorLight: 'rgba(196, 75, 43, 0.12)',
   warning: '#F0C96A',        // Or Clair
-  warningLight: 'rgba(240, 201, 106, 0.15)',
+  warningLight: 'rgba(240, 201, 106, 0.16)',
   info: '#1A6B6B',           // Vert Menthe
 
   // — Accents —
@@ -72,7 +71,7 @@ const COLORS = {
 
   // — Utilitaires —
   transparent: 'rgba(0, 0, 0, 0)',
-  overlay: 'rgba(13, 13, 13, 0.85)',
+  overlay: 'rgba(13, 13, 13, 0.82)',
   shadow: 'rgba(0, 0, 0, 0.45)',
 };
 
@@ -233,7 +232,7 @@ const SkeletonCard = () => (
 // ═══════════════════════════════════════════════════════════════
 // ── BOOKING CARD ────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook }) => {
+const BookingCard = ({ booking, onPress, onCancel, onReview, onRebook }) => {
   const statusConfig = STATUS_CONFIG[booking.status];
 
   const renderActions = () => {
@@ -241,17 +240,6 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
       case 'pending':
         return (
           <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={[styles.actionBtn, styles.actionBtnOutline]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onModify(booking);
-              }}
-              activeOpacity={0.7}
-            >
-              <Feather name="edit-2" size={14} color={COLORS.primary} />
-              <Text style={styles.actionBtnOutlineText}>Modifier</Text>
-            </TouchableOpacity>
             <TouchableOpacity
               style={[styles.actionBtn, styles.actionBtnDanger]}
               onPress={() => {
@@ -269,17 +257,6 @@ const BookingCard = ({ booking, onPress, onModify, onCancel, onReview, onRebook 
       case 'confirmed':
         return (
           <View style={styles.actionsRow}>
-            <TouchableOpacity
-              style={[styles.actionBtn, styles.actionBtnOutline]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onModify(booking);
-              }}
-              activeOpacity={0.7}
-            >
-              <Feather name="edit-2" size={14} color={COLORS.primary} />
-              <Text style={styles.actionBtnOutlineText}>Modifier</Text>
-            </TouchableOpacity>
             <TouchableOpacity
               style={[styles.actionBtn, styles.actionBtnDanger]}
               onPress={() => {
@@ -606,25 +583,6 @@ const MyBookingsScreen = ({ navigation }) => {
     // navigation.navigate('BookingDetail', { bookingId: booking.id });
   };
 
-  const handleModify = (booking) => {
-    Alert.alert(
-      'Modifier le RDV',
-      `Modifier votre rendez-vous "${booking.service}" chez ${booking.salon} ?`,
-      [
-        { text: 'Non', style: 'cancel' },
-        {
-          text: 'Modifier',
-          onPress: () => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            // TODO: Implémenter la navigation vers ModifyBooking screen
-            // navigation.navigate('ModifyBooking', { bookingId: booking.id });
-            console.log('[MyBookingsScreen] Modification de:', booking.id);
-          },
-        },
-      ]
-    );
-  };
-
   const handleCancel = (booking) => {
     Alert.alert(
       'Annuler le rendez-vous ?',
@@ -695,7 +653,6 @@ const MyBookingsScreen = ({ navigation }) => {
         <BookingCard
           booking={item}
           onPress={handleBookingPress}
-          onModify={handleModify}
           onCancel={handleCancel}
           onReview={handleReview}
           onRebook={handleRebook}
