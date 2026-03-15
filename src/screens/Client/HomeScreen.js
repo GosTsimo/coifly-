@@ -193,11 +193,52 @@ const HomeScreen = ({ navigation }) => {
       
       // Traiter la réponse upcoming (peut être un objet vide si aucun rendez-vous)
       const upcomingData = upcomingRes.data;
-      setUpcomingBooking(
-        upcomingData && Object.keys(upcomingData).length > 0 && upcomingData.id
-          ? upcomingData
-          : null
-      );
+      console.log('📥 [API] GET /bookings/upcoming - Réponse brute:', upcomingData);
+
+      const normalizedUpcomingBooking =
+        upcomingData && typeof upcomingData === 'object' && Object.keys(upcomingData).length > 0 && upcomingData.id
+          ? {
+              ...upcomingData,
+              service_name: upcomingData.service_name || upcomingData.service || 'Service non renseigné',
+              barber_name:
+                upcomingData.barber_name ||
+                upcomingData.barber_full_name ||
+                upcomingData.barber ||
+                'Coiffeur non attribué',
+            }
+          : null;
+
+      if (normalizedUpcomingBooking) {
+        const requiredFields = ['id', 'date', 'time', 'salon_name', 'service_name', 'barber_name'];
+        const missingFields = requiredFields.filter(
+          (field) =>
+            normalizedUpcomingBooking[field] === undefined ||
+            normalizedUpcomingBooking[field] === null ||
+            normalizedUpcomingBooking[field] === ''
+        );
+
+        console.log('🧪 [HomeScreen] Analyse booking upcoming normalisé:', {
+          hasObject: true,
+          keys: Object.keys(normalizedUpcomingBooking),
+          id: normalizedUpcomingBooking.id,
+          date: normalizedUpcomingBooking.date,
+          time: normalizedUpcomingBooking.time,
+          salon_name: normalizedUpcomingBooking.salon_name,
+          service_name: normalizedUpcomingBooking.service_name,
+          barber_name: normalizedUpcomingBooking.barber_name,
+          missingFields,
+        });
+
+        if (missingFields.length > 0) {
+          console.warn('⚠️ [HomeScreen] Champs encore manquants après normalisation:', missingFields);
+        }
+      } else {
+        console.log('ℹ️ [HomeScreen] /bookings/upcoming vide ou non objet:', upcomingData);
+      }
+
+      setUpcomingBooking(normalizedUpcomingBooking);
+
+      console.log('🧭 [HomeScreen] upcomingBooking final envoyé à la carte:', normalizedUpcomingBooking);
       
       setFavoriteSalons(favoritesRes.data.favorites || []);
       setFavoriteIds((favoritesRes.data.favorites || []).map(s => s.id));

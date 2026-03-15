@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 
@@ -25,6 +25,33 @@ const COLORS = {
  * Card premium pour afficher le prochain rendez-vous
  */
 const UpcomingBookingCard = ({ booking, onPress }) => {
+  useEffect(() => {
+    if (!booking) {
+      console.warn('⚠️ [UpcomingBookingCard] booking est null/undefined');
+      return;
+    }
+
+    const requiredFields = ['date', 'salon_name', 'service_name', 'time', 'barber_name'];
+    const missingFields = requiredFields.filter(
+      (field) => booking[field] === undefined || booking[field] === null || booking[field] === ''
+    );
+
+    console.log('🧾 [UpcomingBookingCard] booking reçu:', {
+      id: booking.id,
+      date: booking.date,
+      salon_name: booking.salon_name,
+      service_name: booking.service_name,
+      time: booking.time,
+      barber_name: booking.barber_name,
+      keys: Object.keys(booking),
+      missingFields,
+    });
+
+    if (missingFields.length > 0) {
+      console.warn('⚠️ [UpcomingBookingCard] Données manquantes à l\'affichage:', missingFields);
+    }
+  }, [booking]);
+
   const formatDate = (dateStr) => {
     const date = new Date(dateStr);
     const options = { weekday: 'long', month: 'long', day: 'numeric' };
@@ -40,6 +67,10 @@ const UpcomingBookingCard = ({ booking, onPress }) => {
     const date = new Date(dateStr);
     return date.toLocaleDateString('fr-FR', { month: 'short' }).toUpperCase();
   };
+
+  const serviceLabel = booking?.service_name || booking?.service || 'Service non renseigne';
+  const barberLabel =
+    booking?.barber_name || booking?.barber_full_name || booking?.barber || 'Coiffeur non attribue';
 
   return (
     <TouchableOpacity
@@ -78,7 +109,7 @@ const UpcomingBookingCard = ({ booking, onPress }) => {
         {/* Details */}
         <View style={styles.detailsCol}>
           <Text style={styles.salonName} numberOfLines={1}>{booking.salon_name}</Text>
-          <Text style={styles.serviceName} numberOfLines={1}>{booking.service_name}</Text>
+          <Text style={styles.serviceName} numberOfLines={1}>{serviceLabel}</Text>
 
           <View style={styles.infoRow}>
             <MaterialCommunityIcons name="clock-outline" size={13} color={COLORS.primaryLight} />
@@ -87,7 +118,7 @@ const UpcomingBookingCard = ({ booking, onPress }) => {
 
           <View style={styles.infoRow}>
             <Ionicons name="person-outline" size={13} color={COLORS.primaryLight} />
-            <Text style={styles.infoText}>{booking.barber_name}</Text>
+            <Text style={styles.infoText}>{barberLabel}</Text>
           </View>
         </View>
       </View>
