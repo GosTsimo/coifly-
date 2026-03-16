@@ -296,35 +296,74 @@ const TimePicker = ({ value, onSelect, label }) => {
         style={styles.timeButton}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setShowPicker(!showPicker);
+          setShowPicker(true);
         }}
       >
         <Text style={styles.timeButtonText}>{value}</Text>
         <Feather name="chevron-down" size={14} color={COLORS.textMuted} />
       </TouchableOpacity>
-      {showPicker && (
-        <Animatable.View animation="fadeIn" duration={200} style={styles.timeDropdown}>
-          <ScrollView style={{ maxHeight: 150 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-            {TIME_OPTIONS.map((time) => (
-              <TouchableOpacity
-                key={time}
-                style={[styles.timeOption, time === value && styles.timeOptionActive]}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  onSelect(time);
-                  setShowPicker(false);
-                }}
-              >
-                <Text
-                  style={[styles.timeOptionText, time === value && styles.timeOptionTextActive]}
-                >
-                  {time}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </Animatable.View>
-      )}
+
+      {/* Modal pour lister les heures */}
+      <Modal
+        visible={showPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPicker(false)}
+      >
+        <TouchableOpacity
+          style={styles.timeModalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowPicker(false)}
+        >
+          <Animatable.View
+            animation="slideInUp"
+            duration={300}
+            style={styles.timeModalContainer}
+          >
+            <TouchableOpacity activeOpacity={1}>
+              {/* Header du modal */}
+              <View style={styles.timeModalHeader}>
+                <Text style={styles.timeModalTitle}>Sélectionner l'heure</Text>
+                <TouchableOpacity onPress={() => setShowPicker(false)}>
+                  <Feather name="x" size={24} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+
+              {/* Liste des heures */}
+              <FlatList
+                data={TIME_OPTIONS}
+                keyExtractor={(item) => item}
+                numColumns={4}
+                columnWrapperStyle={styles.timeModalGrid}
+                renderItem={({ item: time }) => (
+                  <TouchableOpacity
+                    style={[
+                      styles.timeModalOption,
+                      time === value && styles.timeModalOptionActive,
+                    ]}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      onSelect(time);
+                      setShowPicker(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.timeModalOptionText,
+                        time === value && styles.timeModalOptionTextActive,
+                      ]}
+                    >
+                      {time}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                scrollEnabled
+                nestedScrollEnabled
+              />
+            </TouchableOpacity>
+          </Animatable.View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };
@@ -1072,25 +1111,8 @@ const SalonOnboardingScreen = ({ navigation }) => {
       const salonId = salonRes.data.id;
       console.log('✅ [Onboarding] Salon créé avec ID:', salonId);
 
-      // 2️⃣ Uploader la photo du salon via le même service que SalonDetailsScreen
-      if (salonPhoto) {
-        console.log('📸 [Onboarding] Étape 2: Upload de la photo du salon...');
-
-        const photoFile = imageToFormData(salonPhoto);
-        console.log('🖼️ [Onboarding] photoFile construit :',
-          photoFile ? `{ uri: ...${photoFile.uri?.slice(-40)}, name: ${photoFile.name}, type: ${photoFile.type} }` : '❌ NULL'
-        );
-
-        if (!photoFile) {
-          throw new Error('imageToFormData a retourné null — URI manquant dans la photo du salon');
-        }
-
-        await salonDetailsService.uploadSalonPhoto(salonId, photoFile, 'Photo 1', 1);
-        console.log('✅ [Onboarding] Photo du salon uploadée');
-      }
-
-      // 3️⃣ Assigner le rôle Salon Owner
-      console.log('👑 [Onboarding] Étape 3: Assignation du rôle Salon Owner...');
+      // 2️⃣ Assigner le rôle Salon Owner (AVANT photo pour que l'API autorise l'upload)
+      console.log('👑 [Onboarding] Étape 2: Assignation du rôle Salon Owner...');
       console.log('📤 [Onboarding] Assignation pour userId:', user.id);
       
       const roleRes = await assignSalonOwnerRole(user.id);
@@ -1107,6 +1129,23 @@ const SalonOnboardingScreen = ({ navigation }) => {
         // On ne lance pas une erreur, on continue avec un warning
       } else {
         console.log('✅ [Onboarding] Rôle Salon Owner assigné');
+      }
+
+      // 3️⃣ Uploader la photo du salon via le même service que SalonDetailsScreen
+      if (salonPhoto) {
+        console.log('📸 [Onboarding] Étape 3: Upload de la photo du salon...');
+
+        const photoFile = imageToFormData(salonPhoto);
+        console.log('🖼️ [Onboarding] photoFile construit :',
+          photoFile ? `{ uri: ...${photoFile.uri?.slice(-40)}, name: ${photoFile.name}, type: ${photoFile.type} }` : '❌ NULL'
+        );
+
+        if (!photoFile) {
+          throw new Error('imageToFormData a retourné null — URI manquant dans la photo du salon');
+        }
+
+        await salonDetailsService.uploadSalonPhoto(salonId, photoFile, 'Photo 1', 1);
+        console.log('✅ [Onboarding] Photo du salon uploadée');
       }
 
       // 4️⃣ Ajouter les services
@@ -1158,7 +1197,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
       console.log('✅ [Onboarding] Horaires définis');
 
       // 5️⃣ Publier le salon
-      console.log('🚀 [Onboarding] Étape 5: Publication du salon...');
+      console.log('🚀 [Onboarding] Étape 6: Publication du salon...');
       console.log('📤 [Onboarding] Publication pour salonId:', salonId);
       
       const publishRes = await publishSalon(salonId);
@@ -2728,6 +2767,63 @@ const styles = StyleSheet.create({
   timeOptionTextActive: {
     color: COLORS.primary,
     fontWeight: '800',
+  },
+
+  // ── Time Modal ──────────────────────────────────────
+  timeModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+  timeModalContainer: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 32,
+    maxHeight: '80%',
+  },
+  timeModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(195,156,86,0.1)',
+  },
+  timeModalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  timeModalGrid: {
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 12,
+  },
+  timeModalOption: {
+    flex: 1,
+    height: 50,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(195,156,86,0.06)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(195,156,86,0.12)',
+  },
+  timeModalOptionActive: {
+    backgroundColor: 'rgba(195,156,86,0.2)',
+    borderColor: COLORS.primary,
+  },
+  timeModalOptionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  timeModalOptionTextActive: {
+    color: COLORS.primary,
   },
 
   // ── Duration Picker ────────────────────────────────

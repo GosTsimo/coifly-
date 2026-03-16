@@ -111,10 +111,8 @@ const MONTH_NAMES = [
 ];
 
 const QUICK_ACTIONS = [
-  { id: 'add', label: 'Ajouter\ncréneau', icon: 'plus-circle', color: COLORS.success, bgColor: COLORS.successLight },
-  { id: 'block', label: 'Bloquer\ntemps', icon: 'slash', color: COLORS.error, bgColor: COLORS.errorLight },
-  { id: 'modify', label: 'Modifier\nhoraires', icon: 'edit-3', color: COLORS.warning, bgColor: COLORS.warningLight },
-  { id: 'copy', label: 'Copier\nplanning', icon: 'copy', color: COLORS.info, bgColor: COLORS.infoLight },
+  { id: 'block', label: 'Bloquer un créneau', icon: 'slash', color: COLORS.error, bgColor: COLORS.errorLight },
+  { id: 'modify', label: 'Modifier les horaires', icon: 'edit-3', color: COLORS.warning, bgColor: COLORS.warningLight },
 ];
 
 // Données de test (mock)
@@ -144,7 +142,6 @@ const HOUR_OPTIONS = [
   '18:00',
 ];
 
-const SERVICE_OPTIONS = ['Coupe', 'Dégradé', 'Barbe', 'Coupe + Barbe', 'Fade', 'Coloration', 'Brushing'];
 const BLOCK_REASONS = ['Pause déjeuner', 'Pause', 'Personnel', 'Formation', 'Autre'];
 
 // ═══════════════════════════════════════════════════════════════
@@ -199,6 +196,11 @@ const getHourIndex = (timeStr) => {
 const getMinuteFraction = (timeStr) => {
   const [h, m] = timeStr.split(':').map(Number);
   return (h - 8) + m / 60;
+};
+
+const timeToMinutes = (timeStr) => {
+  const [h, m] = timeStr.split(':').map(Number);
+  return h * 60 + m;
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -363,20 +365,13 @@ const BarberPlanningScreen = ({ navigation }) => {
   const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(getToday());
   const [weekDays, setWeekDays] = useState(getWeekDays(getToday()));
-  const [viewMode, setViewMode] = useState('day'); // 'day' | 'week'
   const [slots, setSlots] = useState([]);
   const [weekSlots, setWeekSlots] = useState({}); // { 'YYYY-MM-DD': [...slots] }
   const [barberId, setBarberId] = useState(null);
 
   // Modals
-  const [addModalVisible, setAddModalVisible] = useState(false);
   const [blockModalVisible, setBlockModalVisible] = useState(false);
-  const [pickerVisible, setPickerVisible] = useState(null); // 'startTime' | 'endTime' | 'service' | 'reason'
-
-  // Add slot form
-  const [addStartTime, setAddStartTime] = useState('09:00');
-  const [addEndTime, setAddEndTime] = useState('10:00');
-  const [addService, setAddService] = useState('Coupe');
+  const [pickerVisible, setPickerVisible] = useState(null); // 'blockStart' | 'blockEnd' | 'reason'
 
   // Block form
   const [blockStartTime, setBlockStartTime] = useState('12:00');
@@ -393,6 +388,28 @@ const BarberPlanningScreen = ({ navigation }) => {
     const free = slots.filter((s) => s.type === 'free').length;
     const blocked = slots.filter((s) => s.type === 'blocked').length;
     return { bookings, free, blocked, total: slots.length };
+  }, [slots]);
+
+  // ── 15-min grid cells ──────────────────────────────────
+  const gridCells = useMemo(() => {
+    const rows = [];
+    for (let h = 8; h < 18; h++) {
+      const hourLabel = `${String(h).padStart(2, '0')}:00`;
+      const cells = [];
+      for (let q = 0; q < 4; q++) {
+        const cellMinutes = h * 60 + q * 15;
+        const cellTime = `${String(h).padStart(2, '0')}:${String(q * 15).padStart(2, '0')}`;
+        const matchedSlot = slots.find((slot) => {
+          const start = timeToMinutes(slot.time);
+          const end = slot.endTime ? timeToMinutes(slot.endTime) : start + 60;
+          return cellMinutes >= start && cellMinutes < end;
+        });
+        const isFirst = matchedSlot ? timeToMinutes(matchedSlot.time) === cellMinutes : false;
+        cells.push({ cellTime, slot: matchedSlot || null, isFirst });
+      }
+      rows.push({ hour: hourLabel, cells });
+    }
+    return rows;
   }, [slots]);
 
   // ── Load data ──────────────────────────────────────────
@@ -512,21 +529,12 @@ const BarberPlanningScreen = ({ navigation }) => {
     }
   }, [selectedDate]);
 
-  useEffect(() => {
-    if (viewMode === 'week' && !loading) {
-      loadWeekPlanning();
-    }
-  }, [viewMode, weekDays]);
-
   const onRefresh = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRefreshing(true);
-    if (viewMode === 'week') {
-      await loadWeekPlanning();
-    }
     await loadPlanning(selectedDate);
     setRefreshing(false);
-  }, [selectedDate, loadPlanning, loadWeekPlanning, viewMode]);
+  }, [selectedDate, loadPlanning]);
 
   // ── Day selection ──────────────────────────────────────
   const handleDaySelect = useCallback((date) => {
@@ -553,11 +561,7 @@ const BarberPlanningScreen = ({ navigation }) => {
   // ── Slot press ─────────────────────────────────────────
   const handleSlotPress = useCallback((slot) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (slot.type === 'free') {
-      setAddStartTime(slot.time);
-      setAddEndTime(slot.endTime || getNextHour(slot.time));
-      setAddModalVisible(true);
-    } else if (slot.type === 'booking') {
+    if (slot.type === 'booking') {
       Alert.alert(
         `📋 ${slot.client}`,
         `Service : ${slot.service}\nHeure : ${slot.time} - ${slot.endTime}`,
@@ -585,22 +589,10 @@ const BarberPlanningScreen = ({ navigation }) => {
     }
   }, []);
 
-  const getNextHour = (timeStr) => {
-    const [h, m] = timeStr.split(':').map(Number);
-    const nh = h + 1;
-    return `${String(nh).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  };
-
   // ── Quick actions ──────────────────────────────────────
   const handleQuickAction = useCallback((actionId) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     switch (actionId) {
-      case 'add':
-        setAddStartTime('09:00');
-        setAddEndTime('10:00');
-        setAddService('Coupe');
-        setAddModalVisible(true);
-        break;
       case 'block':
         setBlockStartTime('12:00');
         setBlockEndTime('13:00');
@@ -610,58 +602,8 @@ const BarberPlanningScreen = ({ navigation }) => {
       case 'modify':
         navigation.navigate('BarberHours');
         break;
-      case 'copy':
-        handleCopyDay();
-        break;
     }
-  }, [navigation, selectedDate]);
-
-  // ── Add slot ───────────────────────────────────────────
-  const handleAddSlot = useCallback(async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setAddModalVisible(false);
-    setActionLoading(true);
-
-    try {
-      console.log('➕ [Planning] ═══ AJOUTER CRÉNEAU ═══');
-      console.log('➕ [Planning] Données:', { date: selectedDate, start: addStartTime, end: addEndTime, service: addService });
-
-      if (barberId) {
-        const result = await barberPlanningService.addSlot(barberId, {
-          date: selectedDate,
-          start_time: addStartTime,
-          end_time: addEndTime,
-          service: addService,
-        });
-        console.log('➕ [Planning] Résultat API addSlot:', JSON.stringify(result));
-
-        if (result.success) {
-          await loadPlanning(selectedDate);
-          Alert.alert('✅ Créneau ajouté', `${addStartTime} - ${addEndTime}`);
-          setActionLoading(false);
-          return;
-        } else {
-          console.warn('⚠️ [Planning] Erreur addSlot:', result.error);
-          Alert.alert('Erreur', result.error || 'Impossible d\'ajouter le créneau');
-        }
-      } else {
-        // Fallback local
-        const newSlot = {
-          id: `slot_${Date.now()}`,
-          time: addStartTime,
-          endTime: addEndTime,
-          type: 'free',
-          service: addService,
-        };
-        setSlots((prev) => [...prev, newSlot].sort((a, b) => a.time.localeCompare(b.time)));
-        Alert.alert('✅ Créneau ajouté', `${addStartTime} - ${addEndTime} (local)`);
-      }
-    } catch (err) {
-      console.error('❌ [Planning] Erreur addSlot:', err);
-      Alert.alert('Erreur', 'Impossible d\'ajouter le créneau');
-    }
-    setActionLoading(false);
-  }, [addStartTime, addEndTime, addService, barberId, selectedDate, loadPlanning]);
+  }, [navigation]);
 
   // ── Block slot ─────────────────────────────────────────
   const handleBlockSlot = useCallback(async () => {
@@ -788,12 +730,6 @@ const BarberPlanningScreen = ({ navigation }) => {
     );
   }, [selectedDate, weekDays, barberId]);
 
-  // ── Toggle view mode ───────────────────────────────────
-  const toggleViewMode = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setViewMode((prev) => (prev === 'day' ? 'week' : 'day'));
-  }, []);
-
   // ═══════════════════════════════════════════════════════════════
   // ── RENDER ────────────────────────────────────────────────
   // ═══════════════════════════════════════════════════════════════
@@ -824,32 +760,7 @@ const BarberPlanningScreen = ({ navigation }) => {
             <TouchableOpacity style={styles.headerIconBtn} onPress={goToToday} activeOpacity={0.7}>
               <Feather name="calendar" size={20} color={COLORS.primary} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.headerIconBtn} onPress={toggleViewMode} activeOpacity={0.7}>
-              <Feather name={viewMode === 'day' ? 'columns' : 'list'} size={20} color={COLORS.text} />
-            </TouchableOpacity>
           </View>
-        </View>
-      </Animatable.View>
-
-      {/* ── VIEW MODE TOGGLE ─────────────────────────────── */}
-      <Animatable.View animation="fadeIn" delay={100} duration={300} useNativeDriver>
-        <View style={styles.viewToggleRow}>
-          <TouchableOpacity
-            style={[styles.viewToggleBtn, viewMode === 'day' && styles.viewToggleActive]}
-            onPress={() => { setViewMode('day'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
-            activeOpacity={0.7}
-          >
-            <Feather name="sun" size={15} color={viewMode === 'day' ? COLORS.black : COLORS.textMuted} />
-            <Text style={[styles.viewToggleText, viewMode === 'day' && styles.viewToggleTextActive]}>Jour</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.viewToggleBtn, viewMode === 'week' && styles.viewToggleActive]}
-            onPress={() => { setViewMode('week'); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
-            activeOpacity={0.7}
-          >
-            <Feather name="grid" size={15} color={viewMode === 'week' ? COLORS.black : COLORS.textMuted} />
-            <Text style={[styles.viewToggleText, viewMode === 'week' && styles.viewToggleTextActive]}>Semaine</Text>
-          </TouchableOpacity>
         </View>
       </Animatable.View>
 
@@ -947,241 +858,76 @@ const BarberPlanningScreen = ({ navigation }) => {
 
           {/* ── QUICK ACTIONS ─────────────────────────────── */}
           <Animatable.View animation="fadeInUp" delay={250} duration={350} useNativeDriver>
-            <View style={styles.quickActionsRow}>
+            <View style={styles.quickActionsCol}>
               {QUICK_ACTIONS.map((action, index) => (
                 <Animatable.View key={action.id} animation="fadeInUp" delay={300 + index * 60} duration={300} useNativeDriver>
                   <TouchableOpacity
-                    style={styles.quickActionCard}
+                    style={[styles.quickActionCard, { borderLeftColor: action.color }]}
                     onPress={() => handleQuickAction(action.id)}
-                    activeOpacity={0.7}
+                    activeOpacity={0.75}
                   >
                     <View style={[styles.quickActionIcon, { backgroundColor: action.bgColor }]}>
-                      <Feather name={action.icon} size={20} color={action.color} />
+                      <Feather name={action.icon} size={22} color={action.color} />
                     </View>
-                    <Text style={styles.quickActionLabel}>{action.label}</Text>
+                    <Text style={[styles.quickActionLabel, { color: action.color }]}>{action.label}</Text>
+                    <Feather name="chevron-right" size={18} color={action.color} style={styles.quickActionChevron} />
                   </TouchableOpacity>
                 </Animatable.View>
               ))}
             </View>
           </Animatable.View>
 
-          {/* ── TIMELINE ──────────────────────────────────── */}
+          {/* ── TIMELINE GRID ─────────────────────────────── */}
           <View style={styles.timelineSection}>
             <Text style={styles.sectionTitle}>
               <Feather name="clock" size={16} color={COLORS.text} /> Planning du jour
             </Text>
-
-            {slots.length === 0 ? (
-              <Animatable.View animation="fadeIn" delay={300} duration={400} useNativeDriver>
-                <View style={styles.emptyState}>
-                  <View style={styles.emptyIconCircle}>
-                    <Feather name="calendar" size={32} color={COLORS.textMuted} />
-                  </View>
-                  <Text style={styles.emptyTitle}>Aucun rendez-vous aujourd'hui</Text>
-                  <Text style={styles.emptySubtitle}>
-                    Ajoutez des créneaux pour accepter des réservations
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.emptyButton}
-                    onPress={() => handleQuickAction('add')}
-                    activeOpacity={0.7}
-                  >
-                    <Feather name="plus" size={18} color={COLORS.white} />
-                    <Text style={styles.emptyButtonText}>Ajouter un créneau</Text>
-                  </TouchableOpacity>
-                </View>
-              </Animatable.View>
-            ) : (
-              <View style={styles.timelineContainer}>
-                {/* Hour lines */}
-                {HOURS.map((hour, index) => (
-                  <View key={hour} style={[styles.hourLine, { top: index * HOUR_HEIGHT }]}>
-                    <Text style={styles.hourText}>{hour}</Text>
-                    <View style={styles.hourDivider} />
-                  </View>
-                ))}
-
-                {/* Slot cards positioned on timeline */}
-                {slots.map((slot, index) => {
-                  const topPosition = getMinuteFraction(slot.time) * HOUR_HEIGHT;
-                  const endFraction = slot.endTime ? getMinuteFraction(slot.endTime) : getMinuteFraction(slot.time) + 1;
-                  const height = Math.max((endFraction - getMinuteFraction(slot.time)) * HOUR_HEIGHT - 4, 48);
-
-                  return (
-                    <Animatable.View
-                      key={slot.id}
-                      animation="fadeInRight"
-                      delay={350 + index * 50}
-                      duration={300}
-                      useNativeDriver
-                      style={[
-                        styles.timelineSlot,
-                        {
-                          top: topPosition + 2,
-                          height,
-                          left: TIMELINE_LEFT + 4,
-                          right: 4,
-                        },
-                      ]}
-                    >
-                      <TouchableOpacity
-                        style={[
-                          styles.timelineSlotCard,
-                          slot.type === 'free' && styles.timelineSlotFree,
-                          slot.type === 'booking' && styles.timelineSlotBooking,
-                          slot.type === 'blocked' && styles.timelineSlotBlocked,
-                          { height: '100%' },
-                        ]}
-                        activeOpacity={0.7}
-                        onPress={() => handleSlotPress(slot)}
-                      >
-                        <View style={styles.timelineSlotInner}>
-                          {slot.type === 'booking' && (
+            <Animatable.View animation="fadeInUp" delay={300} duration={350} useNativeDriver>
+              <View style={styles.gridContainer}>
+                {gridCells.map(({ hour, cells }) => (
+                  <View key={hour} style={styles.gridRow}>
+                    <Text style={styles.gridHourLabel}>{hour}</Text>
+                    <View style={styles.gridCells}>
+                      {cells.map(({ cellTime, slot, isFirst }) => (
+                        <TouchableOpacity
+                          key={cellTime}
+                          style={[
+                            styles.gridCell,
+                            !slot && styles.gridCellEmpty,
+                            slot?.type === 'booking' && styles.gridCellBooking,
+                            slot?.type === 'blocked' && styles.gridCellBlocked,
+                          ]}
+                          activeOpacity={slot ? 0.7 : 1}
+                          onPress={() => slot && handleSlotPress(slot)}
+                        >
+                          {!slot && (
+                            <Text style={styles.gridCellTimeText}>{cellTime.slice(3)}</Text>
+                          )}
+                          {isFirst && slot?.type === 'booking' && (
                             <>
-                              <View style={styles.timelineSlotHeader}>
-                                <Feather name="user" size={12} color={COLORS.primaryDark} />
-                                <Text style={styles.timelineSlotClient} numberOfLines={1}>{slot.client}</Text>
-                              </View>
-                              <Text style={styles.timelineSlotService} numberOfLines={1}>{slot.service}</Text>
-                              <Text style={styles.timelineSlotTime}>{slot.time} - {slot.endTime}</Text>
+                              <Feather name="user" size={9} color={COLORS.primaryDark} />
+                              <Text style={styles.gridCellClientText} numberOfLines={1}>{slot.client}</Text>
+                              <Text style={styles.gridCellServiceText} numberOfLines={1}>{slot.service}</Text>
                             </>
                           )}
-                          {slot.type === 'free' && (
-                            <View style={styles.timelineSlotFreeInner}>
-                              <Feather name="plus-circle" size={16} color={COLORS.success} />
-                              <Text style={styles.timelineSlotFreeText}>Disponible</Text>
-                            </View>
+                          {isFirst && slot?.type === 'blocked' && (
+                            <>
+                              <Feather name="slash" size={9} color={COLORS.error} />
+                              <Text style={styles.gridCellBlockedText} numberOfLines={1}>{slot.label || 'Bloqué'}</Text>
+                            </>
                           )}
-                          {slot.type === 'blocked' && (
-                            <View style={styles.timelineSlotBlockedInner}>
-                              <Feather name="slash" size={14} color={COLORS.surfaceElevated} />
-                              <Text style={styles.timelineSlotBlockedText}>{slot.label || 'Bloqué'}</Text>
-                            </View>
-                          )}
-                        </View>
-                      </TouchableOpacity>
-                    </Animatable.View>
-                  );
-                })}
-
-                {/* Timeline height spacer */}
-                <View style={{ height: HOURS.length * HOUR_HEIGHT + 20 }} />
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+                ))}
               </View>
-            )}
+            </Animatable.View>
           </View>
-
-          {/* ── SLOT LIST (compact below timeline) ────────── */}
-          {slots.length > 0 && (
-            <View style={styles.slotListSection}>
-              <Text style={styles.sectionTitle}>
-                <Feather name="list" size={16} color={COLORS.text} /> Créneaux ({slots.length})
-              </Text>
-              {slots.map((slot, index) => (
-                <SlotCard
-                  key={slot.id}
-                  slot={slot}
-                  onPress={handleSlotPress}
-                  delay={index * 40}
-                />
-              ))}
-            </View>
-          )}
 
           <View style={{ height: 40 }} />
         </ScrollView>
       )}
-
-      {/* ═══════════════════════════════════════════════════════ */}
-      {/* ── ADD SLOT MODAL ──────────────────────────────────── */}
-      {/* ═══════════════════════════════════════════════════════ */}
-      <Modal
-        visible={addModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAddModalVisible(false)}
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setAddModalVisible(false)}
-        >
-          <Animatable.View
-            animation="fadeInUp"
-            duration={300}
-            style={styles.modalContainer}
-          >
-            <TouchableOpacity activeOpacity={1}>
-              {/* Modal header */}
-              <View style={styles.modalHeader}>
-                <View style={styles.modalHandle} />
-                <Text style={styles.modalTitle}>
-                  <Feather name="plus-circle" size={18} color={COLORS.success} /> Ajouter un créneau
-                </Text>
-                <Text style={styles.modalSubtitle}>{getReadableDate(selectedDate)}</Text>
-              </View>
-
-              {/* Start time */}
-              <TouchableOpacity
-                style={styles.modalField}
-                onPress={() => setPickerVisible('addStart')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modalFieldLabel}>Heure début</Text>
-                <View style={styles.modalFieldValue}>
-                  <Text style={styles.modalFieldValueText}>{addStartTime}</Text>
-                  <Feather name="chevron-down" size={16} color={COLORS.textMuted} />
-                </View>
-              </TouchableOpacity>
-
-              {/* End time */}
-              <TouchableOpacity
-                style={styles.modalField}
-                onPress={() => setPickerVisible('addEnd')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modalFieldLabel}>Heure fin</Text>
-                <View style={styles.modalFieldValue}>
-                  <Text style={styles.modalFieldValueText}>{addEndTime}</Text>
-                  <Feather name="chevron-down" size={16} color={COLORS.textMuted} />
-                </View>
-              </TouchableOpacity>
-
-              {/* Service */}
-              <TouchableOpacity
-                style={styles.modalField}
-                onPress={() => setPickerVisible('service')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.modalFieldLabel}>Service (optionnel)</Text>
-                <View style={styles.modalFieldValue}>
-                  <Text style={styles.modalFieldValueText}>{addService}</Text>
-                  <Feather name="chevron-down" size={16} color={COLORS.textMuted} />
-                </View>
-              </TouchableOpacity>
-
-              {/* Buttons */}
-              <View style={styles.modalButtons}>
-                <TouchableOpacity
-                  style={styles.modalCancelBtn}
-                  onPress={() => setAddModalVisible(false)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.modalCancelText}>Annuler</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.modalConfirmBtn}
-                  onPress={handleAddSlot}
-                  activeOpacity={0.7}
-                >
-                  <Feather name="check" size={18} color={COLORS.white} />
-                  <Text style={styles.modalConfirmText}>Confirmer</Text>
-                </TouchableOpacity>
-              </View>
-            </TouchableOpacity>
-          </Animatable.View>
-        </TouchableOpacity>
-      </Modal>
-
       {/* ═══════════════════════════════════════════════════════ */}
       {/* ── BLOCK SLOT MODAL ────────────────────────────────── */}
       {/* ═══════════════════════════════════════════════════════ */}
@@ -1276,30 +1022,6 @@ const BarberPlanningScreen = ({ navigation }) => {
       {/* ═══════════════════════════════════════════════════════ */}
       {/* ── PICKER MODALS ───────────────────────────────────── */}
       {/* ═══════════════════════════════════════════════════════ */}
-      <PickerModal
-        visible={pickerVisible === 'addStart'}
-        title="Heure de début"
-        options={HOUR_OPTIONS}
-        selected={addStartTime}
-        onSelect={(v) => { setAddStartTime(v); setPickerVisible(null); }}
-        onClose={() => setPickerVisible(null)}
-      />
-      <PickerModal
-        visible={pickerVisible === 'addEnd'}
-        title="Heure de fin"
-        options={HOUR_OPTIONS}
-        selected={addEndTime}
-        onSelect={(v) => { setAddEndTime(v); setPickerVisible(null); }}
-        onClose={() => setPickerVisible(null)}
-      />
-      <PickerModal
-        visible={pickerVisible === 'service'}
-        title="Choisir un service"
-        options={SERVICE_OPTIONS}
-        selected={addService}
-        onSelect={(v) => { setAddService(v); setPickerVisible(null); }}
-        onClose={() => setPickerVisible(null)}
-      />
       <PickerModal
         visible={pickerVisible === 'blockStart'}
         title="Heure de début"
@@ -1512,39 +1234,41 @@ const styles = StyleSheet.create({
   },
 
   // ── Quick Actions ─────────────────────────────────────
-  quickActionsRow: {
-    flexDirection: 'row',
+  quickActionsCol: {
+    flexDirection: 'column',
     paddingHorizontal: 16,
     gap: 10,
     marginBottom: 20,
   },
   quickActionCard: {
-    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: 16,
     paddingVertical: 14,
-    paddingHorizontal: 4,
+    paddingHorizontal: 16,
+    borderLeftWidth: 4,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 6,
+    elevation: 2,
   },
   quickActionIcon: {
-    width: 42,
-    height: 42,
+    width: 46,
+    height: 46,
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginRight: 14,
+  },
+  quickActionChevron: {
+    marginLeft: 'auto',
   },
   quickActionLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.text,
-    textAlign: 'center',
-    lineHeight: 14,
+    fontSize: 14,
+    fontWeight: '700',
+    flex: 1,
   },
 
   // ── Section Title ─────────────────────────────────────
@@ -1557,13 +1281,80 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
 
-  // ── Timeline ──────────────────────────────────────────
+  // ── Timeline Grid ─────────────────────────────────────
   timelineSection: {
     marginBottom: 16,
   },
-  timelineContainer: {
-    position: 'relative',
-    marginHorizontal: 12,
+  gridContainer: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    marginBottom: 4,
+  },
+  gridHourLabel: {
+    width: 46,
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.textMuted,
+    paddingTop: 8,
+    textAlign: 'right',
+    paddingRight: 8,
+  },
+  gridCells: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 3,
+  },
+  gridCell: {
+    flex: 1,
+    height: 56,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 3,
+    overflow: 'hidden',
+  },
+  gridCellEmpty: {
+    backgroundColor: COLORS.surfaceLight,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  gridCellBooking: {
+    backgroundColor: COLORS.infoLight,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+  },
+  gridCellBlocked: {
+    backgroundColor: COLORS.errorLight,
+    borderWidth: 1.5,
+    borderColor: COLORS.error,
+  },
+  gridCellTimeText: {
+    fontSize: 10,
+    color: COLORS.textDisabled,
+    fontWeight: '500',
+  },
+  gridCellClientText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+    textAlign: 'center',
+    marginTop: 1,
+  },
+  gridCellServiceText: {
+    fontSize: 8,
+    color: COLORS.primary,
+    textAlign: 'center',
+  },
+  gridCellBlockedText: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: COLORS.error,
+    textAlign: 'center',
+    marginTop: 1,
   },
   hourLine: {
     position: 'absolute',

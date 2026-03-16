@@ -12,6 +12,8 @@ import {
   Share,
   Linking,
   Animated,
+  Modal,
+  Platform,
 } from 'react-native';
 import { MaterialIcons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -277,9 +279,108 @@ const ReviewCard = ({ review }) => (
   </View>
 );
 
+const resolvePhotoUrl = (photo) => {
+  if (!photo) return '';
+  if (typeof photo === 'string') return photo.trim();
+
+  // Compat API: url (actuel), photo_url/image_url/url_medium (fallback)
+  const raw = photo.url || photo.photo_url || photo.image_url || photo.url_medium || '';
+  return typeof raw === 'string' ? raw.trim() : '';
+};
+
+// ─── GALLERY VIEWER (FULLSCREEN MODAL) ──────────────────────
+const GalleryViewer = ({ visible, photos, selectedIndex, onClose }) => {
+  const [currentIndex, setCurrentIndex] = useState(selectedIndex || 0);
+
+  useEffect(() => {
+    const safeIndex = Math.min(Math.max(selectedIndex || 0, 0), Math.max((photos?.length || 1) - 1, 0));
+    setCurrentIndex(safeIndex);
+  }, [selectedIndex, photos]);
+
+  if (!visible || !photos || photos.length === 0) {
+    return null;
+  }
+
+  const currentPhoto = photos[currentIndex];
+  const imageUrl = resolvePhotoUrl(currentPhoto);
+
+  const handleNext = () => {
+    if (currentIndex < photos.length - 1) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setCurrentIndex(currentIndex + 1);
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentIndex > 0) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setCurrentIndex(currentIndex - 1);
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
+      <View style={styles.galleryViewerContainer}>
+        {/* Close Button */}
+        <TouchableOpacity
+          style={styles.galleryViewerClose}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            onClose();
+          }}
+        >
+          <Feather name="x" size={28} color={COLORS.white} />
+        </TouchableOpacity>
+
+        {/* Image Display */}
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.galleryViewerImage} />
+        ) : (
+          <View style={styles.emptyGallery}>
+            <MaterialIcons name="broken-image" size={48} color={COLORS.surfaceLight} />
+            <Text style={styles.emptyGalleryText}>Image indisponible</Text>
+          </View>
+        )}
+
+        {/* Counter */}
+        <View style={styles.galleryViewerCounter}>
+          <Text style={styles.galleryViewerCounterText}>
+            {currentIndex + 1} / {photos.length}
+          </Text>
+        </View>
+
+        {/* Navigation Buttons */}
+        <View style={styles.galleryViewerControls}>
+          {currentIndex > 0 && (
+            <TouchableOpacity
+              style={styles.galleryViewerButton}
+              onPress={handlePrev}
+              activeOpacity={0.7}
+            >
+              <Feather name="chevron-left" size={32} color={COLORS.primary} />
+            </TouchableOpacity>
+          )}
+
+          {currentIndex < photos.length - 1 && (
+            <TouchableOpacity
+              style={[styles.galleryViewerButton, { marginLeft: 'auto' }]}
+              onPress={handleNext}
+              activeOpacity={0.7}
+            >
+              <Feather name="chevron-right" size={32} color={COLORS.primary} />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
 // ─── GALLERY GRID ───────────────────────────────────────────
-const GalleryGrid = ({ images }) => {
-  if (!images || images.length === 0) {
+const GalleryGrid = ({ images, onPhotoPress }) => {
+  const normalizedImages = (images || []).filter((photo) => !!resolvePhotoUrl(photo));
+
+  if (normalizedImages.length === 0) {
     return (
       <View style={styles.emptyGallery}>
         <MaterialIcons name="image-not-supported" size={48} color={COLORS.surfaceLight} />
@@ -290,11 +391,23 @@ const GalleryGrid = ({ images }) => {
 
   return (
     <View style={styles.galleryGrid}>
-      {images.map((img, i) => (
-        <TouchableOpacity key={i} style={styles.galleryItem} activeOpacity={0.8}>
-          <Image source={{ uri: img }} style={styles.galleryImage} />
-        </TouchableOpacity>
-      ))}
+      {normalizedImages.map((photo, i) => {
+        const imageUrl = resolvePhotoUrl(photo);
+        
+        return (
+          <TouchableOpacity
+            key={photo.id || i}
+            style={styles.galleryItem}
+            activeOpacity={0.8}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onPhotoPress && onPhotoPress(i);
+            }}
+          >
+            <Image source={{ uri: imageUrl }} style={styles.galleryImage} />
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 };
@@ -352,6 +465,8 @@ const SalonDetailScreen = ({ navigation, route }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [galleryViewerVisible, setGalleryViewerVisible] = useState(false);
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
 
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -445,6 +560,8 @@ const SalonDetailScreen = ({ navigation, route }) => {
     ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
     : 0;
 
+  const galleryPhotos = (salon?.gallery || []).filter((photo) => !!resolvePhotoUrl(photo));
+
   // ─── Error State ──────────────────────────
   if (error && !loading) {
     return (
@@ -533,7 +650,13 @@ const SalonDetailScreen = ({ navigation, route }) => {
           {/* ── 6. GALERIE PHOTOS ────────────────── */}
           <View style={styles.section}>
             <SectionHeader title="Galerie" icon="photo-library" />
-            <GalleryGrid images={salon.gallery} />
+            <GalleryGrid
+              images={galleryPhotos}
+              onPhotoPress={(index) => {
+                setSelectedPhotoIndex(index);
+                setGalleryViewerVisible(true);
+              }}
+            />
           </View>
 
           {/* ── 7. AVIS CLIENTS ──────────────────── */}
@@ -612,6 +735,14 @@ const SalonDetailScreen = ({ navigation, route }) => {
           <Text style={styles.stickyCtaText}>Réserver maintenant</Text>
         </TouchableOpacity>
       </View>
+
+      {/* ── GALLERY VIEWER MODAL ──────────────────── */}
+      <GalleryViewer
+        visible={galleryViewerVisible}
+        photos={galleryPhotos}
+        selectedIndex={selectedPhotoIndex}
+        onClose={() => setGalleryViewerVisible(false)}
+      />
     </View>
   );
 };
@@ -946,6 +1077,63 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.textSecondary,
     fontWeight: '500',
+  },
+
+  // ── Gallery Viewer Modal ──────────────
+  galleryViewerContainer: {
+    flex: 1,
+    backgroundColor: COLORS.black,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 0,
+  },
+  galleryViewerImage: {
+    width: SCREEN_WIDTH,
+    height: SCREEN_HEIGHT * 0.8,
+    resizeMode: 'contain',
+  },
+  galleryViewerClose: {
+    position: 'absolute',
+    top: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 56,
+    right: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100,
+  },
+  galleryViewerCounter: {
+    position: 'absolute',
+    top: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 12 : 58,
+    left: 16,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  galleryViewerCounterText: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  galleryViewerControls: {
+    position: 'absolute',
+    bottom: 40,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  galleryViewerButton: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 
   // ── Reviews ───────────────────────────

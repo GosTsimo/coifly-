@@ -169,10 +169,7 @@ const MOCK_BOOKINGS = [
   { id: 'b4', time: '15:00', client: 'Nadia', service: 'Manucure', status: 'pending', price: 80 },
 ];
 
-const MOCK_NOTIFICATIONS = [
-  { id: 'n1', text: 'Nouveau RDV reçu', time: 'Il y a 5 min', icon: 'calendar', type: 'booking' },
-  { id: 'n2', text: 'Client a laissé un avis', time: 'Il y a 1h', icon: 'star', type: 'review' },
-];
+
 
 const QUICK_ACTIONS = [
   { id: 'staff', label: 'Gestion\ndes staff', icon: 'users', color: COLORS.primary, bgColor: 'rgba(212,168,75,0.15)', glowColor: 'rgba(212,168,75,0.25)' },
@@ -659,27 +656,7 @@ const QuickAction = ({ action, onPress, delay }) => {
   );
 };
 
-// ═══════════════════════════════════════════════════════════════
-// ── NOTIFICATION ITEM ───────────────────────────────────────
-// ═══════════════════════════════════════════════════════════════
-const NotifItem = ({ notif, delay }) => (
-  <Animatable.View animation="fadeInUp" delay={delay} duration={350} useNativeDriver>
-    <View style={styles.notifRow}>
-      <View style={styles.notifIconWrap}>
-        <View style={{ shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.3, shadowRadius: 4, elevation: 2 }}>
-          <Feather name={notif.icon} size={16} color={COLORS.primary} />
-        </View>
-      </View>
-      <View style={styles.notifInfo}>
-        <Text style={styles.notifText}>{notif.text}</Text>
-        <Text style={styles.notifTime}>{notif.time}</Text>
-      </View>
-      <View style={styles.notifArrow}>
-        <Feather name="chevron-right" size={16} color="rgba(195,156,86,0.3)" />
-      </View>
-    </View>
-  </Animatable.View>
-);
+
 
 // ═══════════════════════════════════════════════════════════════
 // ── EMPTY STATE ─────────────────────────────────────────────
@@ -728,7 +705,6 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
     salonInfo,
     bookings,
     stats,
-    notifications,
     loading,
     error,
     refreshAll,
@@ -755,10 +731,10 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
         salonInfo: !!salonInfo,
         bookings: bookings?.length || 0,
         stats: !!stats,
-        notifications: notifications?.length || 0,
+
       });
     }
-  }, [loading, salonInfo, bookings, stats, notifications]);
+  }, [loading, salonInfo, bookings, stats]);
 
   // Pull-to-refresh
   const onRefresh = useCallback(async () => {
@@ -846,18 +822,11 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
         console.log('   → Navigation vers SalonBookings');
         navigation.navigate('SalonBookings', { salonId });
         break;
-      case 'notifications':
-        console.log('   → Navigation vers SalonNotifications');
-        navigation.navigate('SalonNotifications', { salonId });
-        break;
+
     }
   };
 
-  const handleNotificationPress = () => {
-    console.log('👆 [SalonOwnerHomeScreen] Ouvrir notifications');
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.navigate('SalonNotifications', { salonId });
-  };
+
 
   // Afficher une erreur si applicable
   useEffect(() => {
@@ -879,7 +848,6 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
   
   const displayBookings = bookings || [];
   const displayStats = stats || MOCK_STATS;
-  const displayNotifications = notifications || [];
   
   // Prochain RDV: plus proche dans le futur (tri par heure), sans actions owner.
   const now = new Date();
@@ -977,19 +945,7 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
               </View>
             </View>
 
-            {/* Notification bell */}
-            <TouchableOpacity
-              style={styles.notifButton}
-              onPress={handleNotificationPress}
-              activeOpacity={0.7}
-            >
-              <Feather name="bell" size={20} color={COLORS.primary} />
-              {statPending > 0 && (
-                <View style={styles.notifBadge}>
-                  <Text style={styles.notifBadgeText}>{statPending}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
+
           </View>
         </View>
       </Animatable.View>
@@ -1103,19 +1059,7 @@ const SalonOwnerHomeScreen = ({ route, navigation }) => {
           ))}
         </View>
 
-        {/* ── NOTIFICATIONS ────────────────────────────── */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Notifications</Text>
-          <TouchableOpacity onPress={handleNotificationPress} activeOpacity={0.6}>
-            <Text style={styles.seeAllLink}>Voir tout</Text>
-          </TouchableOpacity>
-        </View>
 
-        <View style={styles.notifsCard}>
-          {displayNotifications.map((notif, index) => (
-            <NotifItem key={notif.id} notif={notif} delay={600 + index * 60} />
-          ))}
-        </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -1365,40 +1309,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: COLORS.textMuted,
     fontWeight: '500',
-  },
-  notifButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: 'rgba(195, 156, 86, 0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    borderWidth: 1,
-    borderColor: 'rgba(195, 156, 86, 0.15)',
-  },
-  notifBadge: {
-    position: 'absolute',
-    top: 5,
-    right: 5,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: COLORS.error,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#111118',
-    shadowColor: COLORS.error,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  notifBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: COLORS.white,
   },
 
   // ── Body ───────────────────────────────────────────
@@ -1804,61 +1714,6 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 25,
     opacity: 0.06,
-  },
-
-  // ── Notifications ──────────────────────────────────
-  notifsCard: {
-    backgroundColor: '#151520',
-    borderRadius: 18,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 3,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.04)',
-  },
-  notifRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.04)',
-  },
-  notifIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(195, 156, 86, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(195, 156, 86, 0.15)',
-  },
-  notifInfo: {
-    flex: 1,
-    gap: 3,
-  },
-  notifText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.white,
-  },
-  notifTime: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: COLORS.textMuted,
-  },
-  notifArrow: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: 'rgba(195, 156, 86, 0.06)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 
   // ── Empty State ────────────────────────────────────

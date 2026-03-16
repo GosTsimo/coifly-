@@ -54,12 +54,12 @@ export const getSalonDetailBySlug = async (slug) => {
 
 /**
  * Toggle salon favorite status
- * POST /salons/{salonId}/favorite
+ * POST /salons/{salonId}/toggle-favorite
  */
 export const toggleSalonFavorite = async (salonId) => {
   try {
-    const response = await api.post(`/salons/${salonId}/favorite`);
-    return response.data.data;
+    const response = await api.post(`/salons/${salonId}/toggle-favorite`);
+    return response.data?.data || response.data;
   } catch (error) {
     console.error('[salonDetailService] Erreur toggleSalonFavorite:', error.message);
     throw error;
@@ -68,12 +68,14 @@ export const toggleSalonFavorite = async (salonId) => {
 
 /**
  * Add salon to favorites
- * POST /salons/{salonId}/favorites/add
+ * POST /salons/{salonId}/toggle-favorite
  */
 export const addToFavorites = async (salonId) => {
   try {
-    const response = await api.post(`/salons/${salonId}/favorites/add`);
-    return response.data.data;
+    const response = await api.post(`/salons/${salonId}/toggle-favorite`, {
+      action: 'add',
+    });
+    return response.data?.data || response.data;
   } catch (error) {
     console.error('[salonDetailService] Erreur addToFavorites:', error.message);
     throw error;
@@ -82,12 +84,14 @@ export const addToFavorites = async (salonId) => {
 
 /**
  * Remove salon from favorites
- * DELETE /salons/{salonId}/favorites/remove
+ * POST /salons/{salonId}/toggle-favorite
  */
 export const removeFromFavorites = async (salonId) => {
   try {
-    const response = await api.delete(`/salons/${salonId}/favorites/remove`);
-    return response.data.data;
+    const response = await api.post(`/salons/${salonId}/toggle-favorite`, {
+      action: 'remove',
+    });
+    return response.data?.data || response.data;
   } catch (error) {
     console.error('[salonDetailService] Erreur removeFromFavorites:', error.message);
     throw error;
@@ -232,11 +236,16 @@ const mapApiSalonDetailToUI = (apiData) => {
       .concat([DEFAULT_SALON_IMAGE]) // Fallback
       .slice(0, 5), // Limit to 5 images
 
-    // Gallery
+    // Gallery - Nouvelle structure: array d'objets { id, url, is_cover, sort_order }
     gallery: (gallery || [])
-      .filter(img => img && img.trim())
-      .map(img => img)
-      .concat([DEFAULT_SALON_IMAGE])
+      .filter(photo => photo && photo.url && photo.url.trim())
+      .map(photo => ({
+        id: photo.id,
+        url: photo.url,
+        is_cover: photo.is_cover || false,
+        sort_order: photo.sort_order || 0,
+      }))
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
       .slice(0, 6),
 
     // Amenities
