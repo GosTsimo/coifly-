@@ -11,10 +11,13 @@ import {
   TouchableOpacity,
   BackHandler,
   Alert,
+  Animated,
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
+import * as Haptics from 'expo-haptics';
+import { DeviceMotion } from 'expo-sensors';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../services/api';
 import HomeHeader from '../../components/home/HomeHeader';
@@ -86,6 +89,14 @@ const HomeScreen = ({ navigation }) => {
   const [favoriteSalons, setFavoriteSalons] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
+  const [showShakeSurprise, setShowShakeSurprise] = useState(false);
+
+  const shakeCardScale = useState(new Animated.Value(0.85))[0];
+  const shakeOverlayOpacity = useState(new Animated.Value(0))[0];
+  const shakeSubscriptionRef = React.useRef(null);
+  const shakeCooldownRef = React.useRef(0);
+  const isShakeVisibleRef = React.useRef(false);
+  const SHAKE_THRESHOLD = 30;
   
   // Récupérer la fonction logout du store
   const logout = useAuthStore((state) => state.logout);
@@ -270,6 +281,16 @@ const HomeScreen = ({ navigation }) => {
     navigation.navigate('SalonDetail', { salonId });
   };
 
+  const closeShakeSurprise = useCallback(() => {
+    Animated.timing(shakeOverlayOpacity, {
+      toValue: 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start(() => {
+      setShowShakeSurprise(false);
+    });
+  }, [shakeOverlayOpacity]);
+
   const handleFavoritePress = async (salonId, isFavorite) => {
     try {
       let updatedFavorites;
@@ -292,6 +313,64 @@ const HomeScreen = ({ navigation }) => {
   useEffect(() => {
     loadHomeData();
   }, [loadHomeData]);
+
+  // Détection de secousse pour afficher un cadeau/dédicace animé
+  useEffect(() => {
+    const triggerShakeSurprise = () => {
+      setShowShakeSurprise(true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+
+      shakeCardScale.setValue(0.85);
+      shakeOverlayOpacity.setValue(0);
+
+      Animated.parallel([
+        Animated.timing(shakeOverlayOpacity, {
+          toValue: 1,
+          duration: 260,
+          useNativeDriver: true,
+        }),
+        Animated.spring(shakeCardScale, {
+          toValue: 1,
+          friction: 6,
+          tension: 90,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    };
+
+    DeviceMotion.setUpdateInterval(140);
+    shakeSubscriptionRef.current = DeviceMotion.addListener((motion) => {
+      const accel = motion?.acceleration || motion?.accelerationIncludingGravity;
+      if (!accel) return;
+
+      const { x = 0, y = 0, z = 0 } = accel;
+      const magnitude = Math.sqrt(x * x + y * y + z * z);
+      // Si on lit accelerationIncludingGravity, on retire la gravité (~9.81)
+      const shakeStrength = motion?.acceleration
+        ? magnitude
+        : Math.abs(magnitude - 9.81);
+      const now = Date.now();
+      const canTrigger =
+        shakeStrength > SHAKE_THRESHOLD &&
+        now - shakeCooldownRef.current > 1800 &&
+        !isShakeVisibleRef.current;
+
+      if (canTrigger) {
+        shakeCooldownRef.current = now;
+        triggerShakeSurprise();
+      }
+    });
+
+    return () => {
+      if (shakeSubscriptionRef.current) {
+        shakeSubscriptionRef.current.remove();
+      }
+    };
+  }, [shakeCardScale, shakeOverlayOpacity]);
+
+  useEffect(() => {
+    isShakeVisibleRef.current = showShakeSurprise;
+  }, [showShakeSurprise]);
 
   // Charger les favoris depuis AsyncStorage au montage
   useEffect(() => {
@@ -397,6 +476,12 @@ const HomeScreen = ({ navigation }) => {
       const backHandler = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
+          // Si le modal surprise est ouvert, le fermer en priorité
+          if (showShakeSurprise) {
+            closeShakeSurprise();
+            return true;
+          }
+
           // Si le drawer est ouvert, le fermer au lieu de quitter
           if (isDrawerOpen) {
             handleMenuClose();
@@ -409,7 +494,7 @@ const HomeScreen = ({ navigation }) => {
 
       // Nettoyer l'événement quand le component n'est plus focalisé
       return () => backHandler.remove();
-    }, [isDrawerOpen])
+    }, [isDrawerOpen, showShakeSurprise, closeShakeSurprise])
   );
 
   return (
@@ -529,6 +614,47 @@ const HomeScreen = ({ navigation }) => {
         notificationCount={notificationCount}
         navigation={navigation}
       />
+
+      {/* Surprise visuelle au secouement de l'appareil */}
+      {showShakeSurprise && (
+        <Animated.View style={[styles.shakeOverlay, { opacity: shakeOverlayOpacity }]}> 
+          <Animated.View
+            style={[
+              styles.shakeCard,
+              {
+                transform: [{ scale: shakeCardScale }],
+              },
+            ]}
+          >
+            <View style={styles.shakeBadge}>
+              <MaterialCommunityIcons name="gift" size={16} color={COLORS.primaryDark} />
+              <Text style={styles.shakeBadgeText}>CADEAU</Text>
+            </View>
+
+            <MaterialCommunityIcons name="party-popper" size={42} color={COLORS.primary} />
+            <Text style={styles.shakeTitle}>Made with ❤️</Text>
+            <Text style={styles.shakeSubtitle}>
+                Merci d'être un membre précieux de notre communauté !
+                hope you enjoy this little surprise as much as we enjoyed creating it for you.
+            </Text>
+
+            <View style={styles.shakeStarsRow}>
+              <MaterialCommunityIcons name="star" size={18} color={COLORS.primary} />
+              <MaterialCommunityIcons name="star" size={18} color={COLORS.primaryLight} />
+              <MaterialCommunityIcons name="star" size={18} color={COLORS.primary} />
+            </View>
+
+            <TouchableOpacity
+              style={styles.shakeBackButton}
+              activeOpacity={0.85}
+              onPress={closeShakeSurprise}
+            >
+              <Ionicons name="arrow-back" size={16} color={COLORS.white} />
+              <Text style={styles.shakeBackButtonText}>Retour</Text>
+            </TouchableOpacity>
+          </Animated.View>
+        </Animated.View>
+      )}
     </>
   );
 };
@@ -655,6 +781,87 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.white,
     letterSpacing: 0.4,
+  },
+  shakeOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 120,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  shakeCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 168, 75, 0.35)',
+    backgroundColor: '#161616',
+    alignItems: 'center',
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.35,
+    shadowRadius: 18,
+    elevation: 12,
+  },
+  shakeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: 'rgba(240, 201, 106, 0.2)',
+    marginBottom: 12,
+  },
+  shakeBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.primaryLight,
+    letterSpacing: 1,
+  },
+  shakeTitle: {
+    marginTop: 10,
+    fontSize: 22,
+    fontWeight: '800',
+    color: COLORS.white,
+    letterSpacing: 0.4,
+  },
+  shakeSubtitle: {
+    marginTop: 10,
+    fontSize: 14,
+    lineHeight: 21,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    paddingHorizontal: 4,
+  },
+  shakeStarsRow: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  shakeBackButton: {
+    marginTop: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  shakeBackButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });
 
