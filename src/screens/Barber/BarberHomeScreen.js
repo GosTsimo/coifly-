@@ -126,11 +126,6 @@ const MOCK_BOOKINGS = [
   { id: 'b4', time: '15:00', client: 'Mehdi', service: 'Fade', status: 'pending', price: 150 },
 ];
 
-const MOCK_NOTIFICATIONS = [
-  { id: 'n1', text: 'Nouveau RDV reçu', time: 'Il y a 5 min', icon: 'calendar' },
-  { id: 'n2', text: 'Avis client reçu', time: 'Il y a 1h', icon: 'star' },
-];
-
 const QUICK_ACTIONS = [
   { id: 'hours', label: 'Mes\nhoraires', icon: 'clock', color: COLORS.warning, bgColor: COLORS.warningLight },
   { id: 'services', label: 'Mes\nservices', icon: 'scissors', color: COLORS.info, bgColor: COLORS.infoLight },
@@ -178,6 +173,12 @@ const getStatusConfig = (status) => {
       color: COLORS.info,
       bgColor: COLORS.infoLight,
       icon: 'check',
+    },
+    no_show: {
+      label: 'Absent',
+      color: COLORS.error,
+      bgColor: COLORS.errorLight,
+      icon: 'user-x',
     },
   };
   return statusMap[status] || statusMap.pending;
@@ -399,7 +400,7 @@ const StatCard = ({ icon, label, value, suffix = '', color, bgColor, delay }) =>
 // ═══════════════════════════════════════════════════════════════
 // ── BOOKING ROW ─────────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
-const BookingRow = ({ booking, onConfirm, onCancel, onComplete, onPress, delay }) => {
+const BookingRow = ({ booking, onConfirm, onCancel, onComplete, onNoShow, onPress, delay }) => {
   const isConfirmed = booking.status === 'confirmed';
   const isPending = booking.status === 'pending';
   const statusConfig = getStatusConfig(booking.status);
@@ -438,6 +439,13 @@ const BookingRow = ({ booking, onConfirm, onCancel, onComplete, onPress, delay }
           </View>
         ) : isConfirmed ? (
           <View style={styles.bookingActions}>
+            <TouchableOpacity
+              style={styles.noShowMiniBtn}
+              onPress={() => onNoShow(booking.id)}
+              activeOpacity={0.7}
+            >
+              <Feather name="user-x" size={16} color={COLORS.white} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.completeMiniBtn}
               onPress={() => onComplete(booking.id)}
@@ -487,24 +495,6 @@ const QuickAction = ({ action, onPress, delay }) => {
     </Animatable.View>
   );
 };
-
-// ═══════════════════════════════════════════════════════════════
-// ── NOTIFICATION ITEM ───────────────────────────────────────
-// ═══════════════════════════════════════════════════════════════
-const NotifItem = ({ notif, delay, onPress }) => (
-  <Animatable.View animation="fadeInUp" delay={delay} duration={350} useNativeDriver>
-    <TouchableOpacity style={styles.notifRow} activeOpacity={0.7} onPress={onPress}>
-      <View style={styles.notifIconWrap}>
-        <Feather name={notif.icon} size={16} color={COLORS.primary} />
-      </View>
-      <View style={styles.notifInfo}>
-        <Text style={styles.notifText}>{notif.text}</Text>
-        <Text style={styles.notifTime}>{notif.time}</Text>
-      </View>
-      <Feather name="chevron-right" size={16} color={COLORS.border} />
-    </TouchableOpacity>
-  </Animatable.View>
-);
 
 // ═══════════════════════════════════════════════════════════════
 // ── DATE/TIME HELPERS ───────────────────────────────────────
@@ -1040,7 +1030,6 @@ export default function BarberHomeScreen({ navigation }) {
   const [bookings, setBookings] = useState([]);
   const [stats, setStats] = useState(MOCK_STATS);
   const [barber, setBarber] = useState(MOCK_BARBER);
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
   const [showEmpty, setShowEmpty] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showAddBookingModal, setShowAddBookingModal] = useState(false);
@@ -1165,32 +1154,6 @@ export default function BarberHomeScreen({ navigation }) {
         console.error('❌ [BarberHomeScreen] Erreur bookings - success:', bookingsRes.success, '- error:', bookingsRes.error);
         setBookings([]);
         setShowEmpty(true);
-      }
-
-      // 4️⃣ Charger les notifications
-      const notifRes = await barberHomeService.getBarberNotifications(bid, { limit: 5 });
-      console.log('📋 [BarberHomeScreen] Réponse getBarberNotifications:', {
-        success: notifRes.success,
-        hasData: !!notifRes.data,
-        dataStructure: notifRes.data ? Object.keys(notifRes.data) : null,
-        notificationsCount: notifRes.data?.notifications?.length || 0,
-        unreadCount: notifRes.data?.unread_count,
-        fullResponse: notifRes.data,
-        error: notifRes.error,
-      });
-
-      if (notifRes.success && notifRes.data && Array.isArray(notifRes.data.notifications)) {
-        const formattedNotifs = notifRes.data.notifications.map(n => ({
-          id: n.id,
-          text: n.title || n.message,
-          time: n.created_at || 'Il y a peu',
-          icon: n.type === 'booking' ? 'calendar' : n.type === 'review' ? 'star' : 'bell',
-        }));
-        setNotifications(formattedNotifs);
-        console.log('✅ [BarberHomeScreen] Notifications chargées:', formattedNotifs.length, 'notifications');
-      } else {
-        console.error('❌ [BarberHomeScreen] Erreur notifications - success:', notifRes.success, '- error:', notifRes.error);
-        setNotifications([]);
       }
 
       setLoading(false);
@@ -1338,22 +1301,6 @@ export default function BarberHomeScreen({ navigation }) {
     );
   }, [barberId]);
 
-  const handleConfirmNext = useCallback(() => {
-    if (nextBooking) {
-      const bookingId = resolveBookingId(nextBooking);
-      console.log('📤 [BarberHomeScreen] Action confirmer prochain RDV:', { bookingId, nextBooking });
-      handleConfirm(bookingId);
-    }
-  }, [nextBooking, handleConfirm]);
-
-  const handleCancelNext = useCallback(() => {
-    if (nextBooking) {
-      const bookingId = resolveBookingId(nextBooking);
-      console.log('📤 [BarberHomeScreen] Action annuler prochain RDV:', { bookingId, nextBooking });
-      handleCancel(bookingId);
-    }
-  }, [nextBooking, handleCancel]);
-
   const handleComplete = useCallback((bookingId) => {
     if (!barberId) {
       Alert.alert('Erreur', 'ID coiffeur manquant');
@@ -1405,6 +1352,58 @@ export default function BarberHomeScreen({ navigation }) {
     );
   }, [barberId]);
 
+  const handleNoShow = useCallback((bookingId) => {
+    if (!barberId) {
+      Alert.alert('Erreur', 'ID coiffeur manquant');
+      return;
+    }
+
+    if (!bookingId) {
+      console.error('❌ [BarberHomeScreen] Absent impossible: bookingId manquant', { bookingId });
+      Alert.alert('Erreur', 'ID du rendez-vous manquant');
+      return;
+    }
+
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert(
+      'Marquer absent',
+      'Marquer ce rendez-vous comme non présenté (Absent) ?',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Confirmer',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              console.log('📤 [BarberHomeScreen] Marquage no_show RDV:', { barberId, bookingId });
+
+              const res = await barberBookingsService.updateBooking(barberId, bookingId, {
+                status: 'no_show',
+              });
+
+              if (res.success) {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                setBookings((prev) =>
+                  prev.map((b) => (String(b.id) === String(bookingId) ? { ...b, status: 'no_show' } : b))
+                );
+                console.log('✅ [BarberHomeScreen] RDV marqué absent avec succès');
+                Alert.alert('Succès', 'Rendez-vous marqué comme absent.');
+              } else {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+                console.error('❌ [BarberHomeScreen] Erreur marquage absent:', res.error);
+                Alert.alert('Erreur', res.error || 'Impossible de marquer le RDV comme absent');
+              }
+            } catch (err) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+              console.error('❌ [BarberHomeScreen] Erreur exception marquage absent:', err);
+              Alert.alert('Erreur', err.message);
+            }
+          },
+        },
+      ]
+    );
+  }, [barberId]);
+
   const handleCompleteNext = useCallback(() => {
     if (nextBooking) {
       const bookingId = resolveBookingId(nextBooking);
@@ -1429,6 +1428,31 @@ export default function BarberHomeScreen({ navigation }) {
       handleComplete(bookingId);
     }
   }, [nextBooking, handleComplete]);
+
+  const handleNoShowNext = useCallback(() => {
+    if (nextBooking) {
+      const bookingId = resolveBookingId(nextBooking);
+      console.log('📤 [BarberHomeScreen] Action absent prochain RDV:', { bookingId, nextBooking });
+
+      if (nextBooking.status !== 'confirmed') {
+        console.warn('⚠️ [BarberHomeScreen] Action absent ignorée: nextBooking non confirmé', {
+          status: nextBooking.status,
+          bookingId,
+        });
+        return;
+      }
+
+      if (!bookingId) {
+        console.error('❌ [BarberHomeScreen] Prochain RDV sans id exploitable pour absent', {
+          nextBooking,
+        });
+        Alert.alert('Erreur', 'Impossible de marquer ce rendez-vous absent (ID manquant).');
+        return;
+      }
+
+      handleNoShow(bookingId);
+    }
+  }, [nextBooking, handleNoShow]);
 
   const handleQuickAction = useCallback(
     (actionId) => {
@@ -1749,7 +1773,14 @@ export default function BarberHomeScreen({ navigation }) {
                     {nextBooking.status === 'pending' && (
                       <TouchableOpacity
                         style={styles.cancelBtn}
-                        onPress={handleCancelNext}
+                        onPress={() => {
+                          const bookingId = resolveBookingId(nextBooking);
+                          console.log('📤 [BarberHomeScreen] Action annuler prochain RDV:', {
+                            bookingId,
+                            nextBooking,
+                          });
+                          handleCancel(bookingId);
+                        }}
                         activeOpacity={0.7}
                       >
                         <Feather name="x" size={15} color={COLORS.error} />
@@ -1759,7 +1790,7 @@ export default function BarberHomeScreen({ navigation }) {
 
                     <TouchableOpacity
                       style={styles.detailBtn}
-                      onPress={() => navigation.navigate('BarberBookings')}
+                      onPress={() => handleOpenBookingDetails(nextBooking)}
                       activeOpacity={0.7}
                     >
                       <Feather name="eye" size={15} color={COLORS.primary} />
@@ -1769,7 +1800,14 @@ export default function BarberHomeScreen({ navigation }) {
                     {nextBooking.status === 'pending' && (
                       <TouchableOpacity
                         style={styles.confirmBtn}
-                        onPress={handleConfirmNext}
+                        onPress={() => {
+                          const bookingId = resolveBookingId(nextBooking);
+                          console.log('📤 [BarberHomeScreen] Action confirmer prochain RDV:', {
+                            bookingId,
+                            nextBooking,
+                          });
+                          handleConfirm(bookingId);
+                        }}
                         activeOpacity={0.7}
                       >
                         <Feather name="check" size={15} color={COLORS.white} />
@@ -1778,14 +1816,25 @@ export default function BarberHomeScreen({ navigation }) {
                     )}
 
                     {nextBooking.status === 'confirmed' && (
-                      <TouchableOpacity
-                        style={styles.completeBtn}
-                        onPress={handleCompleteNext}
-                        activeOpacity={0.7}
-                      >
-                        <Feather name="check-circle" size={15} color={COLORS.white} />
-                        <Text style={styles.completeBtnText}>Terminer</Text>
-                      </TouchableOpacity>
+                      <>
+                        <TouchableOpacity
+                          style={styles.noShowBtn}
+                          onPress={handleNoShowNext}
+                          activeOpacity={0.7}
+                        >
+                          <Feather name="user-x" size={15} color={COLORS.white} />
+                          <Text style={styles.noShowBtnText}>Absent</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={styles.completeBtn}
+                          onPress={handleCompleteNext}
+                          activeOpacity={0.7}
+                        >
+                          <Feather name="check-circle" size={15} color={COLORS.white} />
+                          <Text style={styles.completeBtnText}>Terminer</Text>
+                        </TouchableOpacity>
+                      </>
                     )}
                   </View>
                 </View>
@@ -1812,6 +1861,7 @@ export default function BarberHomeScreen({ navigation }) {
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
                 onComplete={handleComplete}
+                onNoShow={handleNoShow}
                 onPress={() => handleOpenBookingDetails(booking)}
                 delay={500 + index * 80}
               />
@@ -1836,28 +1886,6 @@ export default function BarberHomeScreen({ navigation }) {
             />
           ))}
         </View>
-
-        {/* ── NOTIFICATIONS RAPIDES ────────────────────── */}
-        <Animatable.View animation="fadeInUp" delay={950} duration={400} useNativeDriver>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Activité récente</Text>
-            <TouchableOpacity
-              onPress={handleNotificationPress}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.sectionLink}>Tout voir</Text>
-            </TouchableOpacity>
-          </View>
-        </Animatable.View>
-
-        {notifications.map((notif, index) => (
-          <NotifItem
-            key={notif.id}
-            notif={notif}
-            delay={1000 + index * 80}
-            onPress={handleNotificationPress}
-          />
-        ))}
 
         {/* Bottom spacer */}
         <View style={{ height: 100 }} />
@@ -2292,6 +2320,21 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.white,
   },
+  noShowBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: COLORS.error,
+  },
+  noShowBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
 
   // ── Booking Row ────────────────────────────────────────
   bookingRow: {
@@ -2361,6 +2404,14 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 10,
     backgroundColor: COLORS.info,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noShowMiniBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: COLORS.error,
     justifyContent: 'center',
     alignItems: 'center',
   },
