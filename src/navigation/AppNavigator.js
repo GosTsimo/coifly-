@@ -53,7 +53,7 @@ const AuthStack = () => {
       screenOptions={{
         headerShown: false,
         animationEnabled: true,
-        gestureEnabled: true,
+        gestureEnabled: false,
         cardStyle: { backgroundColor: '#FFFFFF' },
       }}
       initialRouteName="Welcome"
@@ -64,7 +64,7 @@ const AuthStack = () => {
       <Stack.Screen
         name="SalonDetail"
         component={SalonDetailScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
     </Stack.Navigator>
   );
@@ -88,7 +88,7 @@ const AppStack = () => {
       <Stack.Screen
         name="SalonDetail"
         component={SalonDetailScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonSearch"
@@ -113,17 +113,17 @@ const AppStack = () => {
       <Stack.Screen
         name="Notifications"
         component={NotificationsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="Booking"
         component={BookingScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonOwnerHome"
@@ -138,52 +138,52 @@ const AppStack = () => {
       <Stack.Screen
         name="SalonBookings"
         component={SalonBookingsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonServices"
         component={SalonServicesScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonHours"
         component={SalonHoursScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonClients"
         component={SalonClientsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonDetails"
         component={SalonDetailsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonReviews"
         component={SalonReviewsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonNotifications"
         component={SalonNotificationsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonSettings"
         component={SalonSettingsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="SalonOwnerStaff"
         component={SalonOwnerStaffScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberBookings"
         component={BarberBookingsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberOnboarding"
@@ -198,37 +198,37 @@ const AppStack = () => {
       <Stack.Screen
         name="BarberPlanning"
         component={BarberPlanningScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberServices"
         component={BarberServicesScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberHours"
         component={BarberHoursScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberClients"
         component={BarberClientsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberProfile"
         component={BarberProfileScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="BarberReviews"
         component={BarberReviewsScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
       <Stack.Screen
         name="Help"
         component={BarberSupportScreen}
-        options={{ gestureEnabled: true }}
+        options={{ gestureEnabled: false }}
       />
     </Stack.Navigator>
   );

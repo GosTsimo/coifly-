@@ -96,7 +96,7 @@ const HomeScreen = ({ navigation }) => {
   const shakeSubscriptionRef = React.useRef(null);
   const shakeCooldownRef = React.useRef(0);
   const isShakeVisibleRef = React.useRef(false);
-  const SHAKE_THRESHOLD = 30;
+  const SHAKE_THRESHOLD = 26;
   
   // Récupérer la fonction logout du store
   const logout = useAuthStore((state) => state.logout);
