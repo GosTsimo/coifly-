@@ -1,7 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_BASE_URL = 'https://api.coifly.app/api';
+const API_BASE_URL = 'https://api1.coifly.app/api';
 
 /**
  * Instance Axios configurée
