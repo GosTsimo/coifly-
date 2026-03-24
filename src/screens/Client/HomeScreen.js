@@ -508,6 +508,7 @@ const HomeScreen = ({ navigation }) => {
             onMenuPress={handleMenuPress}
             onNotificationsPress={() => navigation.navigate('Notifications')}
             notificationCount={notificationCount}
+            userName={userData?.name}
           />
         </View>
 

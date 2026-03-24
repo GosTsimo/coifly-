@@ -75,16 +75,19 @@ const COLORS = {
 /**
  * Header avec menu hamburger et notifications
  */
-const HomeHeader = ({ onMenuPress, onNotificationsPress, notificationCount = 0 }) => {
+const HomeHeader = ({ onMenuPress, onNotificationsPress, notificationCount = 0, userName = '' }) => {
+  const userInitial = (userName || '').trim().charAt(0).toUpperCase() || 'U';
+
   return (
     <>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
       <View style={styles.container}>
-        {/* Logo à gauche */}
-        <TouchableOpacity style={styles.logoButton}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>B</Text>
-          </View>
+        {/* Menu Hamburger à gauche */}
+        <TouchableOpacity
+          style={styles.iconButton}
+          onPress={onMenuPress}
+        >
+          <Feather name="menu" size={24} color={COLORS.text} />
         </TouchableOpacity>
 
         {/* Titre */}
@@ -109,12 +112,11 @@ const HomeHeader = ({ onMenuPress, onNotificationsPress, notificationCount = 0 }
             )}
           </TouchableOpacity>
 
-          {/* Menu Hamburger */}
-          <TouchableOpacity
-            style={styles.iconButton}
-            onPress={onMenuPress}
-          >
-            <Feather name="menu" size={24} color={COLORS.text} />
+          {/* Logo */}
+          <TouchableOpacity style={styles.rightLogoButton}>
+            <View style={styles.logoBadge}>
+              <Text style={styles.logoText}>{userInitial}</Text>
+            </View>
           </TouchableOpacity>
         </View>
       </View>
@@ -138,9 +140,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
-  },
-  logoButton: {
-    marginRight: 12,
   },
   logoBadge: {
     width: 40,
@@ -167,6 +166,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  rightLogoButton: {
+    marginLeft: 2,
   },
   iconButton: {
     width: 40,
