@@ -250,9 +250,34 @@ const HomeScreen = ({ navigation }) => {
       setUpcomingBooking(normalizedUpcomingBooking);
 
       console.log('🧭 [HomeScreen] upcomingBooking final envoyé à la carte:', normalizedUpcomingBooking);
-      
-      setFavoriteSalons(favoritesRes.data.favorites || []);
-      setFavoriteIds((favoritesRes.data.favorites || []).map(s => s.id));
+
+      const apiFavorites = favoritesRes.data.favorites || [];
+      let localFavoriteIds = [];
+      let hasStoredFavorites = false;
+
+      try {
+        const storedFavorites = await AsyncStorage.getItem('salon_favorite_ids');
+        hasStoredFavorites = storedFavorites !== null;
+        if (storedFavorites !== null) {
+          const parsedFavorites = JSON.parse(storedFavorites);
+          localFavoriteIds = Array.isArray(parsedFavorites) ? parsedFavorites : [];
+        }
+      } catch (storageError) {
+        console.warn('⚠️ [HomeScreen] Erreur lecture favoris locaux:', storageError);
+      }
+
+      const resolvedFavoriteIds = hasStoredFavorites
+        ? localFavoriteIds
+        : apiFavorites.map(s => s.id);
+
+      setFavoriteIds(resolvedFavoriteIds);
+      setFavoriteSalons(apiFavorites.filter(salon => resolvedFavoriteIds.includes(salon.id)));
+
+      // Initialiser le stockage local avec la valeur API si absent
+      if (!hasStoredFavorites) {
+        await AsyncStorage.setItem('salon_favorite_ids', JSON.stringify(resolvedFavoriteIds));
+      }
+
       setNotificationCount(notifRes.data.unread_count || 0);
       
       if (locationRes.data.city) {
@@ -299,7 +324,13 @@ const HomeScreen = ({ navigation }) => {
       } else {
         updatedFavorites = favoriteIds.filter(id => id !== salonId);
       }
+
       setFavoriteIds(updatedFavorites);
+
+      // Mettre a jour la section favoris affichee immediatement
+      if (!isFavorite) {
+        setFavoriteSalons(prev => prev.filter(salon => salon.id !== salonId));
+      }
       
       // Persister dans AsyncStorage
       await AsyncStorage.setItem('salon_favorite_ids', JSON.stringify(updatedFavorites));
@@ -379,7 +410,9 @@ const HomeScreen = ({ navigation }) => {
         const storedFavorites = await AsyncStorage.getItem('salon_favorite_ids');
         if (storedFavorites) {
           const parsedFavorites = JSON.parse(storedFavorites);
-          setFavoriteIds(parsedFavorites);
+          const safeFavorites = Array.isArray(parsedFavorites) ? parsedFavorites : [];
+          setFavoriteIds(safeFavorites);
+          setFavoriteSalons(prev => prev.filter(salon => safeFavorites.includes(salon.id)));
           console.log('✅ [HomeScreen] Favoris chargés depuis AsyncStorage:', parsedFavorites);
         }
       } catch (error) {
@@ -389,6 +422,26 @@ const HomeScreen = ({ navigation }) => {
     
     loadFavoritesFromStorage();
   }, []);
+
+  // Resynchroniser les favoris locaux a chaque retour sur l'ecran Home
+  useFocusEffect(
+    useCallback(() => {
+      const syncFavoritesOnFocus = async () => {
+        try {
+          const storedFavorites = await AsyncStorage.getItem('salon_favorite_ids');
+          const parsedFavorites = storedFavorites ? JSON.parse(storedFavorites) : [];
+          const safeFavorites = Array.isArray(parsedFavorites) ? parsedFavorites : [];
+
+          setFavoriteIds(safeFavorites);
+          setFavoriteSalons(prev => prev.filter(salon => safeFavorites.includes(salon.id)));
+        } catch (error) {
+          console.error('❌ [HomeScreen] Erreur sync favoris au focus:', error);
+        }
+      };
+
+      syncFavoritesOnFocus();
+    }, [])
+  );
 
   const handleUpcomingBookingPress = () => {
     navigation.navigate('MyBookings');

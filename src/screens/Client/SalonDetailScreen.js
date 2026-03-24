@@ -15,6 +15,7 @@ import {
   Modal,
   Platform,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialIcons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -45,7 +46,7 @@ const COLORS = {
   // Text Colors
   white: '#FFFFFF',
   cream: '#F5ECD7',            // Crème Sable
-  text: '#F5ECD7',             // Crème Sable
+  text: '#ffffff',             // Crème Sable
   textSecondary: '#9A8F88',    // Gris 2
   textMuted: '#6B6460',        // Gris Chaud
   textDisabled: '#4A4240',
@@ -523,13 +524,36 @@ const SalonDetailScreen = ({ navigation, route }) => {
     if (!salon?.id) return;
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      if (isFavorite) {
-        await salonDetailService.removeFromFavorites(salon.id);
-      } else {
-        await salonDetailService.addToFavorites(salon.id);
+
+      const nextFavoriteState = !isFavorite;
+
+      // Mettre a jour l'UI localement pour une interaction instantanee
+      setIsFavorite(nextFavoriteState);
+      setSalon(prev => (prev ? { ...prev, is_favorite: nextFavoriteState } : prev));
+
+      // Synchroniser avec le meme stockage local que SalonSearchScreen
+      const storedFavorites = await AsyncStorage.getItem('salon_favorite_ids');
+      const parsedFavorites = storedFavorites ? JSON.parse(storedFavorites) : [];
+      const safeFavorites = Array.isArray(parsedFavorites) ? parsedFavorites : [];
+
+      const updatedFavorites = nextFavoriteState
+        ? [...new Set([...safeFavorites, salon.id])]
+        : safeFavorites.filter(id => id !== salon.id);
+
+      await AsyncStorage.setItem('salon_favorite_ids', JSON.stringify(updatedFavorites));
+
+      // Appel API add/remove favoris
+      try {
+        if (nextFavoriteState) {
+          await salonDetailService.addToFavorites(salon.id);
+        } else {
+          await salonDetailService.removeFromFavorites(salon.id);
+        }
+      } catch (apiErr) {
+        console.warn('[SalonDetailScreen] ⚠️ Erreur API favoris (local update applique):', apiErr);
       }
-      setIsFavorite(!isFavorite);
-      console.log('[SalonDetailScreen] Favori togglé:', salon.id);
+
+      console.log('[SalonDetailScreen] Favori toggle + stockage local:', salon.id, nextFavoriteState);
     } catch (err) {
       console.error('[SalonDetailScreen] Erreur handleFavoriteToggle:', err.message);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
