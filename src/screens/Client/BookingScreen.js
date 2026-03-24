@@ -701,7 +701,7 @@ const BookingScreen = ({ navigation, route }) => {
             </View>
           </Animatable.View>
           <Animatable.Text animation="fadeInUp" delay={500} duration={400} style={styles.successTitle}>
-            Réservation confirmée 🎉
+            En attente de confirmation 🎉
           </Animatable.Text>
           <Animatable.Text animation="fadeInUp" delay={700} duration={400} style={styles.successSubtitle}>
             Vous recevrez une confirmation par notification

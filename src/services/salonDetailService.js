@@ -1,6 +1,6 @@
 import api from './api';
 
-const DEFAULT_SALON_IMAGE = 'https://via.placeholder.com/800x600?text=Salon+Image';
+const DEFAULT_SALON_IMAGE = 'https://images.unsplash.com/photo-1621605815971-fbc98d665033?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
 
 /**
  * Service for Salon Detail Screen API calls
@@ -214,17 +214,20 @@ const mapApiSalonDetailToUI = (apiData) => {
   const salon = {
     id: salonObj.id,
     slug: salonObj.slug || salonObj.unique_slug || '',
+    salon_url: salonObj.salon_url || '',
     name: salonObj.name || '',
     description: salonObj.description || '',
     rating: salonObj.rating || 0,
     reviews_count: salonObj.reviews_count || 0,
-    distance: salonObj.distance ? `${salonObj.distance} km` : 'N/A',
+    distance: salonObj.distance !== null && salonObj.distance !== undefined ? `${salonObj.distance} km` : '',
     address: salonObj.address || '',
+    city: salonObj.city || '',
+    address_url: salonObj.address_url || '',
     phone: salonObj.phone || '',
     email: salonObj.email || '',
     website: salonObj.website || '',
     is_open: salonObj.is_open || false,
-    open_today: salonObj.open_today || 'Fermé',
+    open_today: salonObj.open_today || '',
     is_favorite: salonObj.is_favorite || false,
     latitude: salonObj.latitude,
     longitude: salonObj.longitude,

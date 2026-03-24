@@ -8,7 +8,7 @@ import api from './api';
  * Rechercher et filtrer les salons
  * @param {Object} params - Paramètres de recherche
  *  - q: string (recherche texte)
- *  - category: string|array (femme, barber, spa, etc.)
+ *  - category: string|array (barber, spa, etc.)
  *  - is_open: boolean
  *  - sort: string (rating, price, distance)
  *  - latitude: number (pour calcul distance)
@@ -197,7 +197,7 @@ export const searchSalonsByName = async (query) => {
 
 /**
  * Filtrer les salons par catégorie
- * @param {String|Array} categories - Catégorie(s) (femme, barber, spa)
+ * @param {String|Array} categories - Catégorie(s) (barber, spa)
  * @returns {Promise} { salons[], pagination }
  */
 export const searchSalonsByCategory = async (categories) => {
@@ -256,6 +256,8 @@ export const getCheapestSalons = async () => {
  */
 export const mapApiSalonToUI = (apiSalon) => {
   const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800';
+  const hasDistance = apiSalon.distance !== null && apiSalon.distance !== undefined;
+  const distanceLabel = hasDistance ? `${apiSalon.distance} km` : (apiSalon.city || '');
   
   // Extraire les coordonnées - gérer les deux cas
   // Cas 1: Coordonnées dans objet imbriqué coordinates
@@ -290,13 +292,15 @@ export const mapApiSalonToUI = (apiSalon) => {
   return {
     id: apiSalon.id,
     name: apiSalon.name || 'Salon',
+    salon_url: apiSalon.salon_url || '',
     rating: apiSalon.rating || 0,
     reviews_count: apiSalon.reviews_count || 0,
-    distance: apiSalon.distance ? `${apiSalon.distance}` : 'N/A',
+    distance: distanceLabel,
     price_from: apiSalon.price_from || 0,
     is_open: apiSalon.is_open || false,
     is_favorite: apiSalon.is_favorite || false,
     address: apiSalon.address || '',
+    city: apiSalon.city || '',
     // Image avec validation - utiliser l'image par défaut si vide/null
     image: (apiSalon.image && apiSalon.image.trim()) ? apiSalon.image : DEFAULT_IMAGE,
     categories: apiSalon.categories || [],

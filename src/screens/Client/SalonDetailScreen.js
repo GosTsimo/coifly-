@@ -172,8 +172,13 @@ const HeaderCarousel = ({ images, onBack, isFavorite, onFavoriteToggle, onShare 
 };
 
 // ─── SALON INFO CARD ────────────────────────────────────────
-const SalonInfoCard = ({ salon }) => (
+const SalonInfoCard = ({ salon }) => {
+  // Prioriser une information de localisation utile sans afficher N/A
+  const topLocation = salon.distance || salon.city || 'Localisation non renseignée';
+
+  return (
   <View style={styles.infoCard}>
+
     {/* Nom & Note */}
     <Text style={styles.salonName}>{salon.name}</Text>
     <View style={styles.ratingRow}>
@@ -182,7 +187,7 @@ const SalonInfoCard = ({ salon }) => (
       <Text style={styles.reviewsCount}>({salon.reviews_count} avis)</Text>
       <View style={styles.dotSeparator} />
       <MaterialIcons name="place" size={16} color={COLORS.textSecondary} />
-      <Text style={styles.distanceText}>{salon.distance}</Text>
+      <Text style={styles.distanceText}>{topLocation}</Text>
     </View>
 
     {/* Séparateur */}
@@ -191,15 +196,21 @@ const SalonInfoCard = ({ salon }) => (
     {/* Détails */}
     <View style={styles.detailRow}>
       <MaterialIcons name="place" size={20} color={COLORS.primary} />
-      <Text style={styles.detailText}>{salon.address}</Text>
+      <Text style={styles.detailText}>{salon.address || 'Adresse non renseignée'}</Text>
+    </View>
+    <View style={styles.detailRow}>
+      <MaterialIcons name="location-city" size={20} color={COLORS.primary} />
+      <Text style={styles.detailText}>{salon.city || 'Ville non renseignée'}</Text>
     </View>
     <View style={styles.detailRow}>
       <MaterialIcons name="access-time" size={20} color={COLORS.primary} />
       <View style={styles.detailTextRow}>
         <View style={[styles.statusBadge, salon.is_open ? styles.badgeOpen : styles.badgeClosed]}>
-          <Text style={styles.statusText}>{salon.is_open ? 'Ouvert' : 'Fermé'}</Text>
+          <Text style={[styles.statusText, !salon.is_open && styles.statusTextClosed]}>
+            {salon.is_open ? 'Ouvert' : 'Fermé'}
+          </Text>
         </View>
-        <Text style={styles.detailText}>{salon.open_today}</Text>
+        <Text style={styles.detailText}>{salon.open_today || 'Horaires non renseignés'}</Text>
       </View>
     </View>
     <TouchableOpacity
@@ -209,8 +220,20 @@ const SalonInfoCard = ({ salon }) => (
       <MaterialIcons name="phone" size={20} color={COLORS.primary} />
       <Text style={[styles.detailText, { color: COLORS.primary }]}>{salon.phone}</Text>
     </TouchableOpacity>
+    {!!salon.salon_url && (
+      <TouchableOpacity
+        style={styles.detailRow}
+        onPress={() => Linking.openURL(salon.salon_url)}
+      >
+        <MaterialIcons name="link" size={20} color={COLORS.primary} />
+        <Text style={[styles.detailText, styles.linkText]} numberOfLines={1}>
+          {salon.salon_url}
+        </Text>
+      </TouchableOpacity>
+    )}
   </View>
-);
+  );
+};
 
 // ─── SERVICE CARD ───────────────────────────────────────────
 const ServiceCard = ({ service, onPress }) => (
@@ -511,9 +534,26 @@ const SalonDetailScreen = ({ navigation, route }) => {
   const handleShare = async () => {
     if (!salon) return;
     try {
-      const shareLink = salon.slug ? `https://coifly.app/salon/${salon.slug}` : null;
+      const shareLink = salon.salon_url || (salon.slug ? `https://coifly.app/salon/${salon.slug}` : null);
+      const fullAddress = [salon.address, salon.city].filter(Boolean).join(', ');
+      const ratingValue = Number(salon.rating || 0);
+      const ratingText = ratingValue > 0
+        ? `${ratingValue}⭐ (${salon.reviews_count || 0} avis)`
+        : 'Nouveau salon';
+      const statusText = salon.is_open
+        ? `Ouvert maintenant${salon.open_today ? ` (${salon.open_today})` : ''}`
+        : `Fermé actuellement${salon.open_today ? ` (${salon.open_today})` : ''}`;
+
+      const shareMessage = [
+        `Je te recommande ${salon.name} sur Coifly.`,
+        `Adresse: ${fullAddress || 'Adresse non renseignée'}`,
+        `Statut: ${statusText}`,
+        `Note: ${ratingText}`,
+        shareLink ? `Voir le salon: ${shareLink}` : null,
+      ].filter(Boolean).join('\n');
+
       await Share.share({
-        message: `Découvrez ${salon.name} sur coifly !\n${salon.address}\nNote: ${salon.rating}⭐${shareLink ? `\n${shareLink}` : ''}`,
+        message: shareMessage,
       });
     } catch (e) {
       console.log(e);
@@ -920,6 +960,10 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontWeight: '500',
   },
+  linkText: {
+    color: COLORS.primary,
+    flex: 1,
+  },
   statusBadge: {
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -935,6 +979,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.success,
+  },
+  statusTextClosed: {
+    color: COLORS.error,
   },
 
   // ── Sections ──────────────────────────

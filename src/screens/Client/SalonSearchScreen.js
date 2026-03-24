@@ -84,7 +84,6 @@ const FILTERS = [
   { id: 'rating', label: 'Meilleure note', icon: 'star' },
   { id: 'price', label: 'Prix bas', icon: 'attach-money' },
   { id: 'distance', label: 'Distance', icon: 'near-me' },
-  { id: 'femme', label: 'Femme', icon: 'face' },
   { id: 'barber', label: 'Barber', icon: 'content-cut' },
 ];
 
@@ -435,9 +434,6 @@ const SalonSearchScreen = ({ navigation }) => {
       }
       
       // Appliquer les filtres catégorie
-      if (filters.includes('femme')) {
-        params.category = params.category ? [...params.category, 'femme'] : ['femme'];
-      }
       if (filters.includes('barber')) {
         params.category = params.category ? [...params.category, 'barber'] : ['barber'];
       }
@@ -674,7 +670,7 @@ const SalonSearchScreen = ({ navigation }) => {
                     name: salon.name,
                     latitude: salon.latitude,
                     longitude: salon.longitude,
-                    city: salon.address,
+                    city: salon.city,
                   });
                 } else {
                   console.log('[SalonSearchScreen] ✅ Marqueur affiché pour:', {

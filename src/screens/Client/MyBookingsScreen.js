@@ -82,7 +82,7 @@ const BOOKINGS_DATA = [
   {
     id: 1,
     salon: 'Beauty Luxe',
-    service: 'Coupe femme',
+    service: 'Coupe homme',
     barber: 'Sara',
     date: '12 mars 2026',
     time: '14:00',
@@ -766,7 +766,7 @@ const MyBookingsScreen = ({ navigation }) => {
         <View style={styles.headerTopRow}>
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => navigation.goBack()}
+            onPress={() => navigation.navigate('Home')}
             activeOpacity={0.7}
           >
             <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />

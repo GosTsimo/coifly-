@@ -77,11 +77,11 @@ const COLORS = {
 const MOCK_SERVICES = [
   {
     id: 1,
-    name: 'Coupe femme',
+    name: 'Coupe homme',
     price: 120,
     duration: 45,
     active: true,
-    description: 'Coupe classique ou moderne pour femme.',
+    description: 'Coupe classique ou moderne pour homme.',
     category: 'Coiffure',
   },
   {
@@ -389,7 +389,7 @@ const ServiceFormModal = ({ visible, service, onClose, onSave }) => {
                 <Feather name="tag" size={16} color={COLORS.primary} style={styles.formInputIcon} />
                 <TextInput
                   style={styles.formInput}
-                  placeholder="Ex: Coupe femme"
+                  placeholder="Ex: Coupe homme"
                   placeholderTextColor={COLORS.border}
                   value={name}
                   onChangeText={setName}
