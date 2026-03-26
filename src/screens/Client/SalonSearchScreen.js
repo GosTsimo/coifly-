@@ -256,6 +256,7 @@ const SalonSearchScreen = ({ navigation }) => {
         longitude: location.coords.longitude,
       };
       
+      
       setUserLocation(userCoords);
       console.log('[SalonSearchScreen] 📍 Position obtenue:', userCoords);
       
