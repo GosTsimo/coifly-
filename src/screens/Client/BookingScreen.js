@@ -303,6 +303,18 @@ const BookingScreen = ({ navigation, route }) => {
     }
   }, [step, loadBarbersByServices]);
 
+  const buildBarberAssignments = useCallback(() => {
+    return Object.fromEntries(
+      selectedServices.flatMap((service) => {
+        const selectedBarberId = Number(selectedBarbers[service.id]?.id);
+        if (Number.isInteger(selectedBarberId) && selectedBarberId > 0) {
+          return [[String(service.id), selectedBarberId]];
+        }
+        return [];
+      })
+    );
+  }, [selectedServices, selectedBarbers]);
+
   // ── Load slots when date changes ──────────────────────
   const loadSlots = useCallback(async (dateObj) => {
     if (!salonId) return;
@@ -311,9 +323,10 @@ const BookingScreen = ({ navigation, route }) => {
 
     // On envoie les service IDs dans l'ordre de sélection
     const serviceIds = selectedServices.map((s) => s.id);
+    const barberAssignments = buildBarberAssignments();
 
-    console.log(`🕐 [Booking] Load slots: date=${dateObj.ymd}, services=${serviceIds}, interval=${totalDuration}`);
-    const result = await clientBookingService.getAvailableSlots(salonId, dateObj.ymd, serviceIds, totalDuration);
+    console.log(`🕐 [Booking] Load slots: date=${dateObj.ymd}, services=${serviceIds}, interval=${totalDuration}, barbers=${JSON.stringify(barberAssignments)}`);
+    const result = await clientBookingService.getAvailableSlots(salonId, dateObj.ymd, serviceIds, totalDuration, barberAssignments);
 
     if (result.success) {
       setSlots(result.data);
@@ -321,7 +334,7 @@ const BookingScreen = ({ navigation, route }) => {
       setSlots([]);
     }
     setSlotsLoading(false);
-  }, [salonId, selectedServices, totalDuration]);
+  }, [salonId, selectedServices, totalDuration, buildBarberAssignments]);
 
   // Load slots when reaching step 3
   useEffect(() => {
@@ -383,12 +396,7 @@ const BookingScreen = ({ navigation, route }) => {
     setSubmitting(true);
 
     try {
-      // Construire les assignments coiffeur par service
-      const barberAssignments = {};
-      selectedServices.forEach((s) => {
-        const sel = selectedBarbers[s.id];
-        barberAssignments[s.id] = sel?.id || null;
-      });
+      const barberAssignments = buildBarberAssignments();
 
       const payload = {
         salonId,
@@ -412,7 +420,7 @@ const BookingScreen = ({ navigation, route }) => {
       Alert.alert('Erreur', 'Impossible de confirmer la réservation');
     }
     setSubmitting(false);
-  }, [salonId, selectedServices, selectedBarbers, selectedDate, selectedSlot]);
+  }, [salonId, selectedServices, buildBarberAssignments, selectedDate, selectedSlot]);
 
   // ── Can proceed ────────────────────────────────────────
   const canProceed = useMemo(() => {

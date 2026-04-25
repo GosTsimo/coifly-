@@ -136,14 +136,33 @@ export const getBarbersByServices = async (salonId, serviceIds = []) => {
  * Body: { salon_id, service_ids, date, slot_interval? }
  * Retourne les créneaux disponibles avec détail par service
  */
-export const getAvailableSlots = async (salonId, date, serviceIds = [], slotInterval = 15) => {
+export const getAvailableSlots = async (salonId, date, serviceIds = [], slotInterval = 15, barberAssignments = {}) => {
   try {
+    const normalizedAssignments = Object.fromEntries(
+      Object.entries(barberAssignments || {}).flatMap(([serviceId, assignedBarberId]) => {
+        const parsedBarberId = Number(assignedBarberId);
+        if (Number.isInteger(parsedBarberId) && parsedBarberId > 0) {
+          return [[String(serviceId), parsedBarberId]];
+        }
+        return [];
+      })
+    );
+
     const payload = {
       salon_id: salonId,
       service_ids: serviceIds,
       date,
       slot_interval: slotInterval,
     };
+
+    if (Object.keys(normalizedAssignments).length > 0) {
+      payload.barber_assignments = normalizedAssignments;
+
+      const uniqueBarberIds = [...new Set(Object.values(normalizedAssignments))];
+      if (uniqueBarberIds.length === 1) {
+        payload.barber_id = uniqueBarberIds[0];
+      }
+    }
 
     console.log(`📤 ${TAG} POST /reservations/available-slots`, JSON.stringify(payload));
     const response = await api.post('/reservations/available-slots', payload);

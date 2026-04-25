@@ -372,6 +372,9 @@ const BarberPlanningScreen = ({ navigation }) => {
   // Modals
   const [blockModalVisible, setBlockModalVisible] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(null); // 'blockStart' | 'blockEnd' | 'reason'
+  const [blockErrorModalVisible, setBlockErrorModalVisible] = useState(false);
+  const [blockErrorTitle, setBlockErrorTitle] = useState('Erreur de blocage');
+  const [blockErrorMessage, setBlockErrorMessage] = useState('Impossible de bloquer le créneau.');
 
   // Block form
   const [blockStartTime, setBlockStartTime] = useState('12:00');
@@ -558,6 +561,129 @@ const BarberPlanningScreen = ({ navigation }) => {
     setWeekDays(getWeekDays(today));
   }, []);
 
+  // ── Quick actions ──────────────────────────────────────
+  const handleQuickAction = useCallback((actionId) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    switch (actionId) {
+      case 'block':
+        setBlockStartTime('12:00');
+        setBlockEndTime('13:00');
+        setBlockReason('Pause déjeuner');
+        setBlockModalVisible(true);
+        break;
+      case 'modify':
+        navigation.navigate('BarberHours');
+        break;
+    }
+  }, [navigation]);
+
+  const showBlockErrorModal = useCallback((message, title = 'Erreur de blocage') => {
+    setBlockErrorTitle(title);
+    setBlockErrorMessage(message || 'Impossible de bloquer le créneau.');
+    setBlockErrorModalVisible(true);
+  }, []);
+
+  // ── Block slot ─────────────────────────────────────────
+  const handleBlockSlot = useCallback(async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    setBlockModalVisible(false);
+    setActionLoading(true);
+
+    try {
+      console.log('⛔ [Planning] ═══ BLOQUER CRÉNEAU ═══');
+      console.log('⛔ [Planning] Données:', { date: selectedDate, start: blockStartTime, end: blockEndTime, reason: blockReason });
+
+      if (barberId) {
+        const result = await barberPlanningService.blockSlot(barberId, {
+          date: selectedDate,
+          start_time: blockStartTime,
+          end_time: blockEndTime,
+          reason: blockReason,
+        });
+        console.log('⛔ [Planning] Résultat API blockSlot:', JSON.stringify(result));
+
+        if (result.success) {
+          await loadPlanning(selectedDate);
+          Alert.alert('⛔ Créneau bloqué', `${blockStartTime} - ${blockEndTime}\n${blockReason}`);
+          setActionLoading(false);
+          return;
+        } else {
+          console.warn('⚠️ [Planning] Erreur blockSlot:', result.error);
+          showBlockErrorModal(result.error || 'Impossible de bloquer le créneau');
+        }
+      } else {
+        // Fallback local
+        const newBlock = {
+          id: `block_${Date.now()}`,
+          time: blockStartTime,
+          endTime: blockEndTime,
+          type: 'blocked',
+          label: blockReason,
+        };
+        setSlots((prev) => [...prev, newBlock].sort((a, b) => a.time.localeCompare(b.time)));
+        Alert.alert('⛔ Créneau bloqué', `${blockStartTime} - ${blockEndTime}\n${blockReason} (local)`);
+      }
+    } catch (err) {
+      console.error('❌ [Planning] Erreur blockSlot:', err);
+      showBlockErrorModal(err?.message || 'Impossible de bloquer le créneau');
+    }
+    setActionLoading(false);
+  }, [blockStartTime, blockEndTime, blockReason, barberId, selectedDate, loadPlanning, showBlockErrorModal]);
+
+  // ── Delete slot ────────────────────────────────────────
+  const handleDeleteSlot = useCallback(async (slot) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+    setActionLoading(true);
+
+    try {
+      console.log('🗑️ [Planning] ═══ SUPPRIMER CRÉNEAU ═══');
+      console.log('🗑️ [Planning] Slot:', { id: slot.id, time: slot.time, type: slot.type });
+
+      if (barberId && slot.id) {
+        const isBlockedSlot = slot.type === 'blocked';
+        let result = isBlockedSlot
+          ? await barberPlanningService.unblockSlot(barberId, {
+              slot_id: slot.id,
+              date: selectedDate,
+              start_time: slot.time,
+              end_time: slot.endTime,
+            })
+          : await barberPlanningService.deleteSlot(barberId, slot.id);
+
+        if (isBlockedSlot && !result.success) {
+          console.warn('⚠️ [Planning] unblockSlot en échec, fallback deleteSlot...');
+          result = await barberPlanningService.deleteSlot(barberId, slot.id);
+        }
+
+        console.log(
+          `🗑️ [Planning] Résultat API ${isBlockedSlot ? 'unblockSlot' : 'deleteSlot'}:`,
+          JSON.stringify(result)
+        );
+
+        if (result.success) {
+          await loadPlanning(selectedDate);
+          Alert.alert(
+            isBlockedSlot ? '✅ Créneau débloqué' : '✅ Créneau supprimé',
+            isBlockedSlot
+              ? `${slot.time} - ${slot.endTime} débloqué avec succès`
+              : `${slot.time} supprimé avec succès`
+          );
+          setActionLoading(false);
+          return;
+        } else {
+          console.warn(`⚠️ [Planning] Erreur ${isBlockedSlot ? 'unblockSlot' : 'deleteSlot'}:`, result.error);
+        }
+      }
+
+      // Fallback local
+      setSlots((prev) => prev.filter((s) => s.id !== slot.id));
+    } catch (err) {
+      console.error('❌ [Planning] Erreur deleteSlot:', err);
+      setSlots((prev) => prev.filter((s) => s.id !== slot.id));
+    }
+    setActionLoading(false);
+  }, [barberId, selectedDate, loadPlanning]);
+
   // ── Slot press ─────────────────────────────────────────
   const handleSlotPress = useCallback((slot) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -587,102 +713,7 @@ const BarberPlanningScreen = ({ navigation }) => {
         ]
       );
     }
-  }, []);
-
-  // ── Quick actions ──────────────────────────────────────
-  const handleQuickAction = useCallback((actionId) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    switch (actionId) {
-      case 'block':
-        setBlockStartTime('12:00');
-        setBlockEndTime('13:00');
-        setBlockReason('Pause déjeuner');
-        setBlockModalVisible(true);
-        break;
-      case 'modify':
-        navigation.navigate('BarberHours');
-        break;
-    }
-  }, [navigation]);
-
-  // ── Block slot ─────────────────────────────────────────
-  const handleBlockSlot = useCallback(async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    setBlockModalVisible(false);
-    setActionLoading(true);
-
-    try {
-      console.log('⛔ [Planning] ═══ BLOQUER CRÉNEAU ═══');
-      console.log('⛔ [Planning] Données:', { date: selectedDate, start: blockStartTime, end: blockEndTime, reason: blockReason });
-
-      if (barberId) {
-        const result = await barberPlanningService.blockSlot(barberId, {
-          date: selectedDate,
-          start_time: blockStartTime,
-          end_time: blockEndTime,
-          reason: blockReason,
-        });
-        console.log('⛔ [Planning] Résultat API blockSlot:', JSON.stringify(result));
-
-        if (result.success) {
-          await loadPlanning(selectedDate);
-          Alert.alert('⛔ Créneau bloqué', `${blockStartTime} - ${blockEndTime}\n${blockReason}`);
-          setActionLoading(false);
-          return;
-        } else {
-          console.warn('⚠️ [Planning] Erreur blockSlot:', result.error);
-          Alert.alert('Erreur', result.error || 'Impossible de bloquer le créneau');
-        }
-      } else {
-        // Fallback local
-        const newBlock = {
-          id: `block_${Date.now()}`,
-          time: blockStartTime,
-          endTime: blockEndTime,
-          type: 'blocked',
-          label: blockReason,
-        };
-        setSlots((prev) => [...prev, newBlock].sort((a, b) => a.time.localeCompare(b.time)));
-        Alert.alert('⛔ Créneau bloqué', `${blockStartTime} - ${blockEndTime}\n${blockReason} (local)`);
-      }
-    } catch (err) {
-      console.error('❌ [Planning] Erreur blockSlot:', err);
-      Alert.alert('Erreur', 'Impossible de bloquer le créneau');
-    }
-    setActionLoading(false);
-  }, [blockStartTime, blockEndTime, blockReason, barberId, selectedDate, loadPlanning]);
-
-  // ── Delete slot ────────────────────────────────────────
-  const handleDeleteSlot = useCallback(async (slot) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    setActionLoading(true);
-
-    try {
-      console.log('🗑️ [Planning] ═══ SUPPRIMER CRÉNEAU ═══');
-      console.log('🗑️ [Planning] Slot:', { id: slot.id, time: slot.time, type: slot.type });
-
-      if (barberId && slot.id) {
-        const result = await barberPlanningService.deleteSlot(barberId, slot.id);
-        console.log('🗑️ [Planning] Résultat API deleteSlot:', JSON.stringify(result));
-
-        if (result.success) {
-          await loadPlanning(selectedDate);
-          Alert.alert('✅ Créneau supprimé', `${slot.time} supprimé avec succès`);
-          setActionLoading(false);
-          return;
-        } else {
-          console.warn('⚠️ [Planning] Erreur deleteSlot:', result.error);
-        }
-      }
-
-      // Fallback local
-      setSlots((prev) => prev.filter((s) => s.id !== slot.id));
-    } catch (err) {
-      console.error('❌ [Planning] Erreur deleteSlot:', err);
-      setSlots((prev) => prev.filter((s) => s.id !== slot.id));
-    }
-    setActionLoading(false);
-  }, [barberId, selectedDate, loadPlanning]);
+  }, [handleDeleteSlot]);
 
   // ── Copy day ───────────────────────────────────────────
   const handleCopyDay = useCallback(() => {
@@ -1016,6 +1047,37 @@ const BarberPlanningScreen = ({ navigation }) => {
               </View>
             </TouchableOpacity>
           </Animatable.View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* ═══════════════════════════════════════════════════════ */}
+      {/* ── BLOCK ERROR MODAL ───────────────────────────────── */}
+      {/* ═══════════════════════════════════════════════════════ */}
+      <Modal
+        visible={blockErrorModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setBlockErrorModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.blockErrorOverlay}
+          activeOpacity={1}
+          onPress={() => setBlockErrorModalVisible(false)}
+        >
+          <TouchableOpacity activeOpacity={1} style={styles.blockErrorCard}>
+            <View style={styles.blockErrorIconWrap}>
+              <Feather name="alert-triangle" size={20} color={COLORS.error} />
+            </View>
+            <Text style={styles.blockErrorTitle}>{blockErrorTitle}</Text>
+            <Text style={styles.blockErrorMessage}>{blockErrorMessage}</Text>
+            <TouchableOpacity
+              style={styles.blockErrorButton}
+              onPress={() => setBlockErrorModalVisible(false)}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.blockErrorButtonText}>Compris</Text>
+            </TouchableOpacity>
+          </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
 
@@ -1695,6 +1757,62 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.success,
   },
   modalConfirmText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.white,
+  },
+
+  // ── Block Error Modal ─────────────────────────────────
+  blockErrorOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  blockErrorCard: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: COLORS.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.error,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  blockErrorIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: COLORS.errorLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  blockErrorTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.text,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  blockErrorMessage: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  blockErrorButton: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: COLORS.error,
+    paddingVertical: 12,
+  },
+  blockErrorButtonText: {
     fontSize: 15,
     fontWeight: '700',
     color: COLORS.white,

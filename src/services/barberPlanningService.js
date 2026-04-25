@@ -185,6 +185,69 @@ export const deleteSlot = async (barberId, slotId) => {
 };
 
 // ═══════════════════════════════════════════════════════════════
+// ── 6b. UNBLOCK SLOT ─────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+/**
+ * Débloquer un créneau bloqué
+ * Essaie plusieurs variantes d'endpoint pour compatibilité backend.
+ */
+export const unblockSlot = async (barberId, unblockData = {}) => {
+  const slotId = unblockData?.slot_id || unblockData?.slotId || unblockData?.id || null;
+
+  const attempts = [
+    {
+      method: 'delete',
+      url: slotId ? `${API_BASE}/${barberId}/planning/block/${slotId}` : null,
+      config: {},
+      label: 'DELETE /planning/block/{slotId}',
+    },
+    {
+      method: 'delete',
+      url: `${API_BASE}/${barberId}/planning/block`,
+      config: { data: unblockData },
+      label: 'DELETE /planning/block',
+    },
+    {
+      method: 'post',
+      url: `${API_BASE}/${barberId}/planning/unblock`,
+      data: unblockData,
+      label: 'POST /planning/unblock',
+    },
+    {
+      method: 'post',
+      url: `${API_BASE}/${barberId}/planning/block/unblock`,
+      data: unblockData,
+      label: 'POST /planning/block/unblock',
+    },
+  ].filter((a) => !!a.url);
+
+  let lastError = null;
+
+  for (const attempt of attempts) {
+    try {
+      console.log(`📤 [PlanningService] ${attempt.label}`, unblockData);
+
+      const response = attempt.method === 'delete'
+        ? await api.delete(attempt.url, attempt.config || {})
+        : await api.post(attempt.url, attempt.data || {});
+
+      const data = response.data?.data || response.data;
+      console.log(`📥 [PlanningService] Déblocage réussi via ${attempt.label}:`, data);
+      return { success: true, data };
+    } catch (error) {
+      lastError = error;
+      console.warn(`⚠️ [PlanningService] Échec ${attempt.label}:`, error.response?.data || error.message);
+    }
+  }
+
+  console.error('❌ [PlanningService] Erreur déblocage créneau:', lastError?.response?.data || lastError?.message);
+  return {
+    success: false,
+    error: lastError?.response?.data?.message || lastError?.message || 'Impossible de débloquer le créneau',
+  };
+};
+
+// ═══════════════════════════════════════════════════════════════
 // ── 7. COPY DAY TO WEEK ────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
 /**
@@ -215,5 +278,6 @@ export default {
   blockSlot,
   updateSlot,
   deleteSlot,
+  unblockSlot,
   copyDayPlanning,
 };

@@ -184,6 +184,24 @@ const getStatusConfig = (status) => {
   return statusMap[status] || statusMap.pending;
 };
 
+const HIDDEN_BOOKING_STATUSES = new Set([
+  'completed',
+  'complete',
+  'finished',
+  'done',
+  'cancelled',
+  'canceled',
+  'annule',
+  'annulé',
+  'termine',
+  'terminé',
+]);
+
+const isVisibleBookingStatus = (status) => {
+  const normalizedStatus = String(status || '').trim().toLowerCase();
+  return !HIDDEN_BOOKING_STATUSES.has(normalizedStatus);
+};
+
 const resolveBookingId = (booking) => {
   if (!booking || typeof booking !== 'object') return null;
   return booking.id ?? booking.booking_id ?? booking.bookingId ?? booking.reservation_id ?? null;
@@ -1111,7 +1129,14 @@ export default function BarberHomeScreen({ navigation }) {
       });
 
       if (bookingsRes.success && bookingsRes.data && Array.isArray(bookingsRes.data.bookings)) {
-        const formattedBookings = bookingsRes.data.bookings.map((b) => {
+        const rawBookings = bookingsRes.data.bookings;
+        const filteredRawBookings = rawBookings.filter((b) => isVisibleBookingStatus(b?.status));
+
+        if (filteredRawBookings.length !== rawBookings.length) {
+          console.log('🧹 [BarberHomeScreen] RDV masqués (terminé/annulé):', rawBookings.length - filteredRawBookings.length);
+        }
+
+        const formattedBookings = filteredRawBookings.map((b) => {
           const bookingId = resolveBookingId(b);
           const normalizedDuration = b.duration ?? b.duration_minutes ?? b.service_duration ?? null;
           const normalizedPhone = b.client_phone ?? b.phone ?? b.clientPhone ?? null;
@@ -1277,7 +1302,11 @@ export default function BarberHomeScreen({ navigation }) {
 
               if (res.success) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                setBookings((prev) => prev.filter((b) => String(b.id) !== String(bookingId)));
+                setBookings((prev) => {
+                  const updated = prev.filter((b) => String(b.id) !== String(bookingId));
+                  setShowEmpty(updated.length === 0);
+                  return updated;
+                });
                 setStats((prev) => ({
                   ...prev,
                   today_clients: Math.max(0, prev.today_clients - 1),
@@ -1331,9 +1360,11 @@ export default function BarberHomeScreen({ navigation }) {
 
               if (res.success) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                setBookings((prev) =>
-                  prev.map((b) => (String(b.id) === String(bookingId) ? { ...b, status: 'completed' } : b))
-                );
+                setBookings((prev) => {
+                  const updated = prev.filter((b) => String(b.id) !== String(bookingId));
+                  setShowEmpty(updated.length === 0);
+                  return updated;
+                });
                 console.log('✅ [BarberHomeScreen] RDV marqué terminé avec succès');
                 Alert.alert('Succès', 'Rendez-vous marqué comme terminé.');
               } else {
