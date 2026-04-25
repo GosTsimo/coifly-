@@ -6,6 +6,7 @@ import WelcomeScreen from '../screens/Auth/WelcomeScreen';
 import LoginScreen from '../screens/Auth/LoginScreen';
 import RegisterScreen from '../screens/Auth/RegisterScreen';
 
+
 // Import des écrans Client
 import HomeScreen from '../screens/Client/HomeScreen';
 import SalonDetailScreen from '../screens/Client/SalonDetailScreen';

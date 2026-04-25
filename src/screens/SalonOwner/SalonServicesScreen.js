@@ -114,6 +114,7 @@ const MOCK_SERVICES = [
 ];
 
 const CATEGORIES = ['Coiffure', 'Ongles', 'Visage', 'Corps', 'Autre'];
+const DURATION_OPTIONS = Array.from({ length: 16 }, (_, index) => (index + 1) * 15);
 
 // ═══════════════════════════════════════════════════════════════
 // ── SKELETON ────────────────────────────────────────────────
@@ -306,6 +307,7 @@ const ServiceFormModal = ({ visible, service, onClose, onSave }) => {
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [duration, setDuration] = useState('');
+  const [durationMenuOpen, setDurationMenuOpen] = useState(false);
   const [category, setCategory] = useState('Coiffure');
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
@@ -318,16 +320,20 @@ const ServiceFormModal = ({ visible, service, onClose, onSave }) => {
       setName(service.name);
       setPrice(String(service.price));
       setDuration(String(service.duration));
+      setDurationMenuOpen(false);
       setCategory(service.category || 'Coiffure');
       setDescription(service.description || '');
     } else {
       setName('');
       setPrice('');
-      setDuration('');
+      setDuration('45');
+      setDurationMenuOpen(false);
       setCategory('Coiffure');
       setDescription('');
     }
   }, [service, visible]);
+
+  const durationLabel = duration ? `${duration} min` : 'Choisir une durée';
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -418,18 +424,47 @@ const ServiceFormModal = ({ visible, service, onClose, onSave }) => {
               <View style={{ width: 12 }} />
               <View style={[styles.formGroup, { flex: 1 }]}>
                 <Text style={styles.formLabel}>Durée (min)</Text>
-                <View style={styles.formInputWrap}>
-                  <Feather name="clock" size={16} color={COLORS.primary} style={styles.formInputIcon} />
-                  <TextInput
-                    style={styles.formInput}
-                    placeholder="45"
-                    placeholderTextColor={COLORS.border}
-                    value={duration}
-                    onChangeText={setDuration}
-                    keyboardType="numeric"
-                    maxLength={4}
-                  />
-                </View>
+                  <TouchableOpacity
+                    style={styles.formInputWrap}
+                    onPress={() => setDurationMenuOpen((open) => !open)}
+                    activeOpacity={0.8}
+                  >
+                    <Feather name="clock" size={16} color={COLORS.primary} style={styles.formInputIcon} />
+                    <Text style={[styles.formInput, styles.dropdownValue, !duration && styles.dropdownPlaceholder]}>
+                      {durationLabel}
+                    </Text>
+                    <Feather
+                      name={durationMenuOpen ? 'chevron-up' : 'chevron-down'}
+                      size={18}
+                      color={COLORS.textMuted}
+                    />
+                  </TouchableOpacity>
+                  {durationMenuOpen ? (
+                    <View style={styles.dropdownMenu}>
+                      <ScrollView showsVerticalScrollIndicator={false} nestedScrollEnabled>
+                        {DURATION_OPTIONS.map((option) => {
+                          const isActive = String(option) === duration;
+                          return (
+                            <TouchableOpacity
+                              key={option}
+                              style={[styles.dropdownItem, isActive && styles.dropdownItemActive]}
+                              onPress={() => {
+                                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                                setDuration(String(option));
+                                setDurationMenuOpen(false);
+                              }}
+                              activeOpacity={0.75}
+                            >
+                              <Text style={[styles.dropdownItemText, isActive && styles.dropdownItemTextActive]}>
+                                {option} min
+                              </Text>
+                              {isActive ? <Feather name="check" size={16} color={COLORS.primary} /> : null}
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </ScrollView>
+                    </View>
+                  ) : null}
               </View>
             </View>
 
@@ -1265,6 +1300,43 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: COLORS.text,
     height: 46,
+  },
+  dropdownValue: {
+    lineHeight: 46,
+    paddingRight: 10,
+  },
+  dropdownPlaceholder: {
+    color: COLORS.textMuted,
+  },
+  dropdownMenu: {
+    marginTop: 8,
+    backgroundColor: COLORS.surfaceElevated,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: 'hidden',
+    maxHeight: 220,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  dropdownItemActive: {
+    backgroundColor: 'rgba(212, 168, 75, 0.12)',
+  },
+  dropdownItemText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.text,
+  },
+  dropdownItemTextActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
   },
 
   // ── Category Chips ─────────────────────────────────

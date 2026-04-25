@@ -172,6 +172,8 @@ const DURATION_OPTIONS = [
   15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240,
 ];
 
+const COVER_IMAGE_ASPECT = [2, 1];
+
 // ═══════════════════════════════════════════════════════════════
 // ── PROGRESS STEPPER ────────────────────────────────────────
 // ═══════════════════════════════════════════════════════════════
@@ -1045,14 +1047,14 @@ const SalonOnboardingScreen = ({ navigation }) => {
       {
         text: 'Galerie',
         onPress: async () => {
-          const image = await pickImage({ aspect: [16, 9], quality: 0.8 });
+          const image = await pickImage({ aspect: COVER_IMAGE_ASPECT, quality: 0.8 });
           if (image) setSalonPhoto(image);
         },
       },
       {
         text: 'Caméra',
         onPress: async () => {
-          const image = await takePhoto({ aspect: [16, 9], quality: 0.8 });
+          const image = await takePhoto({ aspect: COVER_IMAGE_ASPECT, quality: 0.8 });
           if (image) setSalonPhoto(image);
         },
       },
@@ -1387,7 +1389,7 @@ const SalonOnboardingScreen = ({ navigation }) => {
                         <Feather name="camera" size={24} color={COLORS.primary} />
                       </View>
                       <Text style={styles.photoUploadTitle}>Ajouter une photo</Text>
-                      <Text style={styles.photoUploadText}>Galerie ou caméra · JPG, PNG · 5 MB max</Text>
+                      <Text style={styles.photoUploadText}>Galerie ou caméra · format horizontal 2:1 · JPG, PNG · 5 MB max</Text>
                     </>
                   )}
                 </TouchableOpacity>
